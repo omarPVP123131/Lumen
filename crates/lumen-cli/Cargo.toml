@@ -19,3 +19,6 @@ lumen-sema = { path = "../lumen-sema" }
 lumen-ir = { path = "../lumen-ir" }
 lumen-codegen = { path = "../lumen-codegen" }
 lumen-vm = { path = "../lumen-vm" }
+lumen-fmt = { path = "../lumen-fmt" }
+lumen-repl = { path = "../lumen-repl" }
+lumen-project = { path = "../lumen-project" }
