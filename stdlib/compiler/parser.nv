@@ -10,7 +10,7 @@
 funcion numero _st_tk(numero st) {
     numero pos = __map_obtener(st, "pos");
     numero cnt = __map_obtener(st, "cnt");
-    si (pos > cnt) {
+    si (pos >= cnt) {
         numero t = __map_nuevo();
         t = __map_poner(t, "t", 99);
         t = __map_poner(t, "v", "");
@@ -30,7 +30,7 @@ funcion numero _st_tv(numero st) {
 }
 
 funcion booleano _st_eof(numero st) {
-    retornar __map_obtener(st, "pos") > __map_obtener(st, "cnt");
+    retornar __map_obtener(st, "pos") >= __map_obtener(st, "cnt");
 }
 
 funcion numero _st_adv(numero st) {
@@ -54,7 +54,19 @@ funcion booleano _st_kw(numero st, texto w) {
 funcion booleano _st_tp(numero st) {
     texto v = a_texto(_st_tv(st));
     retornar _st_tt(st) == 6 && (v == "entero" || v == "texto" ||
-           v == "decimal" || v == "booleano" || v == "numero" || v == "void");
+           v == "decimal" || v == "booleano" || v == "numero" || v == "void" ||
+           v == "lista" || v == "diccionario");
+}
+
+// Avanza tras el tipo en una declaración, saltando genéricos "lista<entero>"
+funcion numero _st_tp_skip(numero st) {
+    st = _st_adv(st);
+    si _st_ch(st, 4, "<") {
+        st = _st_adv(st);
+        si _st_tp(st) { st = _st_adv(st); }
+        si _st_ch(st, 4, ">") { st = _st_adv(st); }
+    }
+    retornar st;
 }
 
 // Check if current token is a real binary operator (not punct like ; { } etc.)
@@ -100,6 +112,17 @@ funcion numero _parse_pr(numero st) {
         n = __map_poner(n, "v", tvs);
         retornar _res(st, n);
     }
+    si (tt == 6 && (tvs == "intentar" || tvs == "try")) {
+        st = _st_adv(st);
+        numero re = _parse_pr(st);
+        numero _en = __map_obtener(re, "node");
+        st = __map_obtener(re, "st");
+        numero n = __map_nuevo();
+        n = __map_poner(n, "tipo", "Intenta");
+        n = __map_poner(n, "expr", _en);
+        retornar _res(st, n);
+    }
+
     si (tt == 6 && (tvs == "verdadero" || tvs == "true" ||
                      tvs == "falso" || tvs == "false")) {
         st = _st_adv(st);
@@ -115,6 +138,24 @@ funcion numero _parse_pr(numero st) {
          tvs != "falso" && tvs != "false")) {
         texto nm = tvs;
         st = _st_adv(st);
+        numero base = __map_nuevo();
+        // genéricos en llamada: foo<T>(...)
+        numero st_pre = st;
+        si (_st_ch(st, 4, "<")) {
+            numero st_scan = st;
+            mientras (!_st_eof(st_scan) && !_st_ch(st_scan, 4, ">")) {
+                si (_st_ch(st_scan, 5, "(") || _st_ch(st_scan, 5, ")") ||
+                    _st_ch(st_scan, 5, "{") || _st_ch(st_scan, 5, "}") ||
+                    _st_ch(st_scan, 5, ";")) { romper; }
+                st_scan = _st_adv(st_scan);
+            }
+            numero st_despues_gt = _st_adv(st_scan);
+            si (_st_ch(st_scan, 4, ">") && _st_ch(st_despues_gt, 5, "(")) {
+                st = st_despues_gt;
+            } sino {
+                st = st_pre;
+            }
+        }
         si (_st_ch(st, 5, "(")) {
             st = _st_adv(st);
             numero args = __map_nuevo();
@@ -136,12 +177,148 @@ funcion numero _parse_pr(numero st) {
             n = __map_poner(n, "tipo", "Call");
             n = __map_poner(n, "callee", nm);
             n = __map_poner(n, "args", args);
-            retornar _res(st, n);
+            base = n;
+        } sino {
+            numero n = __map_nuevo();
+            n = __map_poner(n, "tipo", "Ident");
+            n = __map_poner(n, "nombre", nm);
+            base = n;
         }
-        numero n = __map_nuevo();
-        n = __map_poner(n, "tipo", "Ident");
-        n = __map_poner(n, "nombre", nm);
-        retornar _res(st, n);
+        // Enum member: Nombre::Miembro → EnumInit (con/sin datos)
+        si (_st_ch(st, 5, ":")) {
+            numero st_dos = _st_adv(st);
+            si (_st_ch(st_dos, 5, ":")) {
+                st = _st_adv(st_dos);
+                texto mnm = a_texto(_st_tv(st));
+                st = _st_adv(st);
+                numero eargs = __map_nuevo();
+                numero ec = 0;
+                si (_st_ch(st, 5, "(")) {
+                    st = _st_adv(st);
+                    mientras (!_st_eof(st)) {
+                        si (_st_ch(st, 5, ")")) { romper; }
+                        si (ec > 0) {
+                            si (_st_ch(st, 5, ",")) { st = _st_adv(st); }
+                        }
+                        numero re = _parse_expr(st);
+                        numero _en = __map_obtener(re, "node");
+                        st = __map_obtener(re, "st");
+                        eargs = __map_poner(eargs, a_texto(ec), _en);
+                        ec = ec + 1;
+                    }
+                    st = _st_adv(st);
+                }
+                eargs = __map_poner(eargs, "cnt", ec);
+                numero mn = __map_nuevo();
+                mn = __map_poner(mn, "tipo", "EnumInit");
+                mn = __map_poner(mn, "nombre", nm);
+                mn = __map_poner(mn, "variante", mnm);
+                mn = __map_poner(mn, "args", eargs);
+                base = mn;
+            }
+        }
+        // StructInit: Ident { f1: v1, ... }
+        si (_st_ch(st, 5, "{")) {
+            numero st_ck = _st_adv(st);
+            booleano es_si = falso;
+            si (_st_ch(st_ck, 5, "}")) { es_si = verdadero; }
+            sino si (_st_tt(st_ck) == 1) {
+                numero st_ck2 = _st_adv(st_ck);
+                si (_st_ch(st_ck2, 5, ":")) { es_si = verdadero; }
+            }
+            si (es_si) {
+                st = _st_adv(st);
+                numero flds = __map_nuevo();
+                numero fc = 0;
+                mientras (!_st_eof(st)) {
+                    si (_st_ch(st, 5, "}")) { romper; }
+                    si (fc > 0 && _st_ch(st, 5, ",")) { st = _st_adv(st); }
+                    si (_st_ch(st, 5, "}")) { romper; }
+                    texto fnm = a_texto(_st_tv(st));
+                    st = _st_adv(st);
+                    si (_st_ch(st, 5, ":")) { st = _st_adv(st); }
+                    numero re = _parse_expr(st);
+                    numero fval = __map_obtener(re, "node");
+                    st = __map_obtener(re, "st");
+                    numero fitem = __map_nuevo();
+                    fitem = __map_poner(fitem, "nombre", fnm);
+                    fitem = __map_poner(fitem, "valor", fval);
+                    flds = __map_poner(flds, a_texto(fc), fitem);
+                    fc = fc + 1;
+                }
+                si (_st_ch(st, 5, "}")) { st = _st_adv(st); }
+                flds = __map_poner(flds, "cnt", fc);
+                numero n = __map_nuevo();
+                n = __map_poner(n, "tipo", "StructInit");
+                n = __map_poner(n, "nombre", nm);
+                n = __map_poner(n, "campos", flds);
+                base = n;
+            }
+        }
+        // Postfix indexing: obj[expr] (possibly chained)
+        mientras (_st_ch(st, 5, "[")) {
+            st = _st_adv(st);
+            numero re = _parse_expr(st);
+            numero iexpr = __map_obtener(re, "node");
+            st = __map_obtener(re, "st");
+            st = _st_adv(st);
+            numero n2 = __map_nuevo();
+            n2 = __map_poner(n2, "tipo", "Index");
+            n2 = __map_poner(n2, "obj", base);
+            n2 = __map_poner(n2, "idx", iexpr);
+            base = n2;
+        }
+        // Postfix methods: obj.nombre(...) or field: obj.campo
+        mientras (_st_ch(st, 5, ".")) {
+            st = _st_adv(st);
+            texto mn = a_texto(_st_tv(st));
+            st = _st_adv(st);
+            si (_st_ch(st, 5, "(")) {
+                st = _st_adv(st);
+                numero margs = __map_nuevo();
+                numero mc = 0;
+                margs = __map_poner(margs, a_texto(mc), base);
+                mc = mc + 1;
+                mientras (!_st_eof(st)) {
+                    si (_st_ch(st, 5, ")")) { romper; }
+                    si (mc > 1) {
+                        si (_st_ch(st, 5, ",")) { st = _st_adv(st); }
+                    }
+                    numero re2 = _parse_expr(st);
+                    numero an = __map_obtener(re2, "node");
+                    st = __map_obtener(re2, "st");
+                    margs = __map_poner(margs, a_texto(mc), an);
+                    mc = mc + 1;
+                }
+                st = _st_adv(st);
+                margs = __map_poner(margs, "cnt", mc);
+                numero nm2 = __map_nuevo();
+                nm2 = __map_poner(nm2, "tipo", "Call");
+                nm2 = __map_poner(nm2, "callee", mn);
+                nm2 = __map_poner(nm2, "args", margs);
+                si ((mn == "agregar" || mn == "push") &&
+                    a_texto(__map_obtener(base, "tipo")) == "Ident") {
+                    // desugar: nombre = agregar(nombre, ...) — el builtin devuelve la lista nueva
+                    numero asn = __map_nuevo();
+                    asn = __map_poner(asn, "tipo", "Assign");
+                    asn = __map_poner(asn, "nombre", a_texto(__map_obtener(base, "nombre")));
+                    asn = __map_poner(asn, "valor", nm2);
+                    base = asn;
+                } sino {
+                    base = nm2;
+                }
+            } sino {
+                numero fld = __map_nuevo();
+                fld = __map_poner(fld, "tipo", "Texto");
+                fld = __map_poner(fld, "v", mn);
+                numero n2 = __map_nuevo();
+                n2 = __map_poner(n2, "tipo", "Index");
+                n2 = __map_poner(n2, "obj", base);
+                n2 = __map_poner(n2, "idx", fld);
+                base = n2;
+            }
+        }
+        retornar _res(st, base);
     }
 
     si (_st_ch(st, 5, "(")) {
@@ -151,6 +328,30 @@ funcion numero _parse_pr(numero st) {
         st = __map_obtener(re, "st");
         st = _st_adv(st);
         retornar _res(st, _en);
+    }
+
+    // Array literal: [e1, e2, ...]
+    si (tt == 5 && tvs == "[") {
+        st = _st_adv(st);
+        numero elems = __map_nuevo();
+        numero ec = 0;
+        mientras (!_st_eof(st)) {
+            si (_st_ch(st, 5, "]")) { romper; }
+            si (ec > 0) {
+                si (_st_ch(st, 5, ",")) { st = _st_adv(st); }
+            }
+            numero re = _parse_expr(st);
+            numero elen = __map_obtener(re, "node");
+            st = __map_obtener(re, "st");
+            elems = __map_poner(elems, a_texto(ec), elen);
+            ec = ec + 1;
+        }
+        st = _st_adv(st);
+        elems = __map_poner(elems, "cnt", ec);
+        numero n = __map_nuevo();
+        n = __map_poner(n, "tipo", "Lista");
+        n = __map_poner(n, "elementos", elems);
+        retornar _res(st, n);
     }
 
     si (tt == 4 && (tvs == "-" || tvs == "!")) {
@@ -202,6 +403,29 @@ funcion numero _parse_bin(numero st, entero mp) {
         n = __map_poner(n, "der", der);
         izq = n;
     }
+    // Ternario: cond ? si : no — solo al nivel superior (mp == 0),
+    // para que `a >= b ? x : y` sea (a>=b) ? x : y, no a >= (b ? x : y)
+    si (mp == 0 && _st_ch(st, 4, "?")) {
+        st = _st_adv(st);
+        numero rb = _parse_expr(st);
+        numero sv = __map_obtener(rb, "node");
+        st = __map_obtener(rb, "st");
+        numero no = __map_nuevo();
+        no = __map_poner(no, "tipo", "Literal");
+        no = __map_poner(no, "v", "0");
+        si (_st_ch(st, 5, ":")) {
+            st = _st_adv(st);
+            numero rc = _parse_expr(st);
+            no = __map_obtener(rc, "node");
+            st = __map_obtener(rc, "st");
+        }
+        numero tn = __map_nuevo();
+        tn = __map_poner(tn, "tipo", "Ternario");
+        tn = __map_poner(tn, "cond", izq);
+        tn = __map_poner(tn, "si", sv);
+        tn = __map_poner(tn, "no", no);
+        izq = tn;
+    }
     retornar _res(st, izq);
 }
 
@@ -219,6 +443,9 @@ funcion numero _parse_blk(numero st) {
     numero sc = 0;
     mientras (!_st_eof(st)) {
         si (_st_ch(st, 5, "}")) { romper; }
+        si ((_st_tt(st) == 1 || _st_tt(st) == 6) &&
+            (a_texto(_st_tv(st)) == "caso" || a_texto(_st_tv(st)) == "case" ||
+             a_texto(_st_tv(st)) == "default")) { romper; }
         numero rs = _parse_stmt(st);
         numero sn = __map_obtener(rs, "node");
         st = __map_obtener(rs, "st");
@@ -246,9 +473,35 @@ funcion numero _parse_stmt(numero st) {
     numero tt = _st_tt(st);
     texto tvs = a_texto(_st_tv(st));
 
+    si (tt == 6 && (tvs == "sea" || tvs == "let")) {
+        st = _st_adv(st);
+        texto svar = "let";
+        si (_st_tp(st)) {
+            svar = a_texto(_st_tv(st));
+            st = _st_tp_skip(st);
+        }
+        texto nm = a_texto(_st_tv(st));
+        st = _st_adv(st);
+        numero vl = __map_nuevo();
+        vl = __map_poner(vl, "tipo", "Vacio");
+        si (_st_ch(st, 4, "=")) {
+            st = _st_adv(st);
+            numero re = _parse_expr(st);
+            vl = __map_obtener(re, "node");
+            st = __map_obtener(re, "st");
+        }
+        si (_st_ch(st, 5, ";")) { st = _st_adv(st); }
+        numero n = __map_nuevo();
+        n = __map_poner(n, "tipo", "VarDecl");
+        n = __map_poner(n, "nombre", nm);
+        n = __map_poner(n, "tipo_var", svar);
+        n = __map_poner(n, "valor", vl);
+        retornar _res(st, n);
+    }
+
     si (tt == 6 && _st_tp(st)) {
         texto tvar = tvs;
-        st = _st_adv(st);
+        st = _st_tp_skip(st);
         texto nm = a_texto(_st_tv(st));
         st = _st_adv(st);
         numero vl = __map_nuevo();
@@ -265,6 +518,152 @@ funcion numero _parse_stmt(numero st) {
         n = __map_poner(n, "nombre", nm);
         n = __map_poner(n, "tipo_var", tvar);
         n = __map_poner(n, "valor", vl);
+        retornar _res(st, n);
+    }
+
+    si (tt == 6 && tvs == "const") {
+        st = _st_adv(st);
+        texto nm = a_texto(_st_tv(st));
+        st = _st_adv(st);
+        numero vl = __map_nuevo();
+        vl = __map_poner(vl, "tipo", "Vacio");
+        si (_st_ch(st, 4, "=")) {
+            st = _st_adv(st);
+            numero re = _parse_expr(st);
+            vl = __map_obtener(re, "node");
+            st = __map_obtener(re, "st");
+        }
+        si (_st_ch(st, 5, ";")) { st = _st_adv(st); }
+        numero n = __map_nuevo();
+        n = __map_poner(n, "tipo", "VarDecl");
+        n = __map_poner(n, "nombre", nm);
+        n = __map_poner(n, "tipo_var", "const");
+        n = __map_poner(n, "valor", vl);
+        retornar _res(st, n);
+    }
+
+    si (tt == 6 && (tvs == "para" || tvs == "for")) {
+        st = _st_adv(st);
+        si (_st_ch(st, 5, "(")) {
+            // for clásico: para (init; cond; paso) { }
+            st = _st_adv(st);
+            numero rinit = _parse_stmt(st);
+            numero init = __map_obtener(rinit, "node");
+            st = __map_obtener(rinit, "st");
+            numero rcond = _parse_expr(st);
+            numero cond = __map_obtener(rcond, "node");
+            st = __map_obtener(rcond, "st");
+            si (_st_ch(st, 5, ";")) { st = _st_adv(st); }
+            numero rpaso = _parse_stmt(st);
+            numero paso = __map_obtener(rpaso, "node");
+            st = __map_obtener(rpaso, "st");
+            si (_st_ch(st, 5, ")")) { st = _st_adv(st); }
+            numero rb = _parse_blk(st);
+            numero cuerpo = __map_obtener(rb, "node");
+            st = __map_obtener(rb, "st");
+            // desugar: init; mientras (cond) { cuerpo; paso; }
+            numero stmts2 = __map_obtener(cuerpo, "cuerpo");
+            numero s2c = __map_obtener(stmts2, "cnt");
+            stmts2 = __map_poner(stmts2, a_texto(s2c), paso);
+            stmts2 = __map_poner(stmts2, "cnt", s2c + 1);
+            numero cuerpo2 = __map_nuevo();
+            cuerpo2 = __map_poner(cuerpo2, "tipo", "Block");
+            cuerpo2 = __map_poner(cuerpo2, "cuerpo", stmts2);
+            numero wl = __map_nuevo();
+            wl = __map_poner(wl, "tipo", "While");
+            wl = __map_poner(wl, "cond", cond);
+            wl = __map_poner(wl, "cuerpo", cuerpo2);
+            numero stmts3 = __map_nuevo();
+            stmts3 = __map_poner(stmts3, "0", init);
+            stmts3 = __map_poner(stmts3, "1", wl);
+            stmts3 = __map_poner(stmts3, "cnt", 2);
+            numero n = __map_nuevo();
+            n = __map_poner(n, "tipo", "Block");
+            n = __map_poner(n, "cuerpo", stmts3);
+            retornar _res(st, n);
+        }
+        // for-each: para [tipo] X en EXPR { }  →  i=0; mientras (i < largo(EXPR)) { X = EXPR[i]; cuerpo; i=i+1; }
+        si (_st_tp(st)) { st = _st_tp_skip(st); }
+        texto nm = a_texto(_st_tv(st));
+        st = _st_adv(st);
+        si (_st_kw(st, "en") || _st_kw(st, "in")) { st = _st_adv(st); }
+        numero re = _parse_expr(st);
+        numero col = __map_obtener(re, "node");
+        st = __map_obtener(re, "st");
+        numero rb = _parse_blk(st);
+        numero cuerpo = __map_obtener(rb, "node");
+        st = __map_obtener(rb, "st");
+        texto iv = "__para_" + nm;
+        numero lit0 = __map_nuevo();
+        lit0 = __map_poner(lit0, "tipo", "Literal");
+        lit0 = __map_poner(lit0, "v", "0");
+        numero as0 = __map_nuevo();
+        as0 = __map_poner(as0, "tipo", "Assign");
+        as0 = __map_poner(as0, "nombre", iv);
+        as0 = __map_poner(as0, "valor", lit0);
+        numero argsL = __map_nuevo();
+        argsL = __map_poner(argsL, "0", col);
+        argsL = __map_poner(argsL, "cnt", 1);
+        numero callL = __map_nuevo();
+        callL = __map_poner(callL, "tipo", "Call");
+        callL = __map_poner(callL, "callee", "largo");
+        callL = __map_poner(callL, "args", argsL);
+        numero idI = __map_nuevo();
+        idI = __map_poner(idI, "tipo", "Ident");
+        idI = __map_poner(idI, "nombre", iv);
+        numero condB = __map_nuevo();
+        condB = __map_poner(condB, "tipo", "Binary");
+        condB = __map_poner(condB, "op", "<");
+        condB = __map_poner(condB, "izq", idI);
+        condB = __map_poner(condB, "der", callL);
+        numero idxN = __map_nuevo();
+        idxN = __map_poner(idxN, "tipo", "Index");
+        idxN = __map_poner(idxN, "obj", col);
+        idxN = __map_poner(idxN, "idx", idI);
+        numero asn = __map_nuevo();
+        asn = __map_poner(asn, "tipo", "Assign");
+        asn = __map_poner(asn, "nombre", nm);
+        asn = __map_poner(asn, "valor", idxN);
+        numero lit1 = __map_nuevo();
+        lit1 = __map_poner(lit1, "tipo", "Literal");
+        lit1 = __map_poner(lit1, "v", "1");
+        numero idI2 = __map_nuevo();
+        idI2 = __map_poner(idI2, "tipo", "Ident");
+        idI2 = __map_poner(idI2, "nombre", iv);
+        numero incB = __map_nuevo();
+        incB = __map_poner(incB, "tipo", "Binary");
+        incB = __map_poner(incB, "op", "+");
+        incB = __map_poner(incB, "izq", idI2);
+        incB = __map_poner(incB, "der", lit1);
+        numero inc = __map_nuevo();
+        inc = __map_poner(inc, "tipo", "Assign");
+        inc = __map_poner(inc, "nombre", iv);
+        inc = __map_poner(inc, "valor", incB);
+        numero stmtsW = __map_nuevo();
+        stmtsW = __map_poner(stmtsW, "0", asn);
+        numero scW = __map_obtener(cuerpo, "cuerpo");
+        numero scWc = __map_obtener(scW, "cnt");
+        numero wk = 0;
+        mientras (wk < scWc) {
+            stmtsW = __map_poner(stmtsW, a_texto(wk + 1), __map_obtener(scW, a_texto(wk)));
+            wk = wk + 1;
+        }
+        stmtsW = __map_poner(stmtsW, a_texto(scWc + 1), inc);
+        stmtsW = __map_poner(stmtsW, "cnt", scWc + 2);
+        numero cuerpoW = __map_nuevo();
+        cuerpoW = __map_poner(cuerpoW, "tipo", "Block");
+        cuerpoW = __map_poner(cuerpoW, "cuerpo", stmtsW);
+        numero wl = __map_nuevo();
+        wl = __map_poner(wl, "tipo", "While");
+        wl = __map_poner(wl, "cond", condB);
+        wl = __map_poner(wl, "cuerpo", cuerpoW);
+        numero stmts3 = __map_nuevo();
+        stmts3 = __map_poner(stmts3, "0", as0);
+        stmts3 = __map_poner(stmts3, "1", wl);
+        stmts3 = __map_poner(stmts3, "cnt", 2);
+        numero n = __map_nuevo();
+        n = __map_poner(n, "tipo", "Block");
+        n = __map_poner(n, "cuerpo", stmts3);
         retornar _res(st, n);
     }
 
@@ -298,6 +697,108 @@ funcion numero _parse_stmt(numero st) {
         retornar _res(st, n);
     }
 
+    si (tt == 6 && (tvs == "elegir" || tvs == "switch")) {
+        st = _st_adv(st);
+        si (_st_ch(st, 5, "(")) { st = _st_adv(st); }
+        numero re_sw = _parse_expr(st);
+        numero sel = __map_obtener(re_sw, "node");
+        st = __map_obtener(re_sw, "st");
+        si (_st_ch(st, 5, ")")) { st = _st_adv(st); }
+        si (_st_ch(st, 5, "{")) { st = _st_adv(st); }
+        numero ifns = __map_nuevo();
+        numero ic = 0;
+        numero dblock = 0;
+        mientras (!_st_eof(st)) {
+            si (_st_ch(st, 5, "}")) { romper; }
+            numero ctt = _st_tt(st);
+            texto cv = a_texto(_st_tv(st));
+            si ((ctt == 1 || ctt == 6) && (cv == "caso" || cv == "case")) {
+                st = _st_adv(st);
+                numero rc_v = _parse_expr(st);
+                numero cval = __map_obtener(rc_v, "node");
+                st = __map_obtener(rc_v, "st");
+                si (_st_ch(st, 5, ":")) { st = _st_adv(st); }
+                // body del caso: statements hasta `}` o `caso` (sin consumir el `}` — es el cierre del elegir)
+                numero stmts_c = __map_nuevo();
+                numero sc2 = 0;
+                mientras (!_st_eof(st) && !_st_ch(st, 5, "}")) {
+                    numero cbt = _st_tt(st);
+                    texto cbv = a_texto(_st_tv(st));
+                    si ((cbt == 1 || cbt == 6) &&
+                        (cbv == "caso" || cbv == "case" || cbv == "defecto" ||
+                         cbv == "default")) { romper; }
+                    numero rs2 = _parse_stmt(st);
+                    numero sn2 = __map_obtener(rs2, "node");
+                    st = __map_obtener(rs2, "st");
+                    stmts_c = __map_poner(stmts_c, a_texto(sc2), sn2);
+                    sc2 = sc2 + 1;
+                }
+                stmts_c = __map_poner(stmts_c, "cnt", sc2);
+                // caso defecto/default: rama else del último If
+                si ((_st_tt(st) == 1 || _st_tt(st) == 6) &&
+                    (a_texto(_st_tv(st)) == "defecto" ||
+                     a_texto(_st_tv(st)) == "default")) {
+                    st = _st_adv(st);
+                    si (_st_ch(st, 5, ":")) { st = _st_adv(st); }
+                    numero stmts_d = __map_nuevo();
+                    numero sd = 0;
+                    mientras (!_st_eof(st) && !_st_ch(st, 5, "}")) {
+                        numero rsd = _parse_stmt(st);
+                        numero snd = __map_obtener(rsd, "node");
+                        st = __map_obtener(rsd, "st");
+                        stmts_d = __map_poner(stmts_d, a_texto(sd), snd);
+                        sd = sd + 1;
+                    }
+                    stmts_d = __map_poner(stmts_d, "cnt", sd);
+                    numero b_d = __map_nuevo();
+                    b_d = __map_poner(b_d, "tipo", "Block");
+                    b_d = __map_poner(b_d, "cuerpo", stmts_d);
+                    dblock = b_d;
+                    romper;
+                }
+                numero b_c = __map_nuevo();
+                b_c = __map_poner(b_c, "tipo", "Block");
+                b_c = __map_poner(b_c, "cuerpo", stmts_c);
+                numero cmp = __map_nuevo();
+                cmp = __map_poner(cmp, "tipo", "Binary");
+                cmp = __map_poner(cmp, "op", "==");
+                cmp = __map_poner(cmp, "izq", sel);
+                cmp = __map_poner(cmp, "der", cval);
+                numero ifn = __map_nuevo();
+                ifn = __map_poner(ifn, "tipo", "If");
+                ifn = __map_poner(ifn, "cond", cmp);
+                ifn = __map_poner(ifn, "cuerpo", b_c);
+                numero _sv = __map_nuevo();
+                _sv = __map_poner(_sv, "tipo", "Vacio");
+                ifn = __map_poner(ifn, "sino", _sv);
+                ifns = __map_poner(ifns, a_texto(ic), ifn);
+                ic = ic + 1;
+            } sino {
+                st = _st_adv(st);
+            }
+        }
+        si (_st_ch(st, 5, "}")) { st = _st_adv(st); }
+        // Construir la cadena desde el final: __map_poner NO muta el mapa original
+        si (ic > 0) {
+            numero chain = __map_obtener(ifns, a_texto(ic - 1));
+            si (dblock != 0) {
+                chain = __map_poner(chain, "sino", dblock);
+            }
+            numero i2 = ic - 1;
+            mientras (i2 > 0) {
+                i2 = i2 - 1;
+                chain = __map_poner(__map_obtener(ifns, a_texto(i2)), "sino", chain);
+            }
+            retornar _res(st, chain);
+        }
+        si (dblock != 0) {
+            retornar _res(st, dblock);
+        }
+        numero n_sw = __map_nuevo();
+        n_sw = __map_poner(n_sw, "tipo", "Vacio");
+        retornar _res(st, n_sw);
+    }
+
     si (tt == 6 && (tvs == "mientras" || tvs == "while")) {
         st = _st_adv(st);
         numero rc = _parse_expr(st);
@@ -313,7 +814,7 @@ funcion numero _parse_stmt(numero st) {
         retornar _res(st, n);
     }
 
-    si (tt == 6 && (tvs == "retornar" || tvs == "return")) {
+    si ((tt == 6 || tt == 1) && (tvs == "retornar" || tvs == "etornar" || tvs == "return")) {
         st = _st_adv(st);
         numero vl = __map_nuevo();
         vl = __map_poner(vl, "tipo", "Vacio");
@@ -356,28 +857,56 @@ funcion numero _parse_stmt(numero st) {
     }
 
     si (tt == 1 || tt == 6) {
-        texto nm = a_texto(_st_tv(st));
-        numero tokns = __map_obtener(st, "tokens");
-        numero pos = __map_obtener(st, "pos");
-        numero nxt = __map_obtener(tokns, a_texto(pos + 1));
-        numero nt = __map_obtener(nxt, "t");
-        texto nv = a_texto(__map_obtener(nxt, "v"));
-        si (nt == 4 && nv == "=") {
-            st = _st_adv(st);
-            st = _st_adv(st);
-            numero re = _parse_expr(st);
-            numero vl = __map_obtener(re, "node");
-            st = __map_obtener(re, "st");
-            si (_st_ch(st, 5, ";")) { st = _st_adv(st); }
-            numero n = __map_nuevo();
-            n = __map_poner(n, "tipo", "Assign");
-            n = __map_poner(n, "nombre", nm);
-            n = __map_poner(n, "valor", vl);
-            retornar _res(st, n);
+        // Typed var decl con tipo custom (struct): Punto p = Punto { x: 1, y: 2 }
+        numero st_ck = _st_adv(st);
+        si ((_st_tt(st_ck) == 1) || (_st_tt(st_ck) == 6 && !_st_tp(st_ck))) {
+            numero st_nm = st_ck;
+            si (_st_ch(st_nm, 4, "<")) {
+                mientras (!_st_eof(st_nm) && !_st_ch(st_nm, 4, ">")) { st_nm = _st_adv(st_nm); }
+                st_nm = _st_adv(st_nm);
+            }
+            si (_st_tt(st_nm) == 1 || (_st_tt(st_nm) == 6 && !_st_tp(st_nm))) {
+                texto vnombre = a_texto(_st_tv(st_nm));
+                st_nm = _st_adv(st_nm);
+                si (_st_ch(st_nm, 4, "=")) {
+                    st_nm = _st_adv(st_nm);
+                    numero re3 = _parse_expr(st_nm);
+                    numero vvl = __map_obtener(re3, "node");
+                    st_nm = __map_obtener(re3, "st");
+                    si (_st_ch(st_nm, 5, ";")) { st_nm = _st_adv(st_nm); }
+                    numero n3 = __map_nuevo();
+                    n3 = __map_poner(n3, "tipo", "VarDecl");
+                    n3 = __map_poner(n3, "nombre", vnombre);
+                    n3 = __map_poner(n3, "valor", vvl);
+                    retornar _res(st_nm, n3);
+                }
+            }
         }
         numero re = _parse_expr(st);
         numero ex = __map_obtener(re, "node");
         st = __map_obtener(re, "st");
+        si (_st_ch(st, 4, "=")) {
+            st = _st_adv(st);
+            numero re2 = _parse_expr(st);
+            numero vl = __map_obtener(re2, "node");
+            st = __map_obtener(re2, "st");
+            si (_st_ch(st, 5, ";")) { st = _st_adv(st); }
+            numero n = __map_nuevo();
+            n = __map_poner(n, "tipo", "Assign");
+            texto tp_ex = a_texto(__map_obtener(ex, "tipo"));
+            si tp_ex == "Index" {
+                n = __map_poner(n, "target", ex);
+                numero objn = __map_obtener(ex, "obj");
+                mientras a_texto(__map_obtener(objn, "tipo")) == "Index" {
+                    objn = __map_obtener(objn, "obj");
+                }
+                n = __map_poner(n, "nombre", a_texto(__map_obtener(objn, "nombre")));
+            } sino {
+                n = __map_poner(n, "nombre", a_texto(__map_obtener(ex, "nombre")));
+            }
+            n = __map_poner(n, "valor", vl);
+            retornar _res(st, n);
+        }
         si (_st_ch(st, 5, ";")) { st = _st_adv(st); }
         numero n = __map_nuevo();
         n = __map_poner(n, "tipo", "ExprStmt");
@@ -418,10 +947,35 @@ funcion numero _parse_decl(numero st) {
         texto tr = "void";
         si (_st_tp(st)) {
             tr = a_texto(_st_tv(st));
-            st = _st_adv(st);
+            st = _st_tp_skip(st);
+        } sino {
+            // Tipo de retorno genérico: `funcion T foo<T>(...)` — el siguiente token es Ident (nombre)
+            si (!_st_eof(st) && _st_tt(st) == 1) {
+                texto tv = a_texto(_st_tv(st));
+                numero st_adelante = _st_adv(st);
+                si (!_st_eof(st_adelante) && _st_tt(st_adelante) == 1) {
+                    tr = tv;
+                    st = st_adelante;
+                }
+            }
         }
         texto nm = a_texto(_st_tv(st));
         st = _st_adv(st);
+        // genéricos en la firma: funcion X<T>(...)  (scan con límites)
+        si (_st_ch(st, 4, "<")) {
+            numero st_scan = st;
+            mientras (!_st_eof(st_scan) && !_st_ch(st_scan, 4, ">")) {
+                si (_st_ch(st_scan, 5, "(") || _st_ch(st_scan, 5, ")") ||
+                    _st_ch(st_scan, 5, "{") || _st_ch(st_scan, 5, "}") ||
+                    _st_ch(st_scan, 5, ";")) { romper; }
+                st_scan = _st_adv(st_scan);
+            }
+            si (_st_ch(st_scan, 4, ">")) {
+                st = _st_adv(st_scan);
+            } sino {
+                st = _st_adv(st);
+            }
+        }
         st = _st_adv(st); // (
         numero prms = __map_nuevo();
         numero pc = 0;
@@ -431,7 +985,12 @@ funcion numero _parse_decl(numero st) {
                 si (_st_ch(st, 5, ",")) { st = _st_adv(st); }
             }
             texto pt = a_texto(_st_tv(st));
-            st = _st_adv(st);
+            // Avanzar correctamente tras el tipo (soporta genéricos como lista<entero>)
+            si (_st_tp(st)) {
+                st = _st_tp_skip(st);
+            } sino {
+                st = _st_adv(st);
+            }
             texto pn = a_texto(_st_tv(st));
             st = _st_adv(st);
             numero pm = __map_nuevo();
@@ -442,6 +1001,13 @@ funcion numero _parse_decl(numero st) {
         }
         st = _st_adv(st); // )
         prms = __map_poner(prms, "cnt", pc);
+        // Forward declaration sin cuerpo (solo firma + ;) — ignorar
+        si (_st_ch(st, 5, ";")) {
+            st = _st_adv(st);
+            numero v = __map_nuevo();
+            v = __map_poner(v, "tipo", "Vacio");
+            retornar _res(st, v);
+        }
         numero rb = _parse_blk(st);
         numero bd = __map_obtener(rb, "node");
         st = __map_obtener(rb, "st");
@@ -453,6 +1019,37 @@ funcion numero _parse_decl(numero st) {
         n = __map_poner(n, "cuerpo", bd);
         retornar _res(st, n);
     }
+
+    si (tt == 6 && (tvs == "estructura" || tvs == "struct")) {
+        st = _st_adv(st);
+        st = _st_adv(st); // nombre
+        si (_st_ch(st, 4, "<")) {
+            mientras (!_st_eof(st) && !_st_ch(st, 4, ">")) { st = _st_adv(st); }
+            st = _st_adv(st);
+        }
+        si (_st_ch(st, 5, "{")) {
+            st = _st_adv(st);
+            mientras (!_st_eof(st) && !_st_ch(st, 5, "}")) { st = _st_adv(st); }
+            si (_st_ch(st, 5, "}")) { st = _st_adv(st); }
+        }
+        numero n = __map_nuevo();
+        n = __map_poner(n, "tipo", "Vacio");
+        retornar _res(st, n);
+    }
+
+    si (tt == 6 && tvs == "enum") {
+        st = _st_adv(st);
+        st = _st_adv(st); // nombre
+        si (_st_ch(st, 5, "{")) {
+            st = _st_adv(st);
+            mientras (!_st_eof(st) && !_st_ch(st, 5, "}")) { st = _st_adv(st); }
+            si (_st_ch(st, 5, "}")) { st = _st_adv(st); }
+        }
+        numero n = __map_nuevo();
+        n = __map_poner(n, "tipo", "Vacio");
+        retornar _res(st, n);
+    }
+
     retornar _parse_stmt(st);
 }
 
@@ -473,9 +1070,9 @@ funcion numero _parse_prog(numero st) {
         numero tt = _st_tt(st);
         texto tvs = a_texto(_st_tv(st));
         numero r;
-        si (tt == 6 && (tvs == "funcion" || tvs == "function" ||
+        si ((tt == 6 || tt == 1) && (tvs == "funcion" || tvs == "function" ||
                          tvs == "estructura" || tvs == "importar" ||
-                         tvs == "import")) {
+                         tvs == "import" || tvs == "enum")) {
             r = _parse_decl(st);
         } sino {
             r = _parse_stmt(st);
@@ -490,7 +1087,12 @@ funcion numero _parse_prog(numero st) {
 }
 
 // ── Public API ─────────────────────────────────────────────────
-funcion numero parser_parse(numero tokens) {
+
+// ═══════════════════════════════════════════════════════════════
+// ── Import Resolution (Sprint 6.1) ──────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+
+funcion numero _imp_parse(numero tokens) {
     numero st = __map_nuevo();
     st = __map_poner(st, "tokens", tokens);
     st = __map_poner(st, "pos", 0);
@@ -499,8 +1101,257 @@ funcion numero parser_parse(numero tokens) {
     retornar __map_obtener(r, "node");
 }
 
+// Prefijo de módulo a partir de la ruta: "matematicas.nv" → "matematicas_"
+funcion texto _imp_prefijo(texto ruta) {
+    texto nm = ruta;
+    // basename: quitar directorios (barra normal e invertida)
+    numero i = 0;
+    numero ln = largo(ruta);
+    numero last = 0;
+    mientras (i < ln) {
+        texto c = __str_subcadena(ruta, i, i + 1);
+        si (c == "/" || c == "\\") { last = i + 1; }
+        i = i + 1;
+    }
+    nm = __str_subcadena(ruta, last, ln);
+    // quitar extensión .nv
+    si (__str_subcadena(nm, largo(nm) - 3, largo(nm)) == ".nv") {
+        nm = __str_subcadena(nm, 0, largo(nm) - 3);
+    }
+    retornar nm + "_";
+}
+
+// ¿nombre en el mapa de funciones?
+funcion booleano _imp_es_func(numero fns, texto nm) {
+    retornar __map_contiene(fns, nm);
+}
+
+// Recolecta nombres de funciones propias (sin marca imp) y de importadas (con marca)
+funcion numero _imp_funcs(numero cuerpo, texto marcar) {
+    numero fns = __map_nuevo();
+    numero sc = __map_obtener(cuerpo, "cnt");
+    numero j = 0;
+    mientras (j < sc) {
+        numero nd = __map_obtener(cuerpo, a_texto(j));
+        si (a_texto(__map_obtener(nd, "tipo")) == "Func") {
+            texto esimp = a_texto(__map_obtener(nd, "imp"));
+            si (marcar == "propias" && esimp != "1") {
+                fns = __map_poner(fns, a_texto(__map_obtener(nd, "nombre")), 1);
+            }
+            si (marcar == "importadas" && esimp == "1") {
+                fns = __map_poner(fns, a_texto(__map_obtener(nd, "nombre")), 1);
+            }
+        }
+        j = j + 1;
+    }
+    retornar fns;
+}
+
+// Prefija recursivamente las funciones propias de un módulo y sus calls internos
+funcion numero _imp_prefijar(numero nodo, texto prefijo, numero propias, numero importadas) {
+    texto tp = a_texto(__map_obtener(nodo, "tipo"));
+    si (tp == "Func") {
+        // funciones importadas ya resueltas — no tocar
+        si (a_texto(__map_obtener(nodo, "imp")) == "1") { retornar nodo; }
+        texto nm = a_texto(__map_obtener(nodo, "nombre"));
+        si (!__str_starts_with(nm, prefijo)) {
+            nodo = __map_poner(nodo, "nombre", prefijo + nm);
+        }
+        nodo = __map_poner(nodo, "cuerpo",
+            _imp_prefijar(__map_obtener(nodo, "cuerpo"), prefijo, propias, importadas));
+        retornar nodo;
+    }
+    si (tp == "Block" || tp == "Programa") {
+        numero stmts = __map_obtener(nodo, "cuerpo");
+        numero sc = __map_obtener(stmts, "cnt");
+        numero j = 0;
+        mientras (j < sc) {
+            numero nd = __map_obtener(stmts, a_texto(j));
+            stmts = __map_poner(stmts, a_texto(j),
+                _imp_prefijar(nd, prefijo, propias, importadas));
+            j = j + 1;
+        }
+        nodo = __map_poner(nodo, "cuerpo", stmts);
+        retornar nodo;
+    }
+    si (tp == "Call") {
+        texto cl = a_texto(__map_obtener(nodo, "callee"));
+        si (_imp_es_func(propias, cl)) {
+            si (!__str_starts_with(cl, prefijo)) {
+                nodo = __map_poner(nodo, "callee", prefijo + cl);
+            }
+        }
+        numero args = __map_obtener(nodo, "args");
+        numero ac = __map_obtener(args, "cnt");
+        numero j = 0;
+        mientras (j < ac) {
+            numero an = __map_obtener(args, a_texto(j));
+            args = __map_poner(args, a_texto(j),
+                _imp_prefijar(an, prefijo, propias, importadas));
+            j = j + 1;
+        }
+        nodo = __map_poner(nodo, "args", args);
+        retornar nodo;
+    }
+    si (tp == "Binary") {
+        nodo = __map_poner(nodo, "izq",
+            _imp_prefijar(__map_obtener(nodo, "izq"), prefijo, propias, importadas));
+        nodo = __map_poner(nodo, "der",
+            _imp_prefijar(__map_obtener(nodo, "der"), prefijo, propias, importadas));
+        retornar nodo;
+    }
+    si (tp == "Unary" || tp == "Intenta") {
+        nodo = __map_poner(nodo, "expr",
+            _imp_prefijar(__map_obtener(nodo, "expr"), prefijo, propias, importadas));
+        retornar nodo;
+    }
+    si (tp == "Index") {
+        nodo = __map_poner(nodo, "obj",
+            _imp_prefijar(__map_obtener(nodo, "obj"), prefijo, propias, importadas));
+        nodo = __map_poner(nodo, "idx",
+            _imp_prefijar(__map_obtener(nodo, "idx"), prefijo, propias, importadas));
+        retornar nodo;
+    }
+    si (tp == "If") {
+        nodo = __map_poner(nodo, "cond",
+            _imp_prefijar(__map_obtener(nodo, "cond"), prefijo, propias, importadas));
+        nodo = __map_poner(nodo, "cuerpo",
+            _imp_prefijar(__map_obtener(nodo, "cuerpo"), prefijo, propias, importadas));
+        nodo = __map_poner(nodo, "sino",
+            _imp_prefijar(__map_obtener(nodo, "sino"), prefijo, propias, importadas));
+        retornar nodo;
+    }
+    si (tp == "While") {
+        nodo = __map_poner(nodo, "cond",
+            _imp_prefijar(__map_obtener(nodo, "cond"), prefijo, propias, importadas));
+        nodo = __map_poner(nodo, "cuerpo",
+            _imp_prefijar(__map_obtener(nodo, "cuerpo"), prefijo, propias, importadas));
+        retornar nodo;
+    }
+    si (tp == "Return") {
+        numero vl = __map_obtener(nodo, "valor");
+        si (a_texto(__map_obtener(vl, "tipo")) != "Vacio") {
+            nodo = __map_poner(nodo, "valor",
+                _imp_prefijar(vl, prefijo, propias, importadas));
+        }
+        retornar nodo;
+    }
+    si (tp == "VarDecl" || tp == "Assign") {
+        numero vl = __map_obtener(nodo, "valor");
+        si (a_texto(__map_obtener(vl, "tipo")) != "Vacio") {
+            nodo = __map_poner(nodo, "valor",
+                _imp_prefijar(vl, prefijo, propias, importadas));
+        }
+        si (__map_contiene(nodo, "target")) {
+            nodo = __map_poner(nodo, "target",
+                _imp_prefijar(__map_obtener(nodo, "target"), prefijo, propias, importadas));
+        }
+        retornar nodo;
+    }
+    si (tp == "ExprStmt") {
+        nodo = __map_poner(nodo, "expr",
+            _imp_prefijar(__map_obtener(nodo, "expr"), prefijo, propias, importadas));
+        retornar nodo;
+    }
+    retornar nodo;
+}
+
+// Lee un archivo de módulo probando rutas: base/, directa, stdlib/, stdlib/compiler/
+funcion texto _imp_leer(texto ruta, texto base) {
+    si (__file_exists(base + ruta)) { retornar intentar __leer_archivo(base + ruta); }
+    si (__file_exists(ruta)) { retornar intentar __leer_archivo(ruta); }
+    texto r2 = "stdlib/" + ruta;
+    si (__file_exists(r2)) { retornar intentar __leer_archivo(r2); }
+    texto r3 = "stdlib/compiler/" + ruta;
+    si (__file_exists(r3)) { retornar intentar __leer_archivo(r3); }
+    retornar "Error: no se encontró módulo " + ruta;
+}
+
+// ¿ruta en el stack de imports (para evitar ciclos)?
+funcion booleano _imp_en_stack(numero stack, texto ruta) {
+    numero sc = __map_obtener(stack, "cnt");
+    numero j = 0;
+    mientras (j < sc) {
+        si (__map_contiene(stack, a_texto(j)) &&
+            a_texto(__map_obtener(stack, a_texto(j))) == ruta) {
+            retornar verdadero;
+        }
+        j = j + 1;
+    }
+    retornar falso;
+}
+
+// Resuelve los imports de un Programa: carga módulos, fusiona funciones prefijadas
+funcion numero _imp_resolver_rec(numero prog, numero stack, texto base) {
+    numero stmts = __map_obtener(prog, "cuerpo");
+    numero sc = __map_obtener(stmts, "cnt");
+    numero nuevos = __map_nuevo();
+    numero nc = 0;
+    numero j = 0;
+    mientras (j < sc) {
+        numero nd = __map_obtener(stmts, a_texto(j));
+        si (a_texto(__map_obtener(nd, "tipo")) == "Import") {
+            texto ruta = a_texto(__map_obtener(nd, "ruta"));
+            si (!_imp_en_stack(stack, ruta)) {
+                texto contenido = _imp_leer(ruta, base);
+                si (!__str_starts_with(contenido, "Error:")) {
+                    numero stack2 = __map_poner(stack, a_texto(__map_obtener(stack, "cnt")), ruta);
+                    stack2 = __map_poner(stack2, "cnt", __map_obtener(stack, "cnt") + 1);
+                    numero mod_ast = _imp_resolver_rec(_imp_parse(lexer_tokenizar(contenido)), stack2, base);
+                    numero mod_cuerpo = __map_obtener(mod_ast, "cuerpo");
+                    texto prefijo = _imp_prefijo(ruta);
+                    numero propias = _imp_funcs(mod_cuerpo, "propias");
+                    numero importadas = _imp_funcs(mod_cuerpo, "importadas");
+                    numero msc = __map_obtener(mod_cuerpo, "cnt");
+                    numero mk = 0;
+                    mientras (mk < msc) {
+                        numero mnd = __map_obtener(mod_cuerpo, a_texto(mk));
+                        si (a_texto(__map_obtener(mnd, "tipo")) != "Vacio") {
+                            numero pf = _imp_prefijar(mnd, prefijo, propias, importadas);
+                            pf = __map_poner(pf, "imp", "1");
+                            nuevos = __map_poner(nuevos, a_texto(nc), pf);
+                            nc = nc + 1;
+                        }
+                        mk = mk + 1;
+                    }
+                }
+            }
+        } sino {
+            nuevos = __map_poner(nuevos, a_texto(nc), nd);
+            nc = nc + 1;
+        }
+        j = j + 1;
+    }
+    nuevos = __map_poner(nuevos, "cnt", nc);
+    numero nprog = __map_nuevo();
+    nprog = __map_poner(nprog, "tipo", "Programa");
+    nprog = __map_poner(nprog, "cuerpo", nuevos);
+    retornar nprog;
+}
+
+funcion numero parser_parse_con_base(numero tokens, texto base) {
+    numero st = __map_nuevo();
+    st = __map_poner(st, "tokens", tokens);
+    st = __map_poner(st, "pos", 0);
+    st = __map_poner(st, "cnt", __map_obtener(tokens, "cnt"));
+    numero r = _parse_prog(st);
+    numero prog = __map_obtener(r, "node");
+    numero stack = __map_nuevo();
+    stack = __map_poner(stack, "cnt", 0);
+    retornar _imp_resolver_rec(prog, stack, base);
+}
+
+funcion numero parser_parse(numero tokens) {
+    retornar parser_parse_con_base(tokens, "");
+}
+
 funcion numero parser_parsear(numero tokens) {
     retornar parser_parse(tokens);
+}
+
+// API con directorio base para resolver imports relativos al archivo principal
+funcion numero parser_parsear_con_base(numero tokens, texto base) {
+    retornar parser_parse_con_base(tokens, base);
 }
 
 // ═══════════════════════════════════════════════════════════════
