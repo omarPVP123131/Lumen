@@ -507,7 +507,7 @@ impl VmError {
 /// pre-filtro O(1) en el camino caliente de Call: si el nombre NO está aquí,
 /// es función de usuario y se despacha SIN clonar el String (los builtins
 /// conservan la precedencia: se despachan primero).
-// 352 nombres (generado por scripts/gen_builtin_names.py)
+// 360 nombres (generado por scripts/gen_builtin_names.py)
 pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__a_f64_bytes",
     "__actor_enviar",
@@ -540,6 +540,10 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__channel_new",
     "__channel_recv",
     "__channel_send",
+    "__checked_add",
+    "__checked_div",
+    "__checked_mul",
+    "__checked_sub",
     "__cluster_conectar",
     "__cluster_connect",
     "__cluster_enviar",
@@ -573,6 +577,7 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__deque_quitar_final",
     "__deque_quitar_frente",
     "__desde_utf8",
+    "__division_verificada",
     "__dormir",
     "__duracion_nueva",
     "__duracion_segundos",
@@ -705,6 +710,7 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__monticulo_nuevo",
     "__monticulo_quitar",
     "__monticulo_ver",
+    "__multiplicacion_verificada",
     "__mutex_bloquear",
     "__mutex_lock",
     "__mutex_new",
@@ -724,6 +730,7 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__regex_nuevo",
     "__regex_reemplazar",
     "__regex_replace",
+    "__resta_verificada",
     "__rwlock_escribir",
     "__rwlock_leer",
     "__rwlock_new",
@@ -751,6 +758,10 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__set_union",
     "__sistema_pid",
     "__sleep",
+    "__cast_entero",
+    "__cast_decimal",
+    "__cast_booleano",
+    "__rodaja",
     "__str_a_caracteres",
     "__str_a_entero",
     "__str_caracter",
@@ -795,6 +806,7 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__stream_map",
     "__stream_mapear",
     "__stream_trozos",
+    "__suma_verificada",
     "__supervisor_add",
     "__supervisor_agregar",
     "__supervisor_iniciar",
@@ -1080,6 +1092,17 @@ fn vm_error_message(e: &VmError) -> String {
     }
 }
 
+/// Ejecuta `run_function` convirtiendo cualquier error en un `Value::Error`
+/// con mensaje legible, en vez de `void` silencioso (QA bug B: la API de
+/// hilos/mutex/tareas resolvía el nombre de función por reflexión y un typo
+/// se tragaba sin avisar). Los errores quedan visibles como `error(...)`.
+fn run_function_or_value(vm: &mut VM, name: &str, args: Vec<Value>) -> Value {
+    match vm.run_function(name, args) {
+        Ok(v) => v,
+        Err(e) => Value::Error(Box::new(Value::str(vm_error_message(&e)))),
+    }
+}
+
 impl VM {
     pub fn new(bytecode: Bytecode) -> Self {
         let ip = if bytecode.funcs.is_empty() {
@@ -1252,6 +1275,74 @@ impl VM {
             return Some(Ok(()));
         }
 
+        // Aritmética verificada (QA bug E): variantes que detectan overflow de
+        // enteros y devuelven `error(...)` en vez de hacer wraparound silencioso.
+        if name == "__suma_verificada" || name == "__checked_add" {
+            let a = args.first().and_then(|v| v.as_i64());
+            let b = args.get(1).and_then(|v| v.as_i64());
+            match (a, b) {
+                (Some(x), Some(y)) => match x.checked_add(y) {
+                    Some(r) => self.push(Value::Exito(Box::new(Value::Int(r)))),
+                    None => self.push(Value::Error(Box::new(Value::str(
+                        "Desbordamiento de entero (overflow) en la suma",
+                    )))),
+                },
+                _ => self.push(Value::Error(Box::new(Value::str(
+                    "'suma_verificada' espera dos enteros",
+                )))),
+            }
+            return Some(Ok(()));
+        }
+        if name == "__resta_verificada" || name == "__checked_sub" {
+            let a = args.first().and_then(|v| v.as_i64());
+            let b = args.get(1).and_then(|v| v.as_i64());
+            match (a, b) {
+                (Some(x), Some(y)) => match x.checked_sub(y) {
+                    Some(r) => self.push(Value::Exito(Box::new(Value::Int(r)))),
+                    None => self.push(Value::Error(Box::new(Value::str(
+                        "Desbordamiento de entero (overflow) en la resta",
+                    )))),
+                },
+                _ => self.push(Value::Error(Box::new(Value::str(
+                    "'resta_verificada' espera dos enteros",
+                )))),
+            }
+            return Some(Ok(()));
+        }
+        if name == "__multiplicacion_verificada" || name == "__checked_mul" {
+            let a = args.first().and_then(|v| v.as_i64());
+            let b = args.get(1).and_then(|v| v.as_i64());
+            match (a, b) {
+                (Some(x), Some(y)) => match x.checked_mul(y) {
+                    Some(r) => self.push(Value::Exito(Box::new(Value::Int(r)))),
+                    None => self.push(Value::Error(Box::new(Value::str(
+                        "Desbordamiento de entero (overflow) en la multiplicación",
+                    )))),
+                },
+                _ => self.push(Value::Error(Box::new(Value::str(
+                    "'multiplicacion_verificada' espera dos enteros",
+                )))),
+            }
+            return Some(Ok(()));
+        }
+        if name == "__division_verificada" || name == "__checked_div" {
+            let a = args.first().and_then(|v| v.as_i64());
+            let b = args.get(1).and_then(|v| v.as_i64());
+            match (a, b) {
+                (_, Some(0)) => self.push(Value::Error(Box::new(Value::str("División por cero")))),
+                (Some(x), Some(y)) => match x.checked_div(y) {
+                    Some(r) => self.push(Value::Exito(Box::new(Value::Int(r)))),
+                    None => self.push(Value::Error(Box::new(Value::str(
+                        "Desbordamiento de entero (overflow) en la división",
+                    )))),
+                },
+                _ => self.push(Value::Error(Box::new(Value::str(
+                    "'division_verificada' espera dos enteros",
+                )))),
+            }
+            return Some(Ok(()));
+        }
+
         if name == "min" || name == "minimo" {
             let a = args.first().and_then(|v| v.as_num()).unwrap_or(0.0);
             let b = args.get(1).and_then(|v| v.as_num()).unwrap_or(0.0);
@@ -1337,6 +1428,75 @@ impl VM {
         if name == "a_texto" || name == "to_texto" || name == "__str_from" {
             let s = args.first().map(|v| format!("{}", v)).unwrap_or_default();
             self.push(Value::str(s));
+            return Some(Ok(()));
+        }
+
+        // QA (cast real): conversiones runtime de `X como T`.
+        if name == "__cast_entero" {
+            let v = args.first().cloned().unwrap_or(Value::Int(0));
+            let n = match v {
+                Value::Float(f) => Value::Int(f as i64), // trunca hacia cero
+                Value::Int(i) => Value::Int(i),
+                Value::Bool(b) => Value::Int(if b { 1 } else { 0 }),
+                _ => Value::Int(0),
+            };
+            self.push(n);
+            return Some(Ok(()));
+        }
+        if name == "__cast_decimal" {
+            let v = args.first().cloned().unwrap_or(Value::Int(0));
+            let n = match v {
+                Value::Float(f) => Value::Float(f),
+                Value::Int(i) => Value::Float(i as f64),
+                Value::Bool(b) => Value::Float(if b { 1.0 } else { 0.0 }),
+                _ => Value::Float(0.0),
+            };
+            self.push(n);
+            return Some(Ok(()));
+        }
+        if name == "__cast_booleano" {
+            let v = args.first().cloned().unwrap_or(Value::Bool(false));
+            self.push(Value::Bool(v.is_truthy()));
+            return Some(Ok(()));
+        }
+        // QA (slice de rango): `a[x..y]` / `a[x..=y]` sobre listas y texto,
+        // con la MISMA semántica que ArrayGet con índice-rango (los negativos
+        // saturan a 0, índices fuera de rango se omiten).
+        if name == "__rodaja" {
+            let container = args.first().cloned().unwrap_or(Value::arr(vec![]));
+            let start = args.get(1).and_then(|v| v.as_i64()).unwrap_or(0);
+            let end = args.get(2).and_then(|v| v.as_i64()).unwrap_or(0);
+            let inclusive = args.get(3).and_then(|v| v.as_bool()).unwrap_or(false);
+            let last = if inclusive { end } else { end - 1 };
+            let indices: Vec<i64> = if start <= last {
+                (start..=last).collect()
+            } else {
+                Vec::new()
+            };
+            match container {
+                Value::Str(s) => {
+                    let chars: Vec<char> = s.chars().collect();
+                    let mut sub = String::new();
+                    for idx in indices {
+                        let i = if idx < 0 { 0 } else { idx as usize };
+                        if i < chars.len() {
+                            sub.push(chars[i]);
+                        }
+                    }
+                    self.push(Value::str(sub));
+                }
+                Value::Array(items) => {
+                    let mut sub = Vec::new();
+                    for idx in indices {
+                        let i = if idx < 0 { 0 } else { idx as usize };
+                        if i < items.len() {
+                            sub.push(items[i].clone());
+                        }
+                    }
+                    self.push(Value::arr(sub));
+                }
+                other => self.push(other),
+            }
             return Some(Ok(()));
         }
 
@@ -3319,8 +3479,8 @@ impl VM {
                 let (tx, rx) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
                     let mut vm = VM::new(bc);
-                    let result = vm.run_function(&fn_name, fn_args);
-                    let _ = tx.send(result.unwrap_or(Value::Void));
+                    let result = run_function_or_value(&mut vm, &fn_name, fn_args);
+                    let _ = tx.send(result);
                 });
                 self.task_results.insert(task_id.clone(), rx);
             }
@@ -3328,9 +3488,8 @@ impl VM {
             {
                 let bc = self.bytecode.clone();
                 let mut vm = VM::new(bc);
-                let result = vm.run_function(&fn_name, fn_args);
-                self.task_results_sync
-                    .insert(task_id.clone(), result.unwrap_or(Value::Void));
+                let result = run_function_or_value(&mut vm, &fn_name, fn_args);
+                self.task_results_sync.insert(task_id.clone(), result);
             }
             self.push(Value::str(task_id));
             return Some(Ok(()));
@@ -3579,7 +3738,7 @@ impl VM {
                         vm.channels = chans;
                         vm.mutexes = mtxs;
                     }
-                    vm.run_function(&fn_name, fn_args).unwrap_or(Value::Void)
+                    run_function_or_value(&mut vm, &fn_name, fn_args)
                 });
                 self.thread_handles.insert(hid.clone(), handle);
             }
@@ -3592,7 +3751,7 @@ impl VM {
                     vm.channels = Arc::clone(&self.channels);
                     vm.mutexes = Arc::clone(&self.mutexes);
                 }
-                let result = vm.run_function(&fn_name, fn_args).unwrap_or(Value::Void);
+                let result = run_function_or_value(&mut vm, &fn_name, fn_args);
                 self.task_results_sync.insert(hid.clone(), result);
             }
             self.push(Value::str(hid));
@@ -3699,8 +3858,7 @@ impl VM {
                 let mut vm = VM::new(bc);
                 vm.channels = Arc::clone(&self.channels);
                 vm.mutexes = Arc::clone(&self.mutexes);
-                vm.run_function(&fn_name, vec![fn_arg])
-                    .unwrap_or(Value::Void)
+                run_function_or_value(&mut vm, &fn_name, vec![fn_arg])
             } else {
                 Value::Error(Box::new(Value::str("Mutex not found")))
             };
@@ -3724,8 +3882,7 @@ impl VM {
                         .iter()
                         .map(|item| {
                             let mut vm = VM::new(bc.clone());
-                            vm.run_function(&fn_name, vec![item.clone()])
-                                .unwrap_or(Value::Void)
+                            run_function_or_value(&mut vm, &fn_name, vec![item.clone()])
                         })
                         .collect();
                     self.push(Value::arr(mapped));
@@ -3784,8 +3941,7 @@ impl VM {
                             let item_clone = (*item).clone();
                             handles.push(std::thread::spawn(move || {
                                 let mut vm = VM::new(bc_clone);
-                                vm.run_function(&fn_clone, vec![item_clone])
-                                    .unwrap_or(Value::Void)
+                                run_function_or_value(&mut vm, &fn_clone, vec![item_clone])
                             }));
                         }
                         handles
@@ -3800,8 +3956,7 @@ impl VM {
                             .iter()
                             .map(|item| {
                                 let mut vm = VM::new(bc.clone());
-                                vm.run_function(&fn_name, vec![item.clone()])
-                                    .unwrap_or(Value::Void)
+                                run_function_or_value(&mut vm, &fn_name, vec![item.clone()])
                             })
                             .collect()
                     };
@@ -3828,7 +3983,7 @@ impl VM {
                     if fn1.is_empty() {
                         Value::Void
                     } else {
-                        vm.run_function(&fn1, vec![a1]).unwrap_or(Value::Void)
+                        run_function_or_value(&mut vm, &fn1, vec![a1])
                     }
                 });
                 let h2 = std::thread::spawn(move || {
@@ -3836,7 +3991,7 @@ impl VM {
                     if fn2.is_empty() {
                         Value::Void
                     } else {
-                        vm.run_function(&fn2, vec![a2]).unwrap_or(Value::Void)
+                        run_function_or_value(&mut vm, &fn2, vec![a2])
                     }
                 });
                 (
@@ -3852,12 +4007,12 @@ impl VM {
                 let v1 = if fn1.is_empty() {
                     Value::Void
                 } else {
-                    vm1.run_function(&fn1, vec![a1]).unwrap_or(Value::Void)
+                    run_function_or_value(&mut vm1, &fn1, vec![a1])
                 };
                 let v2 = if fn2.is_empty() {
                     Value::Void
                 } else {
-                    vm2.run_function(&fn2, vec![a2]).unwrap_or(Value::Void)
+                    run_function_or_value(&mut vm2, &fn2, vec![a2])
                 };
                 (v1, v2)
             };
@@ -3928,7 +4083,7 @@ impl VM {
                 return Some(Ok(()));
             };
             let mut vm = VM::new(self.bytecode.clone());
-            let result = vm.run_function(&fn_name, vec![val]).unwrap_or(Value::Void);
+            let result = run_function_or_value(&mut vm, &fn_name, vec![val]);
             self.push(result);
             return Some(Ok(()));
         }
@@ -6533,6 +6688,62 @@ impl VM {
                 } else if name == "a_texto" || name == "to_texto" || name == "__str_from" {
                     let s = args.first().map(|v| format!("{}", v)).unwrap_or_default();
                     self.push(Value::str(s));
+                } else if name == "__cast_entero" {
+                    let v = args.first().cloned().unwrap_or(Value::Int(0));
+                    let n = match v {
+                        Value::Float(f) => Value::Int(f as i64),
+                        Value::Int(i) => Value::Int(i),
+                        Value::Bool(b) => Value::Int(if b { 1 } else { 0 }),
+                        _ => Value::Int(0),
+                    };
+                    self.push(n);
+                } else if name == "__cast_decimal" {
+                    let v = args.first().cloned().unwrap_or(Value::Int(0));
+                    let n = match v {
+                        Value::Float(f) => Value::Float(f),
+                        Value::Int(i) => Value::Float(i as f64),
+                        Value::Bool(b) => Value::Float(if b { 1.0 } else { 0.0 }),
+                        _ => Value::Float(0.0),
+                    };
+                    self.push(n);
+                } else if name == "__cast_booleano" {
+                    let v = args.first().cloned().unwrap_or(Value::Bool(false));
+                    self.push(Value::Bool(v.is_truthy()));
+                } else if name == "__rodaja" {
+                    let container = args.first().cloned().unwrap_or(Value::arr(vec![]));
+                    let start = args.get(1).and_then(|v| v.as_i64()).unwrap_or(0);
+                    let end = args.get(2).and_then(|v| v.as_i64()).unwrap_or(0);
+                    let inclusive = args.get(3).and_then(|v| v.as_bool()).unwrap_or(false);
+                    let last = if inclusive { end } else { end - 1 };
+                    let indices: Vec<i64> = if start <= last {
+                        (start..=last).collect()
+                    } else {
+                        Vec::new()
+                    };
+                    match container {
+                        Value::Str(s) => {
+                            let chars: Vec<char> = s.chars().collect();
+                            let mut sub = String::new();
+                            for idx in indices {
+                                let i = if idx < 0 { 0 } else { idx as usize };
+                                if i < chars.len() {
+                                    sub.push(chars[i]);
+                                }
+                            }
+                            self.push(Value::str(sub));
+                        }
+                        Value::Array(items) => {
+                            let mut sub = Vec::new();
+                            for idx in indices {
+                                let i = if idx < 0 { 0 } else { idx as usize };
+                                if i < items.len() {
+                                    sub.push(items[i].clone());
+                                }
+                            }
+                            self.push(Value::arr(sub));
+                        }
+                        other => self.push(other),
+                    }
                 } else if name == "__str_a_entero" || name == "__texto_a_entero" {
                     let mut s = args.first().map(|v| format!("{}", v)).unwrap_or_default();
                     if let Some(dot) = s.find('.') {

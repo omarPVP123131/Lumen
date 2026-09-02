@@ -9,6 +9,7 @@
 //! recursión profunda, límite de pasos), la expresión se deja intacta y se
 //! ejecuta en runtime — degradación silenciosa y segura.
 
+use lumen_lexer::token::Span;
 use lumen_parser::ast::{BinOp, Decl, DeclOrStmt, Expr, Stmt, UnOp};
 use std::collections::HashMap;
 const MAX_DEPTH: usize = 128;
@@ -350,6 +351,321 @@ fn cvt_f(v: &CVal) -> Option<f64> {
     }
 }
 
+/// Recorre el programa y devuelve los spans de los `comptime { ... }` que
+/// quedaron SIN plegar tras `rewrite_program` (expresiones no evaluables en
+/// tiempo de compilación). El CLI los reporta como error para que
+/// `en_tiempo_compilacion` tenga semántica real de evaluación anticipada
+/// (QA bug C: antes degradaba silenciosamente a runtime).
+pub fn find_unfolded_comptime(program: &[DeclOrStmt]) -> Vec<Span> {
+    let mut out = Vec::new();
+    for node in program {
+        walk_decl_or_stmt(node, &mut out);
+    }
+    out
+}
+
+fn walk_decl_or_stmt(node: &DeclOrStmt, out: &mut Vec<Span>) {
+    match node {
+        DeclOrStmt::Stmt(s) => walk_stmt(s, out),
+        DeclOrStmt::Decl(d) => walk_decl(d, out),
+    }
+}
+
+fn walk_stmt(stmt: &Stmt, out: &mut Vec<Span>) {
+    match stmt {
+        Stmt::Assignment { value, .. } => walk_expr(value, out),
+        Stmt::If {
+            condition,
+            then_body,
+            else_body,
+            ..
+        } => {
+            walk_expr(condition, out);
+            for n in then_body {
+                walk_decl_or_stmt(n, out);
+            }
+            if let Some(b) = else_body {
+                for n in b {
+                    walk_decl_or_stmt(n, out);
+                }
+            }
+        }
+        Stmt::IfLet {
+            pattern,
+            value,
+            then_body,
+            else_body,
+            ..
+        } => {
+            walk_expr(pattern, out);
+            walk_expr(value, out);
+            for n in then_body {
+                walk_decl_or_stmt(n, out);
+            }
+            if let Some(b) = else_body {
+                for n in b {
+                    walk_decl_or_stmt(n, out);
+                }
+            }
+        }
+        Stmt::GuardLet {
+            pattern,
+            value,
+            else_body,
+            ..
+        } => {
+            walk_expr(pattern, out);
+            walk_expr(value, out);
+            for n in else_body {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Stmt::While {
+            condition, body, ..
+        } => {
+            walk_expr(condition, out);
+            for n in body {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Stmt::For {
+            init,
+            condition,
+            update,
+            body,
+            ..
+        } => {
+            walk_decl(init, out);
+            walk_expr(condition, out);
+            walk_stmt(update, out);
+            for n in body {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Stmt::Return { value, .. } => {
+            if let Some(v) = value {
+                walk_expr(v, out);
+            }
+        }
+        Stmt::Break { .. } | Stmt::Continue { .. } => {}
+        Stmt::Match {
+            expr,
+            arms,
+            default,
+            ..
+        } => {
+            walk_expr(expr, out);
+            for arm in arms {
+                walk_expr(&arm.value, out);
+                if let Some(g) = &arm.guard {
+                    walk_expr(g, out);
+                }
+                for n in &arm.body {
+                    walk_decl_or_stmt(n, out);
+                }
+                for e in &arm.alt_values {
+                    walk_expr(e, out);
+                }
+            }
+            if let Some(d) = default {
+                for n in d {
+                    walk_decl_or_stmt(n, out);
+                }
+            }
+        }
+        Stmt::Expr { expr, .. } => walk_expr(expr, out),
+        Stmt::FieldAssign { expr, value, .. } => {
+            walk_expr(expr, out);
+            walk_expr(value, out);
+        }
+        Stmt::ArraySet {
+            arr, index, value, ..
+        } => {
+            walk_expr(arr, out);
+            walk_expr(index, out);
+            walk_expr(value, out);
+        }
+        Stmt::Block { stmts, .. } => {
+            for n in stmts {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Stmt::Import { .. } => {}
+        Stmt::ForEach { expr, body, .. } => {
+            walk_expr(expr, out);
+            for n in body {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Stmt::Destructure { value, .. } => walk_expr(value, out),
+        Stmt::Posponer { body, .. } => {
+            for n in body {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Stmt::TryCatch {
+            try_body,
+            catch_body,
+            ..
+        } => {
+            for n in try_body {
+                walk_decl_or_stmt(n, out);
+            }
+            for n in catch_body {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Stmt::InlineAsm { .. } | Stmt::InlineC { .. } | Stmt::InlineRust { .. } => {}
+    }
+}
+
+fn walk_decl(decl: &Decl, out: &mut Vec<Span>) {
+    match decl {
+        Decl::Variable { init, .. } => {
+            if let Some(i) = init {
+                walk_expr(i, out);
+            }
+        }
+        Decl::Destructure { init, .. } => walk_expr(init, out),
+        Decl::Function { params, body, .. } => {
+            for p in params {
+                if let Some(d) = &p.default {
+                    walk_expr(d, out);
+                }
+            }
+            for n in body {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Decl::Struct { .. } | Decl::Enum { .. } | Decl::Rasgo { .. } => {}
+        Decl::Const { value, .. } => walk_expr(value, out),
+        Decl::ImplRasgo { methods, .. } => {
+            for m in methods {
+                walk_decl(m, out);
+            }
+        }
+    }
+}
+
+fn walk_expr(expr: &Expr, out: &mut Vec<Span>) {
+    match expr {
+        Expr::Comptime { span, .. } => out.push(*span),
+        Expr::Binary { left, right, .. } => {
+            walk_expr(left, out);
+            walk_expr(right, out);
+        }
+        Expr::Unary { operand, .. } => walk_expr(operand, out),
+        Expr::Call { callee, args, .. } => {
+            walk_expr(callee, out);
+            for a in args {
+                walk_expr(a, out);
+            }
+        }
+        Expr::Grouping { expr, .. } => walk_expr(expr, out),
+        Expr::Cast { expr, .. } => walk_expr(expr, out),
+        Expr::List { items, .. } => {
+            for i in items {
+                walk_expr(i, out);
+            }
+        }
+        Expr::Range { start, end, .. } => {
+            walk_expr(start, out);
+            walk_expr(end, out);
+        }
+        Expr::Index { expr, index, .. } => {
+            walk_expr(expr, out);
+            walk_expr(index, out);
+        }
+        Expr::MethodCall { expr, args, .. } => {
+            walk_expr(expr, out);
+            for a in args {
+                walk_expr(a, out);
+            }
+        }
+        Expr::Lambda { params, body, .. } => {
+            for p in params {
+                if let Some(d) = &p.default {
+                    walk_expr(d, out);
+                }
+            }
+            for n in body {
+                walk_decl_or_stmt(n, out);
+            }
+        }
+        Expr::StructInit { fields, .. } => {
+            for (_, e) in fields {
+                walk_expr(e, out);
+            }
+        }
+        Expr::FieldAccess { expr, .. } => walk_expr(expr, out),
+        Expr::Exito { expr, .. }
+        | Expr::Error { expr, .. }
+        | Expr::Intentar { expr, .. }
+        | Expr::Algun { expr, .. } => walk_expr(expr, out),
+        Expr::Ninguno { .. } => {}
+        Expr::EnumCtor { args, .. } => {
+            for a in args {
+                walk_expr(a, out);
+            }
+        }
+        Expr::Tuple { items, .. } => {
+            for i in items {
+                walk_expr(i, out);
+            }
+        }
+        Expr::TupleAccess { expr, .. } => walk_expr(expr, out),
+        Expr::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+            ..
+        } => {
+            walk_expr(condition, out);
+            walk_expr(true_branch, out);
+            walk_expr(false_branch, out);
+        }
+        Expr::Esperar { expr, .. } => walk_expr(expr, out),
+        Expr::SafeFieldAccess { expr, .. } => walk_expr(expr, out),
+        Expr::Elvis { expr, default, .. } => {
+            walk_expr(expr, out);
+            walk_expr(default, out);
+        }
+        Expr::Comprehension {
+            expr,
+            iter,
+            condition,
+            ..
+        } => {
+            walk_expr(expr, out);
+            walk_expr(iter, out);
+            if let Some(c) = condition {
+                walk_expr(c, out);
+            }
+        }
+        Expr::Query {
+            source,
+            where_clause,
+            order_by,
+            select_expr,
+            ..
+        } => {
+            walk_expr(source, out);
+            if let Some(w) = where_clause {
+                walk_expr(w, out);
+            }
+            if let Some(o) = order_by {
+                walk_expr(o, out);
+            }
+            walk_expr(select_expr, out);
+        }
+        Expr::Int { .. }
+        | Expr::Float { .. }
+        | Expr::Str { .. }
+        | Expr::Bool { .. }
+        | Expr::Ident { .. } => {}
+    }
+}
+
 fn cval_to_expr(v: &CVal) -> Expr {
     use lumen_lexer::token::{Pos, Span};
     let zero = Pos::new(0, 0);
@@ -376,5 +692,44 @@ fn set_span(e: &mut Expr, span: lumen_lexer::token::Span) {
         | Expr::Str { span: s, .. }
         | Expr::Bool { span: s, .. } => *s = span,
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lumen_lexer::Lexer;
+    use lumen_parser::Parser;
+
+    fn parse(src: &str) -> Vec<DeclOrStmt> {
+        let lexer = Lexer::new(src);
+        let (tokens, lex_errors) = lexer.tokenize();
+        assert!(lex_errors.is_empty(), "Lexer errors: {:?}", lex_errors);
+        let parser = Parser::new(tokens);
+        let (program, parse_errors) = parser.parse();
+        assert!(parse_errors.is_empty(), "Parse errors: {:?}", parse_errors);
+        program
+    }
+
+    // QA bug C: `en_tiempo_compilacion` puro pliega (no queda sin plegar).
+    #[test]
+    fn test_comptime_pure_folds_away() {
+        let mut program = parse(
+            "funcion entero principal() {\n    entero x = en_tiempo_compilacion { 1024 * 1024 / 16 };\n}\n",
+        );
+        ComptimeEvaluator::new(&program).rewrite_program(&mut program);
+        assert!(find_unfolded_comptime(&program).is_empty());
+    }
+
+    // QA bug C: `en_tiempo_compilacion` con efectos secundarios queda sin
+    // plegar y debe reportarse (el CLI lo convierte en E090).
+    #[test]
+    fn test_comptime_impure_reported() {
+        let mut program = parse(
+            "funcion entero con_efecto() { imprimir(\"x\"); retornar 1; }\nfuncion entero principal() {\n    entero x = en_tiempo_compilacion { con_efecto() };\n}\n",
+        );
+        ComptimeEvaluator::new(&program).rewrite_program(&mut program);
+        let unfolded = find_unfolded_comptime(&program);
+        assert_eq!(unfolded.len(), 1);
     }
 }

@@ -433,19 +433,26 @@ fn parse_source(source: &str, path: &Path) -> Result<Program, ModuleError> {
         });
     }
     let parser = Parser::new(tokens);
-    let (program, parse_errors) = parser.parse();
+    let (program, parse_errors, suppressed) = parser.parse_with_report();
     if !parse_errors.is_empty() {
+        let mut details: Vec<String> = parse_errors
+            .iter()
+            .map(|e| {
+                format!(
+                    "{} [{}:{}]: {} ({})",
+                    e.code, e.span.start.line, e.span.start.col, e.message, e.suggestion
+                )
+            })
+            .collect();
+        if suppressed > 0 {
+            details.push(format!(
+                "({} error(es) derivado(s) de la misma causa raíz agrupados)",
+                suppressed
+            ));
+        }
         return Err(ModuleError::Parse {
             path: path.to_path_buf(),
-            details: parse_errors
-                .iter()
-                .map(|e| {
-                    format!(
-                        "{} [{}:{}]: {} ({})",
-                        e.code, e.span.start.line, e.span.start.col, e.message, e.suggestion
-                    )
-                })
-                .collect(),
+            details,
         });
     }
     if let Some(mt) = mtime {

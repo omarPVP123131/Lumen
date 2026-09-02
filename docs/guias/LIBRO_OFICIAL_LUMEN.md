@@ -308,6 +308,10 @@ entero tamano_tabla = en_tiempo_compilacion { (1024 * 1024) / 16 + 42 };
 imprimir("Constante precomputada en compilación: ", tamano_tabla); // 65578
 ```
 
+> **v3.94.23+**: si el bloque contiene efectos secundarios o variables de
+> runtime (no evaluable en compilación), el compilador emite el error **E090**.
+> `comptime` siempre evalúa en tiempo de compilación; nunca degrada a runtime.
+
 ---
 
 # Nivel 8: Programación Políglota Unificada (Alto + Bajo Nivel)

@@ -111,6 +111,30 @@ jobs:
           cargo build --release --bin lumen
           python scripts/ci_gate.py --lumen target/release/lumen --stdlib stdlib --examples examples --timeout 8 --workers 4
 
+  qa-regresion:
+    name: 🧪 Regresión QA (bugs A–G)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build CLI (debug)
+        run: cargo build --bin lumen
+      - name: Run regression & cross-test suite
+        run: python scripts/regresion_qa.py --lumen target/debug/lumen --stdlib stdlib
+      - name: Stdlib gate (69 módulos compilan)
+        run: |
+          fails=0
+          for f in stdlib/*.nv; do
+            if ! target/debug/lumen check -L stdlib -L stdlib/compiler "$f" >/dev/null 2>&1; then
+              echo "❌ $f"
+              fails=$((fails+1))
+            fi
+          done
+          echo "stdlib failures: $fails"
+          test "$fails" -eq 0
+
   windows-test:
     name: 🪟 Tests (Windows x64)
     runs-on: windows-latest
@@ -667,31 +691,31 @@ jobs:
           cd ..
 
           cat << EOF > release_notes.md
-          # ⚡ LÚMEN \${TAG} — Distribución Oficial
+          # ⚡ LÚMEN ${TAG} — Distribución Oficial
 
-          Paquetes oficiales de **LÚMEN v\${VER}** — producción, desarrollo y educación.
+          Paquetes oficiales de **LÚMEN v${VER}** — producción, desarrollo y educación.
           Cada paquete incluye **binario + stdlib + ejemplos (396) + docs completos** y manuales.
 
           ### 📦 Descargas por Plataforma
 
           | Sistema | Arquitectura | Paquete | Contenido |
           |---|---|---|---|
-          | 🪟 **Windows x64** | x86_64 | [\`lumen-\${TAG}-windows-x64.zip\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-windows-x64.zip) | bin + stdlib + examples + docs/guias + docs/referencia |
-          | 🪟 **Windows x86** | i686 | [\`lumen-\${TAG}-windows-x86.zip\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-windows-x86.zip) | bin + stdlib + examples + docs |
-          | 🐧 **Linux x64** | glibc x86_64 | [\`lumen-\${TAG}-linux-x64.tar.gz\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-linux-x64.tar.gz) | bin + stdlib + examples + docs |
-          | 🐧 **Linux Static** | musl x86_64 | [\`lumen-\${TAG}-linux-x64-musl.tar.gz\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-linux-x64-musl.tar.gz) | bin estático 0 deps + docs |
-          | 🐧 **Linux ARM64** | aarch64 | [\`lumen-\${TAG}-linux-arm64.tar.gz\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-linux-arm64.tar.gz) | bin ARM64 + docs |
-          | 📱 **Termux (Android)** | aarch64 | [\`lumen-\${TAG}-android-termux-arm64.tar.gz\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-android-termux-arm64.tar.gz) | bin Termux + docs (test: \`file lumen\` + \`./lumen run examples/hello.nv\`) |
-          | 🍎 **macOS Apple Silicon** | M1-M4 arm64 | [\`lumen-\${TAG}-macos-arm64.tar.gz\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-macos-arm64.tar.gz) | bin ARM64 + docs |
-          | 🍎 **macOS Intel** | x86_64 | [\`lumen-\${TAG}-macos-x64.tar.gz\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-macos-x64.tar.gz) | bin x64 + docs |
-          | 🌐 **Playground WASM** | wasm32 | [\`lumen-wasm-pkg.tar.gz\`](https://github.com/\${REPO}/releases/download/\${TAG}/lumen-wasm-pkg.tar.gz) | web playground offline |
+          | 🪟 **Windows x64** | x86_64 | [\`lumen-${TAG}-windows-x64.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64.zip) | bin + stdlib + examples + docs/guias + docs/referencia |
+          | 🪟 **Windows x86** | i686 | [\`lumen-${TAG}-windows-x86.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x86.zip) | bin + stdlib + examples + docs |
+          | 🐧 **Linux x64** | glibc x86_64 | [\`lumen-${TAG}-linux-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64.tar.gz) | bin + stdlib + examples + docs |
+          | 🐧 **Linux Static** | musl x86_64 | [\`lumen-${TAG}-linux-x64-musl.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-musl.tar.gz) | bin estático 0 deps + docs |
+          | 🐧 **Linux ARM64** | aarch64 | [\`lumen-${TAG}-linux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-arm64.tar.gz) | bin ARM64 + docs |
+          | 📱 **Termux (Android)** | aarch64 | [\`lumen-${TAG}-android-termux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-android-termux-arm64.tar.gz) | bin Termux + docs (test: \`file lumen\` + \`./lumen run examples/hello.nv\`) |
+          | 🍎 **macOS Apple Silicon** | M1-M4 arm64 | [\`lumen-${TAG}-macos-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-arm64.tar.gz) | bin ARM64 + docs |
+          | 🍎 **macOS Intel** | x86_64 | [\`lumen-${TAG}-macos-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64.tar.gz) | bin x64 + docs |
+          | 🌐 **Playground WASM** | wasm32 | [\`lumen-wasm-pkg.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-wasm-pkg.tar.gz) | web playground offline |
 
           ### 📚 Manuales incluidos en cada paquete
 
           Cada \`.tar.gz\`/ \`.zip\` contiene:
 
           \`\`\`
-          lumen-\${TAG}-{platform}/
+          lumen-${TAG}-{platform}/
           ├── lumen / lumen.exe      # binario nativo
           ├── stdlib/                # 40+ módulos (sql, json, tui, etc.)
           ├── examples/              # 396 ejemplos verificados (gate 0 FAIL)
@@ -713,17 +737,17 @@ jobs:
 
           #### 🪟 Windows PowerShell
           \`\`\`powershell
-          Invoke-WebRequest -Uri "https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-windows-x64.zip" -OutFile lumen.zip
+          Invoke-WebRequest -Uri "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64.zip" -OutFile lumen.zip
           Expand-Archive lumen.zip -DestinationPath "\$env:LOCALAPPDATA\\Programs\\Lumen"
-          \$env:Path += ";\$env:LOCALAPPDATA\\Programs\\Lumen\\lumen-\${TAG}-windows-x64"
+          \$env:Path += ";\$env:LOCALAPPDATA\\Programs\\Lumen\\lumen-${TAG}-windows-x64"
           lumen run examples/hello.nv
           cat docs/guias/GUIA_RAPIDA_UX.md
           \`\`\`
 
           #### 🐧 Linux / 🍎 macOS
           \`\`\`bash
-          curl -L "https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-linux-x64.tar.gz" | tar -xz
-          sudo cp lumen-\${TAG}-linux-x64/lumen /usr/local/bin/
+          curl -L "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64.tar.gz" | tar -xz
+          sudo cp lumen-${TAG}-linux-x64/lumen /usr/local/bin/
           lumen run examples/hello.nv
           less docs/guias/GUIA_RAPIDA_UX.md
           \`\`\`
@@ -731,9 +755,9 @@ jobs:
           #### 📱 Termux (Android)
           \`\`\`bash
           pkg install clang -y
-          curl -L "https://github.com/\${REPO}/releases/download/\${TAG}/lumen-\${TAG}-android-termux-arm64.tar.gz" | tar -xz
-          cp lumen-\${TAG}-android-termux-arm64/lumen \$PREFIX/bin/
-          cp -r lumen-\${TAG}-android-termux-arm64/docs \$HOME/lumen-docs
+          curl -L "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-android-termux-arm64.tar.gz" | tar -xz
+          cp lumen-${TAG}-android-termux-arm64/lumen \$PREFIX/bin/
+          cp -r lumen-${TAG}-android-termux-arm64/docs \$HOME/lumen-docs
           lumen run examples/hello.nv
           cat \$HOME/lumen-docs/guias/GUIA_RAPIDA_UX.md
           \`\`\`

@@ -28,7 +28,14 @@ impl Parser {
         }
     }
 
-    pub fn parse(mut self) -> (Program, Vec<ParseError>) {
+    pub fn parse(self) -> (Program, Vec<ParseError>) {
+        let (program, errors, _) = self.parse_with_report();
+        (program, errors)
+    }
+
+    /// Igual que `parse`, pero además devuelve cuántos errores se suprimieron
+    /// por cascada (QA bug J) para mostrarlos en el resumen del CLI.
+    pub fn parse_with_report(mut self) -> (Program, Vec<ParseError>, usize) {
         let mut program = Vec::new();
         while !self.is_at_end() {
             if self.check(&[TokenKind::Eof]) {
@@ -43,7 +50,8 @@ impl Parser {
                 }
             }
         }
-        (program, self.errors)
+        let suppressed = self.suppressed_errors;
+        (program, self.errors, suppressed)
     }
 
     fn parse_decl_or_stmt(&mut self) -> Option<DeclOrStmt> {
@@ -3860,10 +3868,17 @@ impl Parser {
         span: Span,
         suggestion: impl Into<String>,
     ) {
-        // Mitigación de cascada (QA #4): los errores derivados del mismo punto
-        // ruidoso no aportan — se deduplican y se limita el total reportado.
+        // Mitigación de cascada (QA #4, J): los errores derivados del mismo
+        // punto ruidoso no aportan — se deduplican y se limita el total.
         const MAX_ERRORS: usize = 20;
 
+        // Dedup: mismo punto exacto (línea + columna), sin importar el código,
+        // es síntoma de la misma causa raíz (p. ej. E012 + E020 en la misma
+        // expresión rota) — se reporta solo el primero.
+        if self.errors.iter().any(|e| e.span.start == span.start) {
+            self.suppressed_errors += 1;
+            return;
+        }
         // Dedup: mismo código + misma línea = síntoma de la misma causa raíz
         if self
             .errors

@@ -467,7 +467,7 @@ funcion entero principal() {
 </div>
 
 <script type="module">
-import init, { LumenRuntime } from './pkg/lumen_wasm.js';
+import init, { LumenRuntime } from '../pkg/lumen_wasm.js';
 
 const SRC = {
   sort: `funcion numero bench_sort(entero n) {
@@ -621,8 +621,9 @@ heroStatus.textContent = 'runtime listo — pulsa Ejecutar. La VM corre en el hi
 runAllBtn.disabled = false;
 for (const b of document.querySelectorAll('.btn-run')) b.disabled = false;
 
-fetch('./pkg/lumen_wasm_bg.wasm', { method: 'HEAD' })
-  .then(r => { const n = Number(r.headers.get('Content-Length')); wasmChip.textContent = (n / 1048576).toFixed(1) + ' MB'; })
+fetch('/api/health')
+  .then(r => r.json())
+  .then(h => { wasmChip.textContent = (h.mode === 'wasm') ? 'nativo' : 'híbrido'; })
   .catch(() => { wasmChip.textContent = '—'; });
 
 function busy(btn, on) {

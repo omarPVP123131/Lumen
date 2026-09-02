@@ -39,6 +39,7 @@
 | E041 | Tipo de argumento incorrecto |
 | E042 | Función no definida |
 | E080 | Match no exhaustivo, falta una variante |
+| E090 | `en_tiempo_compilacion` no evaluable en tiempo de compilación |
 
 ## Warnings (W0xx)
 

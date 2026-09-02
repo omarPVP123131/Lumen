@@ -482,6 +482,7 @@ fn print_help() {
     println!("   search <termino>            Buscar paquetes en el registro oficial (lumen-pkgs)");
     println!("   doctor / info               Diagnosticar entorno, compiladores y stdlib");
     println!("   serve [--port <num>]        Iniciar Playground Web local (WASM + API)");
+    println!("   wasm [build|serve]          Guía del flujo WASM (el playground no requiere compilar)");
     println!("   lsp                         Iniciar servidor Language Server Protocol");
     println!();
     println!("  ⚙️  OPCIONES & BANDERAS / OPTIONS & FLAGS:");
@@ -1584,6 +1585,13 @@ fn real_main(args: Vec<String>) {
         "serve" | "playground" => {
             serve_playground(config.port);
         }
+        "wasm" | "wasm-pack" | "build-wasm" => {
+            print_wasm_help(if config.file.is_empty() {
+                "info"
+            } else {
+                &config.file
+            });
+        }
         "learn" => {
             print_learn();
         }
@@ -1754,8 +1762,24 @@ fn compile_source(path: &str, lib_dirs: &[PathBuf]) -> Bytecode {
     let base_path = Path::new(path);
     let loader = ModuleLoader::new(lib_dirs.to_vec());
     let mut program = resolve_or_exit(loader, &source, base_path);
-    // comptime (bug #7): plegar expresiones comptime evaluables antes de sema
+    // comptime (bug #7, C): plegar expresiones comptime evaluables antes de
+    // sema. Lo que NO se puede evaluar en tiempo de compilación es un error
+    // explícito (antes degradaba silenciosamente a runtime).
     lumen_ir::comptime::ComptimeEvaluator::new(&program).rewrite_program(&mut program);
+    let unfolded = lumen_ir::comptime::find_unfolded_comptime(&program);
+    if !unfolded.is_empty() {
+        let errs: Vec<lumen_sema::SemError> = unfolded
+            .into_iter()
+            .map(|span| lumen_sema::SemError {
+                code: "E090".to_string(),
+                message: "`en_tiempo_compilacion` requiere una expresión evaluable en tiempo de compilación (solo literales y funciones puras, sin efectos secundarios ni variables de runtime); no se pudo evaluar en compilación.".to_string(),
+                span,
+                suggestion: "Usa literales y llamadas a funciones puras dentro del bloque comptime.".to_string(),
+            })
+            .collect();
+        show_sema_errors(&errs, &source, path);
+        process::exit(1);
+    }
     prof_time("imports+parse", &t);
     let t = prof_start();
     let mut sema = SemanticAnalyzer::new();
@@ -2017,8 +2041,24 @@ fn run_tests(path: &str, lib_dirs: &[PathBuf]) {
             process::exit(1);
         }
     };
-    // comptime (bug #7): plegar expresiones comptime evaluables antes de sema
+    // comptime (bug #7, C): plegar evaluables; lo no evaluable es error
     lumen_ir::comptime::ComptimeEvaluator::new(&flat).rewrite_program(&mut flat);
+    let unfolded = lumen_ir::comptime::find_unfolded_comptime(&flat);
+    if !unfolded.is_empty() {
+        let errs: Vec<lumen_sema::SemError> = unfolded
+            .into_iter()
+            .map(|span| lumen_sema::SemError {
+                code: "E090".to_string(),
+                message: "`en_tiempo_compilacion` requiere una expresión evaluable en tiempo de compilación (solo literales y funciones puras, sin efectos secundarios ni variables de runtime); no se pudo evaluar en compilación.".to_string(),
+                span,
+                suggestion: "Usa literales y llamadas a funciones puras dentro del bloque comptime.".to_string(),
+            })
+            .collect();
+        for e in &errs {
+            eprintln!("  [{}] {}", e.code, e.message);
+        }
+        process::exit(1);
+    }
     let mut sema = SemanticAnalyzer::new();
     let sem_errors = sema.analyze(&mut flat);
     if !sem_errors.is_empty() {
@@ -3126,16 +3166,14 @@ fn handle_api_request(
     }
     match path {
         "/api/health" => {
+            let real_wasm = root.join("pkg/lumen_wasm_bg.wasm").is_file()
+                || root.join("web/pkg/lumen_wasm_bg.wasm").is_file();
+            let mode = if real_wasm { "wasm" } else { "hybrid" };
             json_ok(
                 stream,
                 &format!(
-                    "{{\"status\":\"ok\",\"version\":\"{}\",\"wasm\":{}}}",
-                    VERSION,
-                    if root.join("pkg/lumen_wasm_bg.wasm").is_file() {
-                        "true"
-                    } else {
-                        "false"
-                    }
+                    "{{\"status\":\"ok\",\"version\":\"{}\",\"wasm\":{},\"mode\":\"{}\"}}",
+                    VERSION, real_wasm, mode
                 ),
             );
             true
@@ -3238,7 +3276,8 @@ fn handle_http_request(stream: &mut std::net::TcpStream, root: &Path) {
         return;
     }
     let method = parts[0];
-    if method != "GET" && method != "POST" {
+    let head_only = method == "HEAD";
+    if method != "GET" && method != "POST" && method != "HEAD" {
         return;
     }
     let mut content_length: usize = 0;
@@ -3319,12 +3358,19 @@ fn handle_http_request(stream: &mut std::net::TcpStream, root: &Path) {
         || raw_rel.ends_with(".css")
         || raw_rel.ends_with(".json")
         || raw_rel.ends_with(".png")
-        || raw_rel.ends_with(".svg");
+        || raw_rel.ends_with(".svg")
+        || raw_rel.ends_with(".ico");
 
     let repo_root = find_repo_root().unwrap_or_else(|| root.to_path_buf());
     let pkg_stripped = raw_rel.strip_prefix("pkg/").unwrap_or(raw_rel);
+    // Cola tras el último segmento "pkg/": permite resolver `.../pkg/<archivo>`
+    // (p. ej. `web/showcase/pkg/lumen_wasm.js` → `web/pkg/lumen_wasm.js`) para que
+    // las referencias antiguas o rutas relativas no den 404.
+    let pkg_tail = raw_rel
+        .rsplit_once("pkg/")
+        .map(|(_, tail)| tail.to_string());
 
-    let candidate_paths = if is_asset {
+    let mut candidate_paths: Vec<PathBuf> = if is_asset {
         vec![
             root.join(raw_rel),
             root.join("web").join(raw_rel),
@@ -3336,16 +3382,36 @@ fn handle_http_request(stream: &mut std::net::TcpStream, root: &Path) {
         vec![
             root.join(raw_rel),
             root.join("web").join(raw_rel),
-            root.join("web/playground.html"),
-            root.join("web/index.html"),
         ]
     };
+    if is_asset {
+        if let Some(tail) = &pkg_tail {
+            candidate_paths.push(root.join("web/pkg").join(tail));
+            candidate_paths.push(root.join("pkg").join(tail));
+            candidate_paths.push(repo_root.join("crates/lumen-wasm/web/pkg").join(tail));
+            candidate_paths.push(repo_root.join("crates/lumen-wasm/pkg").join(tail));
+        }
+    }
+    // Índices de directorio: `/web/showcase/` → `/web/showcase/index.html`
+    if raw_rel.ends_with('/') {
+        candidate_paths.push(root.join(raw_rel).join("index.html"));
+        candidate_paths.push(root.join("web").join(raw_rel).join("index.html"));
+    }
 
     let mut found_file = None;
     for cand in &candidate_paths {
         if cand.is_file() {
             found_file = Some(cand.clone());
             break;
+        }
+        // Directorio (con o sin barra final): servir su index.html. Evita que
+        // rutas como `/web/showcase/` caigan en el shim de redirección.
+        if cand.is_dir() {
+            let idx = cand.join("index.html");
+            if idx.is_file() {
+                found_file = Some(idx);
+                break;
+            }
         }
     }
 
@@ -3395,7 +3461,9 @@ fn handle_http_request(stream: &mut std::net::TcpStream, root: &Path) {
                 etag
             );
             let _ = stream.write_all(header.as_bytes());
-            let _ = stream.write_all(&data);
+            if !head_only {
+                let _ = stream.write_all(&data);
+            }
             let dur = t_start.elapsed().as_secs_f64() * 1000.0;
             record_server_log(method, path_no_query, 200, data.len(), dur, &client_ip);
         }
@@ -3403,6 +3471,53 @@ fn handle_http_request(stream: &mut std::net::TcpStream, root: &Path) {
             let _ = stream.write_all(not_found.as_bytes());
             let dur = t_start.elapsed().as_secs_f64() * 1000.0;
             record_server_log(method, path_no_query, 404, 9, dur, &client_ip);
+        }
+    }
+}
+
+/// Guía para el flujo de trabajo WASM. `lumen wasm` / `lumen wasm-pack` ya no
+/// fallan como "comando desconocido": explican cómo usar el playground sin
+/// compilar nada y cómo generar el artefacto .wasm real (opcional).
+fn print_wasm_help(sub: &str) {
+    match sub {
+        "build" | "compilar" | "compile" => {
+            println!();
+            println!("  ⚙️  COMPILAR EL ARTEFACTO WASM REAL (opcional)");
+            println!("  ═══════════════════════════════════════════════");
+            println!("  El playground ('lumen serve') NO requiere este paso: usa el shim");
+            println!("  JavaScript y ejecuta el código en la VM nativa del servidor.");
+            println!();
+            println!("  Para producir lumen_wasm_bg.wasm real necesitas wasm-pack y el");
+            println!("  toolchain wasm32-unknown-unknown:");
+            println!();
+            println!("      rustup target add wasm32-unknown-unknown");
+            println!("      cargo install wasm-pack");
+            println!("      wasm-pack build crates/lumen-wasm --target web");
+            println!();
+            println!("  Alternativa del repo (WebAssembly + WASI):");
+            println!("      ./crates/lumen-wasm/build-wasi.sh     (Linux / macOS)");
+            println!("      .\\crates\\lumen-wasm\\build-wasi.ps1    (Windows)");
+            println!();
+            println!("  El artefacto se genera en crates/lumen-wasm/pkg/.");
+            println!();
+            println!("  ⚠  wasm-pack solo funciona desde el código fuente del repo (requiere");
+            println!("     crates/lumen-wasm/Cargo.toml). La versión distribuida de LÚMEN ya");
+            println!("     incluye el shim JS y NO necesita este paso para usar el playground.");
+        }
+        "serve" | "playground" => {
+            println!("  El playground web se inicia con: lumen serve [--port 8080]");
+            println!("  No necesita compilación WASM previa (modo híbrido vía /api/run).");
+        }
+        _ => {
+            println!();
+            println!("  🕸️  WEBASSEMBLY & PLAYGROUND — SIN COMPILACIÓN");
+            println!("  ═══════════════════════════════════════════════");
+            println!("  • lumen serve [--port <n>]   Levanta el playground web (modo híbrido:");
+            println!("                               la VM nativa ejecuta el código vía /api/run).");
+            println!("  • lumen wasm build           Instrucciones para compilar el .wasm real");
+            println!("                               (opcional: requiere wasm-pack + wasm32).");
+            println!();
+            println!("  🚀 No necesitas compilar nada para probar LÚMEN en el navegador.");
         }
     }
 }
@@ -3417,11 +3532,18 @@ fn serve_playground(port: u16) -> ! {
         }
     };
 
-    // Warm check: advertir si falta el wasm compilado
-    if !root.join("pkg/lumen_wasm_bg.wasm").is_file() {
-        eprintln!(
-            "Aviso: no se encontró pkg/lumen_wasm_bg.wasm. Compílalo con:\n  wasm-pack build crates/lumen-wasm --target web"
-        );
+    // El playground funciona sin compilar WASM: el shim JS (web/pkg/lumen_wasm.js)
+    // delega la ejecución a /api/run en este servidor (modo híbrido). Solo se
+    // avisa si ni siquiera el shim está disponible.
+    let shim_js = root.join("web/pkg/lumen_wasm.js");
+    let real_wasm = root.join("web/pkg/lumen_wasm_bg.wasm").is_file()
+        || root.join("pkg/lumen_wasm_bg.wasm").is_file();
+    if !real_wasm {
+        eprintln!("ℹ  Modo híbrido: la ejecución usa la VM nativa del servidor (/api/run); no necesitas compilar WASM.");
+        eprintln!("   Para generar un artefacto .wasm real: 'lumen wasm build' o 'wasm-pack build crates/lumen-wasm --target web'.");
+    }
+    if !shim_js.is_file() {
+        eprintln!("Aviso: no se encontró web/pkg/lumen_wasm.js (shim del playground). El editor no podrá ejecutar código.");
     }
 
     let listener = match TcpListener::bind(("127.0.0.1", port)) {

@@ -5061,7 +5061,7 @@ int64_t _lw_truthy_i(int64_t h) { return _truthy(_lw_u(h)); }
 int64_t _lw_arr_new(void) { return _lw_h(_arrn(NULL, 0)); }
 int64_t _lw_arr_push(int64_t a, int64_t x) { return _lw_h(_arr_push(_lw_u(a), _lw_unbox(x))); }
 /* el índice llega como HANDLE (valor apilado) → desreferenciar a entero */
-int64_t _lw_arr_get(int64_t a, int64_t i) { return _lw_h(_arr_get(_lw_u(a), (int64_t)_asf(_lw_u(i)))); }
+int64_t _lw_arr_get(int64_t a, int64_t i) { return _lw_h(_arr_getv(_lw_u(a), _lw_u(i))); }
 int64_t _lw_arr_set(int64_t a, int64_t i, int64_t x) { return _lw_h(_arr_set(_lw_u(a), (int64_t)_asf(_lw_u(i)), _lw_unbox(x))); }
 int64_t _lw_arr_len(int64_t h) { return _lw_h(_arr_len(_lw_u(h))); }
 /* v3.5.30: largo CRUDO (sin box del resultado) para el backend Cranelift —
@@ -5520,6 +5520,8 @@ pub fn compile_to_c(program: &Program) -> String {
         fname: &str,
         func: &LumenFunc,
         param_renames: &HashMap<String, String>,
+        global_names: &std::collections::HashSet<String>,
+        declares_globals: bool,
     ) -> HashMap<String, String> {
         let mut scopes: Vec<HashMap<String, String>> = vec![HashMap::new()];
         for (raw, key) in param_renames {
@@ -5535,10 +5537,21 @@ pub fn compile_to_c(program: &Program) -> String {
                     }
                 }
                 Instr::StoreLocal(n) => {
+                    let at_base = scopes.len() == 1;
                     let top = scopes.last_mut().expect("scope base siempre presente");
                     if !top.contains_key(n) {
-                        counter += 1;
-                        top.insert(n.clone(), format!("{}::{}#{}", fname, n, counter));
+                        // v3.94.24 (bug cierre lambda): si esta función es la
+                        // entrada y `n` es una GLOBAL (capturada por anidadas),
+                        // su key es el nombre crudo (celda gv compartida), no
+                        // "{fn}::{n}#k". Antes el seed de captura apuntaba a la
+                        // key con contador y el lambda escribía OTRA celda
+                        // distinta de la del definidor (divergencia VM).
+                        if declares_globals && at_base && global_names.contains(n) {
+                            top.insert(n.clone(), n.clone());
+                        } else {
+                            counter += 1;
+                            top.insert(n.clone(), format!("{}::{}#{}", fname, n, counter));
+                        }
                     }
                 }
                 _ => {}
@@ -5586,7 +5599,9 @@ pub fn compile_to_c(program: &Program) -> String {
             while let Some(anc) = cur {
                 if let Some(anc_func) = program.funcs.get(&anc) {
                     let anc_pr = renames.get(&anc).cloned().unwrap_or_default();
-                    for (var, key) in base_bindings(&anc, anc_func, &anc_pr) {
+                    for (var, key) in
+                        base_bindings(&anc, anc_func, &anc_pr, &global_names, is_entry_fn(&anc))
+                    {
                         seed.entry(var).or_insert(key);
                     }
                 }
@@ -8544,6 +8559,13 @@ fn emit_func(
             }
             Instr::JmpIf(t) if !estack.is_empty() => {
                 let (e, r, _, ke, _) = estack.pop().unwrap();
+                // v3.94.24 (bug ternario en bucle): los valores PENDIENTES de la
+                // pila de expresiones (args ya evaluados antes de un ternario,
+                // p. ej. el prefijo de un `imprimir`) deben spill-earse ANTES de
+                // emitir el salto condicional. Antes quedaban en la estack y el
+                // spill posterior los emitía DENTRO de la rama verdadera, con lo
+                // que el camino falso perdía esos valores (salida "void").
+                xe_spill(&mut s, &mut estack, &handler_labels, fn_ret_int);
                 // v3.5.21: comparación entera sin tag → test C directo.
                 if ke == 2 || ke == 1 {
                     s.push_str(&format!("  if (!({})) goto L_{};\n", e, t));
@@ -8614,10 +8636,12 @@ fn emit_func(
             Instr::ArrayGet if estack.len() >= 2 => {
                 let (b, _rb, _, kb, _) = estack.pop().unwrap();
                 let (a, _ra, _, ka, _) = estack.pop().unwrap();
-                let b = if kb == 1 { b } else { format!("({}).i", b) };
                 let a = if ka != 0 { format!("_v_int({})", a) } else { a };
+                // v3.94.24 (bug rango-en-variable): el índice se boxea SIEMPRE y
+                // `_arr_getv` decide int vs rango (antes se leía `.i` del rango).
+                let b = if kb == 1 { format!("_v_int({})", b) } else { b };
                 // elemento del array → NO fresco (alias del contenedor)
-                estack.push((format!("_arr_get({}, {})", a, b), true, false, 0, false));
+                estack.push((format!("_arr_getv({}, {})", a, b), true, false, 0, false));
             }
             Instr::ArrayLen if !estack.is_empty() => {
                 let (a, ra, _, ka, _) = estack.pop().unwrap();
@@ -8933,6 +8957,16 @@ fn emit_func(
                     } else {
                         s.push_str("  PUSH(_v_str(\"\"));\n");
                     }
+                } else if n == "__cast_entero" {
+                    s.push_str("  PUSH(_to_int(POP()));\n");
+                } else if n == "__cast_decimal" {
+                    s.push_str("  PUSH(_to_flt(POP()));\n");
+                } else if n == "__cast_booleano" {
+                    s.push_str("  PUSH(_v_bool(_truthy(POP())));\n");
+                } else if n == "__rodaja" {
+                    s.push_str(
+                        "  { Val _inc = POP(); Val _e = POP(); Val _s = POP(); Val _c = POP(); PUSH(_rodaja(_c, _s, _e, _inc)); }\n",
+                    );
                 } else if n == "agregar" || n == "push" {
                     s.push_str("  { Val _x = POP(); Val _a = POP(); PUSH(_arr_push(_a, _x)); }\n");
                 } else if n == "largo" || n == "len" || n == "__str_len" || n == "__str_longitud" {
@@ -9342,7 +9376,12 @@ fn emit_func(
                     vn = vn
                 ));
             }
-            Instr::ArrayGet => s.push_str("  { Val _i = POP(); Val _a = POP(); PUSH(_arr_get(_a, _i.i)); }\n"),
+            Instr::ArrayGet => {
+                // v3.94.24 (bug rango-en-variable): `_arr_getv` admite índice
+                // entero O rango (lista<entero>) con paridad total con la VM;
+                // `_arr_get(_a, _i.i)` coaccionaba el rango a 0 (primer elem).
+                s.push_str("  { Val _i = POP(); Val _a = POP(); PUSH(_arr_getv(_a, _i)); }\n")
+            }
             Instr::ArraySet => {
                 s.push_str("  { Val _x = POP(); Val _i = POP(); Val _a = POP(); PUSH(_arr_set(_a, _i.i, _x)); }\n");
             }

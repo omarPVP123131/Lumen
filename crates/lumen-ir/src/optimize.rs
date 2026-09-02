@@ -146,10 +146,27 @@ fn optimize_func(func: &mut Func) {
             }
             Instr::Unary(op) => {
                 let (a, ia) = st.pop().unwrap_or((Abs::Unknown, None));
-                if ia.is_some() {
+                if let Some(idx) = ia {
                     if let Some(r) = fold_un(op, a) {
-                        out.push(const_instr(r));
-                        st.push((r, Some(out.len() - 1)));
+                        // QA (bug unary fold): ANTES se hacía out.push(plegado)
+                        // sin quitar la constante del operando → la instrucción
+                        // original quedaba en el flujo y la pila ganaba un
+                        // valor extra (p. ej. `imprimir("b:", ~8)` empujaba
+                        // "b:", 8, -9 con argc=2 y se perdía "b:"). Se
+                        // REEMPLAZA in-situ la constante para conservar el
+                        // modelo de profundidades y los índices de `st`.
+                        if idx < out.len()
+                            && matches!(
+                                out[idx],
+                                Instr::ConstInt(_) | Instr::ConstFloat(_) | Instr::ConstBool(_)
+                            )
+                        {
+                            out[idx] = const_instr(r);
+                            st.push((r, Some(idx)));
+                        } else {
+                            out.push(ins.clone());
+                            st.push((Abs::Unknown, None));
+                        }
                     } else {
                         out.push(ins.clone());
                         st.push((Abs::Unknown, None));

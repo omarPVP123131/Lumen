@@ -20,8 +20,11 @@ docs/
 ├── referencia/            — referencias técnicas del lenguaje y herramientas
 │   ├── LENGUAJE.md                — referencia del lenguaje (ES)
 │   ├── language.md                — referencia del lenguaje (EN)
+│   ├── GUIA_LENGUAJE.md           — guía práctica verificada (structs, enums, mapas,
+│   │                                closures, rangos, casts, unicode…) VM⇄AOT v3.94.24
 │   ├── ESPECIFICACION_FORMAL_LUMEN.md — especificación formal completa
 │   ├── HERRAMIENTAS.md            — catálogo de herramientas (REPL, LSP, debugger)
+│   ├── concurrencia.md            — referencia de stdlib/concurrencia.nv (hilos, mutex, canales)
 │   └── cli.md                     — referencia completa de comandos CLI
 ├── arquitectura/          — cómo está construido por dentro
 │   ├── architecture.md            — pipeline del compilador (lexer → … → VM)
@@ -42,6 +45,8 @@ docs/
 │   └── grammar.ebnf                — gramática EBNF
 └── informes/              — informes y reportes históricos
     ├── AUDIT_REPORT.md            — auditoría del repo
+    ├── AUDITORIA_V39423_RESOLUCION.md — resolución de la auditoría v3.94.22 (bugs A–K)
+    ├── AUDITORIA_V39424.md          — auditoría v3.94.23 → v3.94.24 (casts, bucles, bits, slices, rangos, ternarios, closures, mapas + benchmark)
     ├── AUDITORIA_CONSOLIDADA.md   — auditoría v3.2.0 → re-verificación v3.5.7 +
     │                              benchmarks VM/JIT vs AOT-C vs Cranelift + hoja de ruta
     ├── BENCHMARK.md               — reporte de benchmarks (VM/JIT vs C/Rust/Python)

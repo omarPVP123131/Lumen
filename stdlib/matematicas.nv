@@ -126,3 +126,27 @@ funcion numero coseno(numero x) {
     }
     retornar res;
 }
+
+// ============================================================
+// Aritmética verificada (overflow detectado) — QA bug E
+// ============================================================
+// El operador `+`/`-`/`*` de LÚMEN hace wraparound silencioso (como C y Rust
+// en release). Estas variantes devuelven `resultado<entero, texto>` y
+// devuelven `error(...)` cuando el resultado desborda i64, en vez de
+// envolver. Úsalas cuando necesites detectar desbordamiento.
+
+funcion resultado<entero, texto> suma_verificada(entero a, entero b) {
+    retornar __suma_verificada(a, b);
+}
+
+funcion resultado<entero, texto> resta_verificada(entero a, entero b) {
+    retornar __resta_verificada(a, b);
+}
+
+funcion resultado<entero, texto> multiplicacion_verificada(entero a, entero b) {
+    retornar __multiplicacion_verificada(a, b);
+}
+
+funcion resultado<entero, texto> division_verificada(entero a, entero b) {
+    retornar __division_verificada(a, b);
+}
