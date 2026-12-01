@@ -406,7 +406,7 @@ funcion numero bin(numero st, entero sp, entero argc, texto nm) {
             i = i + 1;
         }
         si r == "texto" {
-            retornar box_str(__ffi_llamar_nv(lib, fn, t, r, 0.0 + bloc));
+            retornar box_str(a_texto_v(__ffi_llamar_nv(lib, fn, t, r, 0.0 + bloc)));
         }
         si r == "void" || r == "vacio" {
             __ffi_llamar_nv(lib, fn, t, r, 0.0 + bloc);

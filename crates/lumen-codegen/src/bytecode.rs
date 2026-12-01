@@ -1,5 +1,5 @@
 pub const CHUNK_MAGIC: &[u8; 4] = b"LUMN";
-pub const CHUNK_VERSION: u32 = 7;
+pub const CHUNK_VERSION: u32 = 6;
 
 #[derive(Debug, Clone)]
 pub enum DefaultValue {

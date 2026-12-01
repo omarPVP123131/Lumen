@@ -3258,7 +3258,17 @@ impl SemanticAnalyzer {
                                     TypeInfo::Entero
                                 } else if callee == "__http_servidor_leer"
                                     || callee == "__http_server_read_request"
-                                    || callee == "__tcp_abrir"
+                                {
+                                    TypeInfo::Resultado {
+                                        ok: Box::new(TypeInfo::Tuple(vec![
+                                            TypeInfo::Texto,
+                                            TypeInfo::Texto,
+                                            TypeInfo::Lista(Box::new(TypeInfo::Tuple(vec![TypeInfo::Texto, TypeInfo::Texto]))),
+                                            TypeInfo::Lista(Box::new(TypeInfo::Entero)),
+                                        ])),
+                                        err: Box::new(TypeInfo::Texto),
+                                    }
+                                } else if callee == "__tcp_abrir"
                                     || callee == "__tcp_open"
                                     || callee == "__tcp_crear_escucha"
                                     || callee == "__tcp_listener_open"
@@ -3292,6 +3302,8 @@ impl SemanticAnalyzer {
                                         ok: Box::new(TypeInfo::Lista(Box::new(TypeInfo::Entero))),
                                         err: Box::new(TypeInfo::Texto),
                                     }
+                                } else if callee == "__compile_nv" || callee == "__compilar_nv" {
+                                    TypeInfo::Lista(Box::new(TypeInfo::Entero))
                                 } else if callee.starts_with("__") {
                                     // Fallback dinámico: builtins sin typing específico
                                     // retornan Numero (acepta asignación a cualquier tipo)

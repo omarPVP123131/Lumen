@@ -309,6 +309,7 @@ struct Config {
     port: u16,
     sanitize: bool,
     ai_gen: bool,
+    run_args: Vec<String>,
 }
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -794,6 +795,7 @@ fn parse_args(args: &[String]) -> Config {
     let mut port: u16 = 8080;
     let mut sanitize = false;
     let mut ai_gen = false;
+    let mut run_args = Vec::new();
 
     while i < args.len() {
         match args[i].as_str() {
@@ -997,6 +999,9 @@ fn parse_args(args: &[String]) -> Config {
             s if file.is_empty() => {
                 file = s.to_string();
             }
+            s if command == "run" && !file.is_empty() => {
+                run_args.push(s.to_string());
+            }
             s if dest.is_empty() => {
                 dest = s.to_string();
             }
@@ -1087,6 +1092,7 @@ fn parse_args(args: &[String]) -> Config {
         port,
         sanitize,
         ai_gen,
+        run_args,
     }
 }
 
@@ -1140,6 +1146,11 @@ fn real_main(args: Vec<String>) {
             if config.file.is_empty() {
                 eprintln!("Error: falta el archivo");
                 process::exit(1);
+            }
+            // Pasar argumentos adicionales al programa .nvc vía LUMEN_ARGS
+            if !config.run_args.is_empty() {
+                let lumen_args = config.run_args.join("\n");
+                std::env::set_var("LUMEN_ARGS", &lumen_args);
             }
             if config.file.ends_with(".nvc") {
                 run_bytecode(&config.file);
