@@ -3256,6 +3256,42 @@ impl SemanticAnalyzer {
                                 } else if callee == "__str_a_entero" || callee == "__texto_a_entero"
                                 {
                                     TypeInfo::Entero
+                                } else if callee == "__http_servidor_leer"
+                                    || callee == "__http_server_read_request"
+                                    || callee == "__tcp_abrir"
+                                    || callee == "__tcp_open"
+                                    || callee == "__tcp_crear_escucha"
+                                    || callee == "__tcp_listener_open"
+                                {
+                                    TypeInfo::Resultado {
+                                        ok: Box::new(TypeInfo::Lista(Box::new(TypeInfo::Numero))),
+                                        err: Box::new(TypeInfo::Texto),
+                                    }
+                                } else if callee == "__http_servidor_responder"
+                                    || callee == "__http_server_respond"
+                                    || callee == "__tcp_cerrar"
+                                    || callee == "__tcp_close"
+                                {
+                                    TypeInfo::Resultado {
+                                        ok: Box::new(TypeInfo::Booleano),
+                                        err: Box::new(TypeInfo::Texto),
+                                    }
+                                } else if callee == "__tcp_enviar_bytes"
+                                    || callee == "__tcp_send_bytes"
+                                    || callee == "__tcp_puerto_local"
+                                    || callee == "__tcp_listener_port"
+                                {
+                                    TypeInfo::Resultado {
+                                        ok: Box::new(TypeInfo::Entero),
+                                        err: Box::new(TypeInfo::Texto),
+                                    }
+                                } else if callee == "__tcp_recibir_bytes"
+                                    || callee == "__tcp_receive_bytes"
+                                {
+                                    TypeInfo::Resultado {
+                                        ok: Box::new(TypeInfo::Lista(Box::new(TypeInfo::Entero))),
+                                        err: Box::new(TypeInfo::Texto),
+                                    }
                                 } else if callee.starts_with("__") {
                                     // Fallback dinámico: builtins sin typing específico
                                     // retornan Numero (acepta asignación a cualquier tipo)

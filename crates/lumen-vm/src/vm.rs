@@ -520,6 +520,8 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__aes_desencriptar",
     "__aes_encriptar",
     "__aes_encrypt",
+    "__argumentos",
+    "__args",
     "__agregar_archivo",
     "__arc_asignar",
     "__arc_get",
@@ -3298,6 +3300,20 @@ impl VM {
             return Some(Ok(()));
         }
 
+        if name == "__argumentos" || name == "__args" {
+            #[cfg(not(target_arch = "wasm32"))]
+            let args: Vec<Value> = std::env::var("LUMEN_ARGS")
+                .unwrap_or_default()
+                .split('\n')
+                .filter(|s| !s.is_empty())
+                .map(|a| Value::str(a.to_string()))
+                .collect();
+            #[cfg(target_arch = "wasm32")]
+            let args: Vec<Value> = Vec::new();
+            self.push(Value::arr(args));
+            return Some(Ok(()));
+        }
+
         // ██ Date builtins ██
         if name == "__tiempo_formatear" || name == "__time_format" {
             let timestamp = args.first().and_then(|v| v.as_num()).unwrap_or(0.0) as i64;
@@ -4148,6 +4164,59 @@ impl VM {
         }
         if name == "__arc_asignar" || name == "__arc_set" {
             self.push(Value::Void);
+            return Some(Ok(()));
+        }
+
+        // ██ Stub builtins para servidor HTTP y TCP (desde Drive B11-B13) ██
+        // Estas funciones están declaradas en stdlib/http_minimo.nv y stdlib/tcp.nv
+        // pero su implementación nativa aún no está completa. Devolven error
+        // "no implementado" para que el código al menos compila.
+        if name == "__http_servidor_leer" || name == "__http_server_read_request" {
+            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                "no implementado: __http_servidor_leer",
+            ))))));
+            return Some(Ok(()));
+        }
+        if name == "__http_servidor_responder" || name == "__http_server_respond" {
+            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                "no implementado: __http_servidor_responder",
+            ))))));
+            return Some(Ok(()));
+        }
+        if name == "__tcp_abrir" || name == "__tcp_open" {
+            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                "no implementado: __tcp_abrir",
+            ))))));
+            return Some(Ok(()));
+        }
+        if name == "__tcp_enviar_bytes" || name == "__tcp_send_bytes" {
+            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                "no implementado: __tcp_enviar_bytes",
+            ))))));
+            return Some(Ok(()));
+        }
+        if name == "__tcp_recibir_bytes" || name == "__tcp_receive_bytes" {
+            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                "no implementado: __tcp_recibir_bytes",
+            ))))));
+            return Some(Ok(()));
+        }
+        if name == "__tcp_cerrar" || name == "__tcp_close" {
+            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                "no implementado: __tcp_cerrar",
+            ))))));
+            return Some(Ok(()));
+        }
+        if name == "__tcp_crear_escucha" || name == "__tcp_listener_open" {
+            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                "no implementado: __tcp_crear_escucha",
+            ))))));
+            return Some(Ok(()));
+        }
+        if name == "__tcp_puerto_local" || name == "__tcp_listener_port" {
+            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                "no implementado: __tcp_puerto_local",
+            ))))));
             return Some(Ok(()));
         }
 
