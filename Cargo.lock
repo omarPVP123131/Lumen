@@ -1058,6 +1058,7 @@ dependencies = [
  "lumen-lexer",
  "lumen-parser",
  "serde",
+ "serde_json",
  "toml",
 ]
 
