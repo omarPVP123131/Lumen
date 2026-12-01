@@ -1,16 +1,10 @@
-> **Estado 30 Ago 2026 — v3.5.7 + rondas JIT v3.5.31→v3.5.39 completadas:**
-> TOTAL de benchmarks 590 → **~245 ms** (6.3× vs intérprete): registros en bucles
-> (sum 28→12.3 ms) e inlining de callees (primes 11.8→4.5 ms); 4 bugs reales
-> cazados; pre-commit completo en verde.
-> **Siguiente fase: CI multiplataforma (Windows/macOS) + suite variada de
-> benchmarks + showcase.** El trabajo profundo (SSO de strings, arrays
-> especializados, ~90–110 ms) queda documentado como fase posterior.
-> Ver [docs/arquitectura/jit.md](../arquitectura/jit.md) y [CHANGELOG](../../CHANGELOG.md).
+> **Estado actual — v3.100+:** Serie estable del lenguaje. Los benchmarks y
+> rondas JIT previas (v3.5.x) se mantienen como referencia histórica.
 >
-# 🛣️ Roadmap Oficial de LÚMEN (v1.0.0 → v3.5.7 Producción Real)
+# 🛣️ Roadmap Oficial de LÚMEN (v1.0.0 → v3.100+)
 
 > **Visión:** El mejor lenguaje de programación educativo bilingüe — rápido, seguro, expresivo, con la mejor DX del mercado.
-> **v3.5.7 Producción Real (21 Ago 2026):** 956 tests (636 e2e + 9 production), bench 8 (`cargo bench -p lumen-bench`), headless `stdlib/graficos.nv:es_headless()` con `LUMEN_HEADLESS=1 CI=1`, `CHUNK_VERSION 7` con defaults persistidos. Ver [docs/produccion.md](produccion.md).
+> **v3.100+:** Serie actual del lenguaje. Ver [docs/produccion.md](produccion.md) para checklist de producción.
 
 ---
 

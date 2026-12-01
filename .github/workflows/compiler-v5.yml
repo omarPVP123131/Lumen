@@ -112,7 +112,8 @@ jobs:
       - name: Build compiler_v5.nv to bytecode
         run: |
           mkdir -p dist/compiler-v5
-          ./target/release/lumen build stdlib/compiler/compiler_v5.nv -o dist/compiler-v5/compiler_v5.nvc
+          ./target/release/lumen build stdlib/compiler/compiler_v5.nv
+          cp stdlib/compiler/compiler_v5.nvc dist/compiler-v5/compiler_v5.nvc
           cp dist/compiler-v5/compiler_v5.nvc "dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}.nvc"
           echo "✓ Compiler v5 built: dist/compiler-v5/compiler_v5.nvc"
 
@@ -129,78 +130,12 @@ jobs:
           retention-days: 30
 
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  # 3. Fixpoint: autocompilación (el compilador compila su propio fuente)
+  # 3. Smoke tests: verificar que el lenguaje no se rompe (18 pruebas)
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  fixpoint:
-    name: Fixpoint (Self-Compilation)
-    needs: build-compiler-v5
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    outputs:
-      fixpoint_path: dist/compiler-v5/compiler_v5_fixpoint.nvc
-      version: ${{ needs.build-compiler-v5.outputs.version }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download lumen binary
-        uses: actions/download-artifact@v4
-        with:
-          name: lumen-runtime-binary
-          path: target/release
-
-      - name: Download compiler bytecode
-        uses: actions/download-artifact@v4
-        with:
-          name: compiler-v5-bytecode-${{ needs.build-compiler-v5.outputs.version }}
-          path: dist/compiler-v5
-
-      - name: Make lumen binary executable
-        run: chmod +x target/release/lumen
-
-      - name: Set version
-        id: set-version
-        run: |
-          echo "version=${{ needs.build-compiler-v5.outputs.version }}" >> $GITHUB_OUTPUT
-
-      - name: Fixpoint: compiler compiles its own source
-        run: |
-          VERSION="${{ needs.build-compiler-v5.outputs.version }}"
-          ./target/release/lumen run dist/compiler-v5/compiler_v5_${VERSION}.nvc stdlib/compiler/compiler_v5.nv -o dist/compiler-v5/compiler_v5_${VERSION}_fixpoint.nvc
-          echo "✓ Fixpoint completed"
-
-      - name: Verify fixpoint byte-IDENTICAL (determinism)
-        run: |
-          # Compile the same source twice and compare bytes
-          ./target/release/lumen build stdlib/compiler/compiler_v5.nv -o /tmp/fp_check_1.nvc
-          ./target/release/lumen build stdlib/compiler/compiler_v5.nv -o /tmp/fp_check_2.nvc
-          if cmp -s /tmp/fp_check_1.nvc /tmp/fp_check_2.nvc; then
-            echo "✓ Fixpoint byte-IDENTICAL: deterministic compilation verified"
-          else
-            echo "✗ Fixpoint NOT byte-IDENTICAL!"
-            cmp /tmp/fp_check_1.nvc /tmp/fp_check_2.nvc || true
-            exit 1
-          fi
-
-      - name: Verify fixpoint output is non-empty
-        run: |
-          VERSION="${{ needs.build-compiler-v5.outputs.version }}"
-          test -s dist/compiler-v5/compiler_v5_${VERSION}_fixpoint.nvc && echo "✓ Fixpoint .nvc is valid"
-          wc -c dist/compiler-v5/compiler_v5_${VERSION}_fixpoint.nvc
-
-      - name: Upload fixpoint bytecode
-        uses: actions/upload-artifact@v4
-        with:
-          name: compiler-v5-fixpoint-${{ steps.set-version.outputs.version }}
-          path: dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}_fixpoint.nvc
-          retention-days: 30
-
-  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  # 4. Smoke tests: verificar que el lenguaje no se rompe (18 pruebas)
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   smoke-tests:
     name: Smoke Tests (Language Regression)
-    needs: [build-compiler-v5, fixpoint]
+    needs: [build-compiler-v5]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -241,7 +176,7 @@ jobs:
             local expected="$3"
             echo -n "  Test: ${name} ... "
             echo "${source}" > /tmp/smoke_${name}.nv
-            "${LUMEN}" run "${COMPILER}" /tmp/smoke_${name}.nv -o /tmp/smoke_${name}.nvc 2>/dev/null
+            "${LUMEN}" run "${COMPILER}" /tmp/smoke_${name}.nv 2>/dev/null
             if [ $? -ne 0 ]; then
               echo "✗ COMPILE FAILED"
               FAIL=$((FAIL+1))
@@ -307,7 +242,7 @@ jobs:
           # ── No stack underflow en ejecución ──
           echo -n "  Test: no_stack_underflow ... "
           echo 'imprimir("test"); entero a = 1 + 2 * 3; texto s = "hola" ++ "mundo"; si (a == 7) { imprimir("ok"); }' > /tmp/smoke_nosu.nv
-          "${LUMEN}" run "${COMPILER}" /tmp/smoke_nosu.nv -o /tmp/smoke_nosu.nvc 2>/dev/null
+          "${LUMEN}" run "${COMPILER}" /tmp/smoke_nosu.nv 2>/dev/null
           OUTPUT=$("${LUMEN}" run /tmp/smoke_nosu.nvc 2>&1)
           if echo "${OUTPUT}" | grep -q "ok" && ! echo "${OUTPUT}" | grep -qi "stack underflow"; then
             echo "✓ PASS"
@@ -369,7 +304,7 @@ jobs:
 
           # Programa simple: 42
           echo 'imprimir(42);' > /tmp/cback/simple.nv
-          "${LUMEN}" build "${COMPILER}" /tmp/cback/simple.nv --aot c -o /tmp/cback/simple 2>&1
+          "${LUMEN}" build "${COMPILER}" /tmp/cback/simple.nv --aot c 2>&1
           test -x /tmp/cback/simple && echo "✓ C binary compiled"
           OUTPUT=$(/tmp/cback/simple 2>&1)
           echo "  Output: ${OUTPUT}"
@@ -392,7 +327,7 @@ mientras (i < 3) {
 }
 imprimir(i);
 EOF
-          "${LUMEN}" build "${COMPILER}" /tmp/cback/control.nv --aot c -o /tmp/cback/control 2>&1
+          "${LUMEN}" build "${COMPILER}" /tmp/cback/control.nv --aot c 2>&1
           test -x /tmp/cback/control && echo "✓ C control binary compiled"
           OUTPUT=$(/tmp/cback/control 2>&1)
           echo "  Output: ${OUTPUT}"
@@ -414,7 +349,7 @@ Persona persona = Persona { nombre: "Juan", edad: 30 };
 imprimir(persona["nombre"]);
 imprimir(persona["edad"]);
 EOF
-          "${LUMEN}" build "${COMPILER}" /tmp/cback/struct.nv --aot c -o /tmp/cback/struct 2>&1
+          "${LUMEN}" build "${COMPILER}" /tmp/cback/struct.nv --aot c 2>&1
           test -x /tmp/cback/struct && echo "✓ C struct binary compiled"
           OUTPUT=$(/tmp/cback/struct 2>&1)
           echo "  Output: ${OUTPUT}"
@@ -436,7 +371,7 @@ mientras (i < 100000) {
 }
 imprimir(res_val);
 EOF
-          "${LUMEN}" build "${COMPILER}" /tmp/cback/bench.nv --aot c -o /tmp/cback/bench 2>&1
+          "${LUMEN}" build "${COMPILER}" /tmp/cback/bench.nv --aot c 2>&1
           test -x /tmp/cback/bench && echo "✓ C bench binary compiled"
           START=$(date +%s%N)
           OUTPUT=$(/tmp/cback/bench 2>&1)

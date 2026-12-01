@@ -1,9 +1,16 @@
-# Referencia del Lenguaje LÚMEN — v3.5.7 Producción Real
+# Referencia del Lenguaje LÚMEN — v3.100+
 
 LÚMEN es un lenguaje de programación educativo con sintaxis en español y equivalentes
 opcionales en inglés. Pipeline completo: Lexer → Parser → Sema → IR → Bytecode → VM.
 
-> **v3.5.7 Producción:** 956 tests (636 e2e + 9 production), bench 8 (`cargo bench -p lumen-bench`), modo headless centralizado (`stdlib/graficos.nv:es_headless()` con `LUMEN_HEADLESS`/`CI`), `CHUNK_VERSION 7` con defaults persistidos (`FuncMeta.defaults`), y CI `headless-check`. Ver checklist en [docs/produccion.md](produccion.md).
+> **v3.100+:** Serie actual del lenguaje. El compilador autocompilado v5
+> (`stdlib/compiler/compiler_v5.nv`) es un componente aparte que se construye
+> sobre este lenguaje y no forma parte del número de versión del core.
+>
+> **Estado del compilador v5:** autocompilado, 95/95 módulos stdlib compilan,
+> 397/397 ejemplos pasan `lumen check`. Los builtins `__http_*` y `__tcp_*`
+> están tipados en sema pero sus implementaciones nativas en la VM son stubs
+> (`"no implementado"`).
 
 ---
 

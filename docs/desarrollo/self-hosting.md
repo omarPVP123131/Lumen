@@ -1,8 +1,10 @@
-# PLAN: LÚMEN — Independencia Total (Self-Hosting como C/Rust) — v3.5.7 Producción Real
+# PLAN: LÚMEN — Independencia Total (Self-Hosting como C/Rust) — v3.100+
 
 **Objetivo:** LÚMEN se autocompila sin depender de Rust. El compilador, la VM y el runtime están escritos en LÚMEN. Bootstrap ocurre UNA sola vez con Rust. A partir de ahí, LÚMEN vive por sí mismo.
 
-> **Producción Real v3.5.7 (21 Ago 2026):** fixes escalables `last_significant()` + `label_counter` global, `CHUNK_VERSION 7` con `FuncMeta.defaults` persistidos + `bind_args` unificado, `stdlib/graficos.nv:es_headless()` (`LUMEN_HEADLESS`/`CI`), bench 8 (`cargo bench -p lumen-bench`), 636 e2e + 9 production = 695 vm tests (956 workspace), CI `headless-check` con `LUMEN_HEADLESS=1 CI=1`. Ver [docs/produccion.md](produccion.md). Ahora autosuficiente + producción real.
+> **Compilador v5 (componente aparte):** `stdlib/compiler/compiler_v5.nv` es el compilador autocompilado v5. Es un componente independiente del versionado del lenguaje base (serie 3.100+).
+>
+> **Estado del compilador v5:** autocompilado, 95/95 módulos stdlib compilan, 397/397 ejemplos pasan `lumen check`. Los builtins `__http_*` y `__tcp_*` están tipados en sema pero sus implementaciones nativas en la VM son stubs (`"no implementado"`).
 
 ---
 

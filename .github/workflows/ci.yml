@@ -105,7 +105,7 @@ jobs:
       - name: Run Workspace Tests
         run: cargo test --workspace --verbose
       - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check examples
+        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate 0 crashes / 0 fails (Linux)
         run: |
           cargo build --release --bin lumen
@@ -123,10 +123,11 @@ jobs:
         run: cargo build --bin lumen
       - name: Run regression & cross-test suite
         run: python scripts/regresion_qa.py --lumen target/debug/lumen --stdlib stdlib
-      - name: Stdlib gate (69 módulos compilan)
+      - name: Stdlib gate (95 módulos compilan)
         run: |
           fails=0
-          for f in stdlib/*.nv; do
+          for f in stdlib/*.nv stdlib/compiler/*.nv; do
+            [ -f "$f" ] || continue
             if ! target/debug/lumen check -L stdlib -L stdlib/compiler "$f" >/dev/null 2>&1; then
               echo "❌ $f"
               fails=$((fails+1))
@@ -148,7 +149,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace --verbose
       - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check examples
+        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate 0 crashes / 0 fails (Windows)
         run: |
           cargo build --release --bin lumen
@@ -165,11 +166,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
       - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check examples
+        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate smoke (macOS)
         run: |
           cargo build --release --bin lumen
-          ./target/release/lumen check examples
+          ./target/release/lumen check -L stdlib -L stdlib/compiler examples
 
   termux-check:
     name: 📱 Termux / Android (cross)
@@ -227,7 +228,7 @@ jobs:
       - name: Workspace tests (headless)
         run: cargo test --workspace --verbose
       - name: Check 389+ examples (headless)
-        run: cargo run --bin lumen -- check examples
+        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Production suite (headless)
         run: cargo test --test production -- --nocapture
       - name: Bench smoke (headless)
