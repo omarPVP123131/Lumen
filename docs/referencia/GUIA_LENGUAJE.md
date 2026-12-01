@@ -1,10 +1,14 @@
-# LÚMEN — Guía Completa del Lenguaje (v3.94.24)
+# LÚMEN — Guía Completa del Lenguaje (v3.100+)
 
 > Referencia práctica y verificada de toda la sintaxis de LÚMEN, con ejemplos
 > mínimos que compilan y corren en **VM y en binario nativo** (`lumen run` y
 > `lumen build --native`). Cada ejemplo fue validado con el arnés de paridad
 > VM ⇄ AOT-C de `scripts/regresion_qa.py` (A–P) y con la suite de benchmarks
 > de todas las áreas (`benchmarks/run_bench_all.py`).
+>
+> **Nota de versión:** El versionado del lenguaje está en la serie **3.100+**.
+> El compilador autocompilado v5 es un componente aparte (`stdlib/compiler/compiler_v5.nv`)
+> y no afecta el número de versión del lenguaje base.
 
 ---
 
