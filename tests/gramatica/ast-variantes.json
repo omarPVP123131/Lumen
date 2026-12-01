@@ -1,0 +1,3155 @@
+[
+  {
+    "group": "DeclOrStmt",
+    "variant": "Decl",
+    "ast": {
+      "Decl": {
+        "Variable": {
+          "var_type": "Entero",
+          "name": "marker",
+          "init": {
+            "Int": {
+              "value": 17,
+              "span": {
+                "start": {
+                  "line": 1,
+                  "col": 1
+                },
+                "end": {
+                  "line": 1,
+                  "col": 2
+                }
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 1,
+              "col": 1
+            },
+            "end": {
+              "line": 1,
+              "col": 2
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "DeclOrStmt",
+    "variant": "Stmt",
+    "ast": {
+      "Stmt": {
+        "Expr": {
+          "expr": {
+            "Int": {
+              "value": 17,
+              "span": {
+                "start": {
+                  "line": 1,
+                  "col": 1
+                },
+                "end": {
+                  "line": 1,
+                  "col": 2
+                }
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 1,
+              "col": 1
+            },
+            "end": {
+              "line": 1,
+              "col": 2
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Decl",
+    "variant": "Variable",
+    "ast": {
+      "Variable": {
+        "var_type": "Entero",
+        "name": "marker",
+        "init": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Decl",
+    "variant": "Destructure",
+    "ast": {
+      "Destructure": {
+        "targets": [
+          {
+            "var_type": "Entero",
+            "name": "marker",
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "init": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Decl",
+    "variant": "Function",
+    "ast": {
+      "Function": {
+        "return_type": "Entero",
+        "name": "marker",
+        "params": [
+          {
+            "param_type": "Entero",
+            "name": "marker",
+            "default": {
+              "Int": {
+                "value": 17,
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            },
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "type_params": [
+          "marker"
+        ],
+        "type_param_bounds": [
+          [
+            "marker",
+            "marker"
+          ]
+        ],
+        "is_async": true,
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Decl",
+    "variant": "Struct",
+    "ast": {
+      "Struct": {
+        "name": "marker",
+        "fields": [
+          {
+            "field_type": "Entero",
+            "name": "marker",
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "type_params": [
+          "marker"
+        ],
+        "type_param_bounds": [
+          [
+            "marker",
+            "marker"
+          ]
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Decl",
+    "variant": "Enum",
+    "ast": {
+      "Enum": {
+        "name": "marker",
+        "variants": [
+          {
+            "name": "marker",
+            "types": [
+              "Entero"
+            ],
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Decl",
+    "variant": "Const",
+    "ast": {
+      "Const": {
+        "var_type": "Entero",
+        "name": "marker",
+        "value": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Decl",
+    "variant": "Rasgo",
+    "ast": {
+      "Rasgo": {
+        "name": "marker",
+        "methods": [
+          {
+            "name": "marker",
+            "params": [
+              {
+                "param_type": "Entero",
+                "name": "marker",
+                "default": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            ],
+            "return_type": "Entero"
+          }
+        ],
+        "associated_types": [
+          {
+            "name": "marker",
+            "default": "Entero",
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Decl",
+    "variant": "ImplRasgo",
+    "ast": {
+      "ImplRasgo": {
+        "trait_name": "marker",
+        "target_type": "Entero",
+        "associated_types": [
+          {
+            "name": "marker",
+            "target_type": "Entero",
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "methods": [
+          {
+            "Variable": {
+              "var_type": "Entero",
+              "name": "marker",
+              "init": {
+                "Int": {
+                  "value": 17,
+                  "span": {
+                    "start": {
+                      "line": 1,
+                      "col": 1
+                    },
+                    "end": {
+                      "line": 1,
+                      "col": 2
+                    }
+                  }
+                }
+              },
+              "span": {
+                "start": {
+                  "line": 1,
+                  "col": 1
+                },
+                "end": {
+                  "line": 1,
+                  "col": 2
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Assignment",
+    "ast": {
+      "Assignment": {
+        "name": "marker",
+        "value": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "If",
+    "ast": {
+      "If": {
+        "condition": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "then_body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "else_body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "IfLet",
+    "ast": {
+      "IfLet": {
+        "pattern": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "value": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "then_body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "else_body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "GuardLet",
+    "ast": {
+      "GuardLet": {
+        "pattern": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "value": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "else_body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "While",
+    "ast": {
+      "While": {
+        "condition": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "For",
+    "ast": {
+      "For": {
+        "init": {
+          "Variable": {
+            "var_type": "Entero",
+            "name": "marker",
+            "init": {
+              "Int": {
+                "value": 17,
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            },
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "condition": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "update": {
+          "Expr": {
+            "expr": {
+              "Int": {
+                "value": 17,
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            },
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Return",
+    "ast": {
+      "Return": {
+        "value": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Break",
+    "ast": {
+      "Break": {
+        "label": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Continue",
+    "ast": {
+      "Continue": {
+        "label": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Match",
+    "ast": {
+      "Match": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "arms": [
+          {
+            "value": {
+              "Int": {
+                "value": 17,
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            },
+            "guard": {
+              "Int": {
+                "value": 17,
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            },
+            "body": [
+              {
+                "Stmt": {
+                  "Expr": {
+                    "expr": {
+                      "Int": {
+                        "value": 17,
+                        "span": {
+                          "start": {
+                            "line": 1,
+                            "col": 1
+                          },
+                          "end": {
+                            "line": 1,
+                            "col": 2
+                          }
+                        }
+                      }
+                    },
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "alt_values": [
+              {
+                "Int": {
+                  "value": 17,
+                  "span": {
+                    "start": {
+                      "line": 1,
+                      "col": 1
+                    },
+                    "end": {
+                      "line": 1,
+                      "col": 2
+                    }
+                  }
+                }
+              }
+            ],
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "default": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Expr",
+    "ast": {
+      "Expr": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "FieldAssign",
+    "ast": {
+      "FieldAssign": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "field": "marker",
+        "value": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "ArraySet",
+    "ast": {
+      "ArraySet": {
+        "arr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "index": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "value": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Block",
+    "ast": {
+      "Block": {
+        "stmts": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Import",
+    "ast": {
+      "Import": {
+        "path": "marker",
+        "alias": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "ForEach",
+    "ast": {
+      "ForEach": {
+        "var_name": "marker",
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Destructure",
+    "ast": {
+      "Destructure": {
+        "targets": [
+          {
+            "var_type": "Entero",
+            "name": "marker",
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "value": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "Posponer",
+    "ast": {
+      "Posponer": {
+        "body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "TryCatch",
+    "ast": {
+      "TryCatch": {
+        "try_body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "err_var": "marker",
+        "catch_body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "InlineAsm",
+    "ast": {
+      "InlineAsm": {
+        "code": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "InlineC",
+    "ast": {
+      "InlineC": {
+        "code": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Stmt",
+    "variant": "InlineRust",
+    "ast": {
+      "InlineRust": {
+        "code": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Int",
+    "ast": {
+      "Int": {
+        "value": 17,
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Float",
+    "ast": {
+      "Float": {
+        "value": 1.25,
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Str",
+    "ast": {
+      "Str": {
+        "value": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Bool",
+    "ast": {
+      "Bool": {
+        "value": true,
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Ident",
+    "ast": {
+      "Ident": {
+        "name": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Binary",
+    "ast": {
+      "Binary": {
+        "op": "Add",
+        "left": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "right": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "resolved_method": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Unary",
+    "ast": {
+      "Unary": {
+        "op": "Negate",
+        "operand": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Call",
+    "ast": {
+      "Call": {
+        "callee": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "args": [
+          {
+            "Int": {
+              "value": 17,
+              "span": {
+                "start": {
+                  "line": 1,
+                  "col": 1
+                },
+                "end": {
+                  "line": 1,
+                  "col": 2
+                }
+              }
+            }
+          }
+        ],
+        "type_args": [
+          "Entero"
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Grouping",
+    "ast": {
+      "Grouping": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Cast",
+    "ast": {
+      "Cast": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "cast_type": "Entero",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "List",
+    "ast": {
+      "List": {
+        "items": [
+          {
+            "Int": {
+              "value": 17,
+              "span": {
+                "start": {
+                  "line": 1,
+                  "col": 1
+                },
+                "end": {
+                  "line": 1,
+                  "col": 2
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Range",
+    "ast": {
+      "Range": {
+        "start": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "end": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "inclusive": true,
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Index",
+    "ast": {
+      "Index": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "index": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "MethodCall",
+    "ast": {
+      "MethodCall": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "method": "marker",
+        "args": [
+          {
+            "Int": {
+              "value": 17,
+              "span": {
+                "start": {
+                  "line": 1,
+                  "col": 1
+                },
+                "end": {
+                  "line": 1,
+                  "col": 2
+                }
+              }
+            }
+          }
+        ],
+        "resolved_func": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Lambda",
+    "ast": {
+      "Lambda": {
+        "params": [
+          {
+            "param_type": "Entero",
+            "name": "marker",
+            "default": {
+              "Int": {
+                "value": 17,
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            },
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        ],
+        "body": [
+          {
+            "Stmt": {
+              "Expr": {
+                "expr": {
+                  "Int": {
+                    "value": 17,
+                    "span": {
+                      "start": {
+                        "line": 1,
+                        "col": 1
+                      },
+                      "end": {
+                        "line": 1,
+                        "col": 2
+                      }
+                    }
+                  }
+                },
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "StructInit",
+    "ast": {
+      "StructInit": {
+        "struct_name": "marker",
+        "fields": [
+          [
+            "marker",
+            {
+              "Int": {
+                "value": 17,
+                "span": {
+                  "start": {
+                    "line": 1,
+                    "col": 1
+                  },
+                  "end": {
+                    "line": 1,
+                    "col": 2
+                  }
+                }
+              }
+            }
+          ]
+        ],
+        "type_args": [
+          "Entero"
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "FieldAccess",
+    "ast": {
+      "FieldAccess": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "field": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Exito",
+    "ast": {
+      "Exito": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Error",
+    "ast": {
+      "Error": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Intentar",
+    "ast": {
+      "Intentar": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Algun",
+    "ast": {
+      "Algun": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Ninguno",
+    "ast": {
+      "Ninguno": {
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "EnumCtor",
+    "ast": {
+      "EnumCtor": {
+        "enum_name": "marker",
+        "variant": "marker",
+        "args": [
+          {
+            "Int": {
+              "value": 17,
+              "span": {
+                "start": {
+                  "line": 1,
+                  "col": 1
+                },
+                "end": {
+                  "line": 1,
+                  "col": 2
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Tuple",
+    "ast": {
+      "Tuple": {
+        "items": [
+          {
+            "Int": {
+              "value": 17,
+              "span": {
+                "start": {
+                  "line": 1,
+                  "col": 1
+                },
+                "end": {
+                  "line": 1,
+                  "col": 2
+                }
+              }
+            }
+          }
+        ],
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "TupleAccess",
+    "ast": {
+      "TupleAccess": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "index": 17,
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Ternary",
+    "ast": {
+      "Ternary": {
+        "condition": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "true_branch": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "false_branch": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Esperar",
+    "ast": {
+      "Esperar": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "SafeFieldAccess",
+    "ast": {
+      "SafeFieldAccess": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "field": "marker",
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Elvis",
+    "ast": {
+      "Elvis": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "default": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Comprehension",
+    "ast": {
+      "Comprehension": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "var_name": "marker",
+        "iter": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "condition": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Query",
+    "ast": {
+      "Query": {
+        "var_name": "marker",
+        "source": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "where_clause": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "order_by": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "descending": true,
+        "select_expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Expr",
+    "variant": "Comptime",
+    "ast": {
+      "Comptime": {
+        "expr": {
+          "Int": {
+            "value": 17,
+            "span": {
+              "start": {
+                "line": 1,
+                "col": 1
+              },
+              "end": {
+                "line": 1,
+                "col": 2
+              }
+            }
+          }
+        },
+        "span": {
+          "start": {
+            "line": 1,
+            "col": 1
+          },
+          "end": {
+            "line": 1,
+            "col": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "Vacio",
+    "ast": "Vacio"
+  },
+  {
+    "group": "Type",
+    "variant": "Numero",
+    "ast": "Numero"
+  },
+  {
+    "group": "Type",
+    "variant": "Entero",
+    "ast": "Entero"
+  },
+  {
+    "group": "Type",
+    "variant": "Decimal",
+    "ast": "Decimal"
+  },
+  {
+    "group": "Type",
+    "variant": "Texto",
+    "ast": "Texto"
+  },
+  {
+    "group": "Type",
+    "variant": "Booleano",
+    "ast": "Booleano"
+  },
+  {
+    "group": "Type",
+    "variant": "Lista",
+    "ast": {
+      "Lista": "Entero"
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "Func",
+    "ast": {
+      "Func": {
+        "param_types": [
+          "Entero"
+        ],
+        "return_type": "Entero"
+      }
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "Struct",
+    "ast": {
+      "Struct": "marker"
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "GenericStruct",
+    "ast": {
+      "GenericStruct": {
+        "name": "marker",
+        "args": [
+          "Entero"
+        ]
+      }
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "Resultado",
+    "ast": {
+      "Resultado": {
+        "ok": "Entero",
+        "err": "Entero"
+      }
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "Opcion",
+    "ast": {
+      "Opcion": "Entero"
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "Tuple",
+    "ast": {
+      "Tuple": [
+        "Entero"
+      ]
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "ImplTrait",
+    "ast": {
+      "ImplTrait": "marker"
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "Prestado",
+    "ast": {
+      "Prestado": {
+        "inner": "Entero",
+        "mutable": true
+      }
+    }
+  },
+  {
+    "group": "Type",
+    "variant": "Dueno",
+    "ast": {
+      "Dueno": "Entero"
+    }
+  }
+]

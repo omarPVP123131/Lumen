@@ -1,0 +1,1 @@
+intentar { imprimir(1); } atrapar (e) { imprimir(e); }

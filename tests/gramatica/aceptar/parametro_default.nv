@@ -1,0 +1,1 @@
+funcion entero tomar(x: entero = 5) { retornar x; }

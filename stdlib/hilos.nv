@@ -1,0 +1,67 @@
+// Hilos, tareas nombradas, canales por valor y callbacks protegidos.
+// Named threads/tasks, value channels, protected callbacks. ES/EN aliases.
+// Módulo acotado: no importa los prototipos adicionales de concurrencia.nv.
+// Los handles son valores de runtime; no inspeccionar ni fabricar sus IDs.
+
+funcion cualquiera hilo_lanzar(texto fn, cualquiera a1, cualquiera a2, cualquiera a3, cualquiera a4, cualquiera a5) {
+    retornar __hilo_lanzar(fn, a1, a2, a3, a4, a5);
+}
+funcion cualquiera thread_spawn(texto fn, cualquiera a1, cualquiera a2, cualquiera a3, cualquiera a4, cualquiera a5) { retornar hilo_lanzar(fn, a1, a2, a3, a4, a5); }
+funcion cualquiera hilo_lanzar1(texto fn, cualquiera a1) { retornar __hilo_lanzar(fn, a1); }
+funcion cualquiera thread_spawn1(texto fn, cualquiera a1) { retornar hilo_lanzar1(fn, a1); }
+
+funcion cualquiera hilo_esperar(cualquiera handle) {
+    retornar __hilo_esperar(handle);
+}
+funcion cualquiera thread_join(cualquiera handle) { retornar hilo_esperar(handle); }
+
+// ============================================================
+// MUTEX
+// ============================================================
+
+funcion cualquiera mutex_nuevo() {
+    retornar __mutex_nuevo();
+}
+funcion cualquiera mutex_new() { retornar mutex_nuevo(); }
+
+funcion cualquiera mutex_bloquear(cualquiera m, texto fn, cualquiera a1) {
+    retornar __mutex_bloquear(m, fn, a1);
+}
+funcion cualquiera mutex_lock(cualquiera m, texto fn, cualquiera a1) { retornar mutex_bloquear(m, fn, a1); }
+
+// ============================================================
+// CANALES / CHANNELS
+// ============================================================
+
+funcion cualquiera canal_nuevo() {
+    retornar __canal_nuevo();
+}
+funcion cualquiera channel_new() { retornar canal_nuevo(); }
+
+funcion booleano canal_enviar(cualquiera ch, cualquiera val) {
+    retornar __canal_enviar(ch, val);
+}
+funcion booleano channel_send(cualquiera ch, cualquiera val) { retornar canal_enviar(ch, val); }
+
+funcion cualquiera canal_recibir(cualquiera ch) {
+    retornar __canal_recibir(ch);
+}
+funcion cualquiera channel_recv(cualquiera ch) { retornar canal_recibir(ch); }
+
+funcion cualquiera tarea_lanzar(texto fn, cualquiera a1, cualquiera a2) {
+    retornar __tarea_lanzar(fn, a1, a2);
+}
+funcion cualquiera task_spawn(texto fn, cualquiera a1, cualquiera a2) { retornar tarea_lanzar(fn, a1, a2); }
+funcion cualquiera tarea_lanzar1(texto fn, cualquiera a1) { retornar __tarea_lanzar(fn, a1); }
+funcion cualquiera task_spawn1(texto fn, cualquiera a1) { retornar tarea_lanzar1(fn, a1); }
+
+funcion cualquiera tarea_esperar(cualquiera id) {
+    retornar __tarea_esperar(id);
+}
+funcion cualquiera task_await(cualquiera id) { retornar tarea_esperar(id); }
+
+funcion void dormir(entero ms) {
+    __dormir(ms);
+}
+funcion void sleep(entero ms) { dormir(ms); }
+

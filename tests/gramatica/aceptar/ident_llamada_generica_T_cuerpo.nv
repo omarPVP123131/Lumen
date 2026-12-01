@@ -1,0 +1,1 @@
+funcion entero f<T>(){sea x=fabrica<T>(dato); retornar 1;}

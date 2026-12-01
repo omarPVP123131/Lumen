@@ -1,0 +1,1 @@
+funcion entero f(booleano c) { si c { retornar 1; } }

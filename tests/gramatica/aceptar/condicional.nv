@@ -1,0 +1,1 @@
+si x > 0 { imprimir(x); } sino { imprimir(0); }

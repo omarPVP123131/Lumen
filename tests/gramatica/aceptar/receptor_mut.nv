@@ -1,0 +1,1 @@
+estructura Caja { valor: entero } impl Caja { funcion vacio cambiar(prestado mut este, entero n) { este.valor = n; } }

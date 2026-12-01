@@ -1,0 +1,1 @@
+sea (a,b)=dato sino {retornar;} imprimir(a+b);

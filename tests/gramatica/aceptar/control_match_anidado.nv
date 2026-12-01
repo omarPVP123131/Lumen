@@ -1,0 +1,1 @@
+elegir (x) {caso 1:elegir (y) {caso 2:imprimir(2);defecto:imprimir(3);} imprimir(4);defecto:imprimir(0);}

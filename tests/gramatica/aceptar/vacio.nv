@@ -1,0 +1,1 @@
+funcion vacio hola() { imprimir("hola"); retornar; }

@@ -1,0 +1,1 @@
+opcion<entero> opt = algun(1); si sea algun(x) = opt { imprimir(x); }

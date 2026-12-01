@@ -1,0 +1,1 @@
+lista<entero> xs=[1,2]; xs[0]=5;

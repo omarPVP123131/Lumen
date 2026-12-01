@@ -1,0 +1,1 @@
+sea algun(x)=primero sino {retornar;} sea exito(y)=segundo sino {retornar;} imprimir(x+y);

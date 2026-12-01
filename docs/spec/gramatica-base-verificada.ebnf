@@ -1,0 +1,175 @@
+(* Base sintáctica acotada de la edición actual, no Propuesta D implementada.
+   Normativa sólo para el subconjunto descrito en tests/gramatica/README.md.
+   El corpus compara este reconocedor independiente con el parser Rust.
+   IDENT, INT, FLOAT y STRING son categorías léxicas del reconocedor de pruebas.
+   TYPE_CLOSE y TYPE_SUFFIX son contextuales/posicionales, con contratos explícitos.
+   No describe todo LÚMEN ni sustituye todavía la referencia integral. *)
+program = { declaration | statement } ;
+declaration = variable | destructure_decl | function_decl | struct_decl | const_decl | enum_decl
+            | trait_decl | impl_decl ;
+variable = ( "sea" | "let" | type ), IDENT, "=", expression, ";" ;
+(* Declarar no es reasignar: los destinos declarativos llevan tipo/sea/let
+   individual, salvo `_` desnudo en la cola. `_` es IDENT contextual, no keyword
+   del lexer Rust. La aridad/tipos/bindings no se certifican por aceptación. *)
+destructure_decl = destructure_target, ",", destructure_next,
+                   { ",", destructure_next }, "=", expression, ";" ;
+destructure_target = ( "sea" | "let" | type ), IDENT ;
+destructure_next = destructure_target | "_" ;
+destructure_assign = IDENT, ",", IDENT, { ",", IDENT }, "=", expression, ";" ;
+function_decl = [ "async" ], ( "funcion" | "function" ), explicit_type, IDENT,
+                [ "<", type_parameters, ">" ], "(", [ parameters ], ")", block ;
+type_parameters = IDENT, [ ":", IDENT ], { ",", IDENT, [ ":", IDENT ] } ;
+parameters = parameter, { ",", parameter } ;
+parameter = receiver_mut | ( IDENT, ":", explicit_type | explicit_type, IDENT ), [ "=", expression ] ;
+struct_decl = ( "estructura" | "struct" ), IDENT, [ "<", type_parameters, ">" ],
+              "{", [ field, { ",", field }, [ "," ] ], "}" ;
+field = IDENT, ":", explicit_type ;
+(* Fase 1b: firma/campo/cast ya están en contexto de tipo. IDENT no depende
+   de haber visto una declaración nominal ni del stack de T en estos sitios.
+   No reutilizar explicit_type en variable: a<b>c; sigue siendo comparación.
+   Esta regla no resuelve nombres, aridad genérica ni asignabilidad. *)
+explicit_type = ( "prestado" | "borrowed" ), [ "mut" | "mutable" ], explicit_type
+     | ( "dueno" | "owner" ), explicit_type
+     | explicit_atom, type_suffix ;
+explicit_atom = ( "lista" | "array" ), "<", explicit_type, type_close
+     | ( "resultado" | "result" ), "<", explicit_type, ",", explicit_type, type_close
+     | ( "opcion" | "option" ), "<", explicit_type, type_close
+     | "numero" | "number" | "entero" | "integer" | "decimal" | "float"
+     | "texto" | "string" | "booleano" | "boolean"
+     | IDENT, [ "<", explicit_type, { ",", explicit_type }, type_close ] ;
+type = non_ident_type | IDENT ;
+non_ident_type = ( "prestado" | "borrowed" ), [ "mut" | "mutable" ], type
+     | ( "dueno" | "owner" ), type
+     | optional_atom, type_suffix ;
+(* Sólo bases builtin ya descritas; IDENT? se deja fuera por diferencias de
+   lookahead entre declaración directa, firma y campo. Prefijos consumen type
+   recursivo: el ? de prestado entero? pertenece al tipo interior, no al préstamo. *)
+optional_atom = ( "lista" | "array" ), "<", type, type_close
+     | ( "resultado" | "result" ), "<", type, ",", type, type_close
+     | ( "opcion" | "option" ), "<", type, type_close
+     | "numero" | "number" | "entero" | "integer" | "decimal" | "float"
+     | "texto" | "string" | "booleano" | "boolean" ;
+(* TYPE_SUFFIX consume el recorrido máximo de cero o más tokens Question (?).
+   No es repetición EBNF con retroceso: parse_type roba el ? de un ternario
+   tras cast sin agrupar. ?: y ?. son tokens distintos, jamás sufijos.
+   En una mitad pendiente de >> consume vacío y no la salta ni la convierte. *)
+type_suffix = TYPE_SUFFIX ;
+(* Cierre sólo de estos contenedores: > consume un token; >> conserva tokenización
+   máxima pero dos TYPE_CLOSE consecutivos consumen sus dos mitades posicionales.
+   Una mitad pendiente sólo admite otro TYPE_CLOSE, nunca IDENT, literal ordinario
+   o fin de programa. No se divide >> en expresiones/patrones ni se fusiona > >
+   como shift. Este subconjunto exige balance; no describe todos los contextos
+   que puede admitir Rust tras una mitad de cierre (p. ej. comparación tras cast). *)
+type_close = TYPE_CLOSE ;
+(* Declaraciones contrastadas; no equivalencia integral de todos los lookaheads.
+   `tipo` es la palabra implementada incluso dentro de `trait`; `type` no es alias.
+   Primer parámetro: IDENT seguido de coma/cierre es receptor. Si le sigue un
+   tipo, nombre, sufijo o dos puntos se usa parameter, igual que en una función. *)
+const_decl = "const", explicit_type, IDENT, "=", expression, ";" ;
+enum_decl = "enum", IDENT, "{", [ enum_variant, { ",", enum_variant }, [ "," ] ], "}" ;
+enum_variant = IDENT, [ "(", [ explicit_type, { ",", explicit_type } ], ")" ] ;
+trait_decl = ( "rasgo" | "trait" ), IDENT, "{", { trait_member }, "}" ;
+trait_member = "tipo", IDENT, [ "=", explicit_type ], ";"
+             | ( "funcion" | "function" ), explicit_type, IDENT,
+               "(", [ method_parameters ], ")", ";" ;
+impl_decl = "impl", IDENT, [ ( "para" | "for" ), explicit_type ],
+            "{", { impl_member }, "}" ;
+impl_member = "tipo", IDENT, "=", explicit_type, ";"
+            | ( "funcion" | "function" ), explicit_type, IDENT,
+              "(", [ method_parameters ], ")", block ;
+method_parameters = method_first, { ",", parameter }, [ "," ] ;
+method_first = parameter | IDENT ;
+receiver_mut = ( "prestado" | "borrowed" ), ( "mut" | "mutable" ),
+               ( "este" | "self" | "yo" ) ;
+statement = return_stmt | if_stmt | if_let_stmt | guard_let_stmt | match_stmt
+          | destructure_assign
+          | while_stmt | try_stmt | assignment
+          | import_stmt | for_stmt | foreach_stmt
+          | ( "romper" | "break" | "continuar" | "continue" ), ";"
+          | expression, ";" | block ;
+block = "{", { declaration | statement }, "}" ;
+return_stmt = ( "retornar" | "return" ), [ expression ], ";" ;
+if_stmt = ( "si" | "if" ), expression, block,
+          [ ( "sino" | "else" ), ( if_stmt | if_let_stmt | block ) ] ;
+(* Patrones/control: subconjunto contrastado, no un AST Pattern nuevo.
+   Rust parsea Expr y admite más formas en bindings; BitOr en bindings, lambdas,
+   pipeline/ternario/lógica de patrón y tuplas unitarias quedan fuera aquí.
+   expression no se usa en argumentos/subexpresiones de control_pattern:
+   match_arm_pipe deshabilita BitOr recursivamente, no sólo en la raíz.
+   Selector, guarda y cuerpo sí conservan la expresión ordinaria.
+   Los cuerpos de brazo son secuencias; un block explícito no se elimina. *)
+if_let_stmt = ( "si" | "if" ), ( "sea" | "let" ), control_pattern,
+              "=", expression, block,
+              [ ( "sino" | "else" ), ( if_stmt | if_let_stmt | block ) ] ;
+guard_let_stmt = ( "sea" | "let" ), control_pattern, "=", expression,
+                 ( "sino" | "else" ), block ;
+match_stmt = ( "elegir" | "match" ), "(", expression, ")", "{",
+             { match_arm }, [ match_default ], "}" ;
+match_arm = ( "caso" | "case" ), control_pattern, { "|", control_pattern },
+            [ ( "si" | "if" ), expression ], ":", match_body ;
+match_default = ( "defecto" | "default" ), ":", match_body ;
+match_body = { declaration | statement } ;
+control_pattern = pattern_addition,
+                  [ ( ".." | "..=" ), pattern_addition
+                  | comparison_op, pattern_addition, { comparison_op, pattern_addition } ] ;
+pattern_addition = pattern_shift, { ( "+" | "-" | "++" | "^" ), pattern_shift } ;
+pattern_shift = pattern_multiplication, { ( "<<" | ">>" ), pattern_multiplication } ;
+pattern_multiplication = pattern_unary, { ( "*" | "/" | "%" ), pattern_unary } ;
+pattern_unary = ( "-" | "!" | "~" ), pattern_unary | pattern_postfix ;
+pattern_postfix = pattern_primary,
+                  { "(", [ pattern_arguments ], ")"
+                  | "[", control_pattern, "]" | ".", IDENT
+                  | ( "como" | "as" ), explicit_type } ;
+pattern_arguments = control_pattern, { ",", control_pattern } ;
+pattern_primary = INT | FLOAT | STRING | IDENT
+                | "verdadero" | "true" | "falso" | "false" | "ninguno" | "none"
+                | IDENT, "::", IDENT
+                | IDENT, "{", [ pattern_field, { ",", pattern_field }, [ "," ] ], "}"
+                | ( "algun" | "some" | "exito" | "ok" | "error" | "err" ),
+                  "(", control_pattern, ")"
+                | "(", control_pattern, ")"
+                | "(", control_pattern, ",", pattern_arguments, [ "," ], ")"
+                | "[", [ pattern_arguments, [ "," ] ], "]" ;
+pattern_field = IDENT, ":", control_pattern ;
+while_stmt = ( "mientras" | "while" ), expression, block ;
+try_stmt = ( "intentar" | "try" ), block,
+           ( "atrapar" | "catch" ), "(", IDENT, ")", block ;
+assignment = assignment_head, ";" ;
+assignment_head = IDENT, { ".", IDENT | "[", expression, "]" }, "=", expression ;
+import_stmt = ( "importar" | "import" ), ( STRING | IDENT ),
+              [ ( "como" | "as" ), IDENT ], ";" ;
+(* Formas acotadas: for clásico parentizado y foreach sin tipo. *)
+for_stmt = ( "para" | "for" ), "(",
+           ( variable | assignment_head, ";" ), expression, ";",
+           assignment_head, ")", block ;
+foreach_stmt = ( "para" | "for" ), IDENT, ( "en" | "in" ), expression, block ;
+(* Precedencia vigente: no se corrige dentro de esta red de seguridad.
+   El rango es una alternativa de comparison, como en parse_comparison. *)
+expression = pipeline ;
+pipeline = ternary, { "|>", ternary } ;
+ternary = logical_or, [ "?:", expression | "?", expression, ":", expression ] ;
+logical_or = logical_and, { "||", logical_and } ;
+logical_and = comparison, { "&&", comparison } ;
+comparison = addition, [ ( ".." | "..=" ), addition
+                       | comparison_op, addition, { comparison_op, addition } ] ;
+comparison_op = "==" | "!=" | "<" | "<=" | ">" | ">=" | "&" ;
+addition = shift, { ( "+" | "-" | "++" | "|" | "^" ), shift } ;
+shift = multiplication, { ( "<<" | ">>" ), multiplication } ;
+multiplication = unary, { ( "*" | "/" | "%" ), unary } ;
+unary = ( "-" | "!" | "~" | "intentar" | "try" | "esperar" | "await" ), unary
+      | postfix ;
+postfix = primary, { "(", [ arguments ], ")" | "[", expression, "]"
+                  | ".", IDENT | ( "como" | "as" ), explicit_type } ;
+arguments = expression, { ",", expression } ;
+primary = INT | FLOAT | STRING | IDENT | "imprimir" | "print" | "leer" | "read"
+        | "exito" | "ok" | "error" | "err" | "algun" | "some"
+        | "verdadero" | "true" | "falso" | "false" | "ninguno" | "none"
+        | "(", expression, ")" | tuple_expr
+        | "[", [ arguments ], "]" | lambda | pipe_lambda ;
+lambda = ( "funcion" | "function" ), "(", [ parameters ], ")", block ;
+pipe_lambda = "|", IDENT, { ",", IDENT }, "|", ( block | expression ) ;
+(* Tupla valor de al menos dos elementos; no tupla unitaria/vacía ni tipo.
+   No reutilizar aquí control_pattern: expresión ordinaria conserva BitOr.
+   Tampoco reutilizar tuple_expr en pattern_primary, que debe inhibirlo. *)
+tuple_expr = "(", expression, ",", expression,
+             { ",", expression }, [ "," ], ")" ;

@@ -1,0 +1,1 @@
+si sea Estado::Dato([a,b])=dato {imprimir(a);} sino {}

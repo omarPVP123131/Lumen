@@ -1,0 +1,1 @@
+elegir (x) {caso 1..3 | 5..=7:imprimir(x);defecto:imprimir(0);}

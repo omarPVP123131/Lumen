@@ -1,0 +1,1 @@
+funcion entero f<T>(){Caja<T> x=datos; retornar 1;} Caja<T> y=datos;

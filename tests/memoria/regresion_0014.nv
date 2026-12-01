@@ -1,0 +1,19 @@
+estructura CajaMemoria { datos:lista<entero>, marca:entero }
+entero estado_memoria=1;
+funcion vacio editar_memoria(prestado mut entero p, prestado mut entero q) {
+    p=p+10; imprimir(estado_memoria); q=q+p; imprimir(p);
+}
+funcion vacio delegar_memoria() {editar_memoria(estado_memoria,estado_memoria);}
+funcion funcion(entero)->entero capturar_memoria(prestado mut entero p) {
+    sea f=funcion(entero n) {p=p+n; retornar p;}; p=50; retornar f;
+}
+funcion vacio fallar_memoria(prestado mut lista<entero> a, prestado mut lista<entero> b) {
+    a[0]=30; b[1]=a[0]+1; a[9]=100;
+}
+funcion CajaMemoria copiar_memoria(owner CajaMemoria p) {p.datos[0]=20; p.marca=30; retornar p;}
+delegar_memoria(); imprimir(estado_memoria);
+entero origen_memoria=1; sea f_memoria=capturar_memoria(origen_memoria);
+imprimir(origen_memoria); imprimir(f_memoria(2)); imprimir(f_memoria(3)); imprimir(origen_memoria);
+sea lista_memoria=[1,2]; intentar {fallar_memoria(lista_memoria,lista_memoria);} atrapar(e) {imprimir("atrapado");} imprimir(lista_memoria);
+sea caja_memoria=CajaMemoria{datos:[1,2],marca:3}; sea copia_memoria=copiar_memoria(caja_memoria);
+imprimir(caja_memoria.datos); imprimir(caja_memoria.marca); imprimir(copia_memoria.datos); imprimir(copia_memoria.marca);

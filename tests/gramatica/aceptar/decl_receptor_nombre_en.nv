@@ -1,0 +1,1 @@
+impl Boxed { function void add(self, integer n){print(n);} }

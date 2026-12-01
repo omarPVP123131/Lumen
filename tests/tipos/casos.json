@@ -1,0 +1,1260 @@
+[
+  {
+    "id": "declaracion_entero_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; entero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_entero_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; entero destino=7; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_entero_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion entero caso(entero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_entero_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion entero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_entero_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; entero destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_entero_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; entero destino=7; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_entero_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion entero caso(entero x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_entero_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion entero caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_entero_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; entero destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_entero_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; entero destino=7; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_entero_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion entero caso(entero x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_entero_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion entero caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_entero_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; entero destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_entero_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; entero destino=7; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_entero_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion entero caso(entero x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_entero_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion entero caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_entero_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; entero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_entero_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; entero destino=7; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_entero_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion entero caso(entero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_entero_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion entero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_entero_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; entero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_entero_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; entero destino=7; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_entero_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion entero caso(entero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_entero_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion entero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_decimal_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; decimal destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_decimal_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; decimal destino=2.5; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_decimal_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion decimal caso(decimal x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_decimal_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion decimal caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_decimal_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; decimal destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_decimal_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; decimal destino=2.5; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_decimal_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion decimal caso(decimal x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_decimal_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion decimal caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_decimal_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; decimal destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_decimal_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; decimal destino=2.5; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_decimal_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion decimal caso(decimal x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_decimal_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion decimal caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_decimal_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; decimal destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_decimal_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; decimal destino=2.5; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_decimal_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion decimal caso(decimal x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_decimal_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion decimal caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_decimal_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; decimal destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_decimal_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; decimal destino=2.5; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_decimal_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion decimal caso(decimal x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_decimal_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion decimal caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_decimal_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; decimal destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_decimal_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; decimal destino=2.5; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_decimal_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion decimal caso(decimal x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_decimal_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion decimal caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_texto_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; texto destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_texto_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; texto destino=\"texto\"; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_texto_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion texto caso(texto x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_texto_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion texto caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_texto_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; texto destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_texto_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; texto destino=\"texto\"; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_texto_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion texto caso(texto x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_texto_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion texto caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_texto_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; texto destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_texto_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; texto destino=\"texto\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_texto_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion texto caso(texto x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_texto_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion texto caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_texto_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; texto destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_texto_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; texto destino=\"texto\"; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_texto_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion texto caso(texto x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_texto_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion texto caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_texto_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; texto destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_texto_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; texto destino=\"texto\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_texto_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion texto caso(texto x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_texto_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion texto caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_texto_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; texto destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_texto_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; texto destino=\"texto\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_texto_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion texto caso(texto x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_texto_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion texto caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_booleano_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; booleano destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_booleano_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; booleano destino=verdadero; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_booleano_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion booleano caso(booleano x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_booleano_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion booleano caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_booleano_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; booleano destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_booleano_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; booleano destino=verdadero; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_booleano_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion booleano caso(booleano x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_booleano_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion booleano caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_booleano_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; booleano destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_booleano_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; booleano destino=verdadero; destino=origen;",
+    "expected_codes": [
+      "E031"
+    ],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_booleano_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion booleano caso(booleano x){retornar x;} caso(origen);",
+    "expected_codes": [
+      "E041"
+    ],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_booleano_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion booleano caso(){retornar origen;}",
+    "expected_codes": [
+      "E102"
+    ],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_booleano_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; booleano destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_booleano_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; booleano destino=verdadero; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_booleano_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion booleano caso(booleano x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_booleano_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion booleano caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_booleano_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; booleano destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_booleano_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; booleano destino=verdadero; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_booleano_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion booleano caso(booleano x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_booleano_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion booleano caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_booleano_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; booleano destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_booleano_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; booleano destino=verdadero; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_booleano_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion booleano caso(booleano x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_booleano_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion booleano caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_numero_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; numero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_numero_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; numero destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_numero_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion numero caso(numero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_numero_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion numero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_numero_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; numero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_numero_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; numero destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_numero_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion numero caso(numero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_numero_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion numero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_numero_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; numero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_numero_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; numero destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_numero_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion numero caso(numero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_numero_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion numero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_numero_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; numero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_numero_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; numero destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_numero_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion numero caso(numero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_numero_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion numero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_numero_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; numero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_numero_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; numero destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_numero_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion numero caso(numero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_numero_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion numero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_numero_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; numero destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_numero_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; numero destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_numero_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion numero caso(numero x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_numero_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion numero caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_cualquiera_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; cualquiera destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_cualquiera_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; cualquiera destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_cualquiera_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion cualquiera caso(cualquiera x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_cualquiera_desde_entero",
+    "family": "scalar",
+    "source": "entero origen=7; funcion cualquiera caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_cualquiera_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; cualquiera destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_cualquiera_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; cualquiera destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_cualquiera_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion cualquiera caso(cualquiera x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_cualquiera_desde_decimal",
+    "family": "scalar",
+    "source": "decimal origen=2.5; funcion cualquiera caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_cualquiera_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; cualquiera destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_cualquiera_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; cualquiera destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_cualquiera_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion cualquiera caso(cualquiera x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_cualquiera_desde_texto",
+    "family": "scalar",
+    "source": "texto origen=\"texto\"; funcion cualquiera caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_cualquiera_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; cualquiera destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_cualquiera_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; cualquiera destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_cualquiera_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion cualquiera caso(cualquiera x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_cualquiera_desde_booleano",
+    "family": "scalar",
+    "source": "booleano origen=verdadero; funcion cualquiera caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_cualquiera_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; cualquiera destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_cualquiera_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; cualquiera destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_cualquiera_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion cualquiera caso(cualquiera x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_cualquiera_desde_numero",
+    "family": "scalar",
+    "source": "numero origen=\"dinamico\"; funcion cualquiera caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "declaracion_cualquiera_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; cualquiera destino=origen;",
+    "expected_codes": [],
+    "context": "declaracion"
+  },
+  {
+    "id": "reasignacion_cualquiera_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; cualquiera destino=\"dinamico\"; destino=origen;",
+    "expected_codes": [],
+    "context": "reasignacion"
+  },
+  {
+    "id": "argumento_cualquiera_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion cualquiera caso(cualquiera x){retornar x;} caso(origen);",
+    "expected_codes": [],
+    "context": "argumento"
+  },
+  {
+    "id": "retorno_cualquiera_desde_cualquiera",
+    "family": "scalar",
+    "source": "cualquiera origen=\"dinamico\"; funcion cualquiera caso(){retornar origen;}",
+    "expected_codes": [],
+    "context": "retorno"
+  },
+  {
+    "id": "lista_heterogenea_entero_primero",
+    "family": "boundary",
+    "source": "lista<entero> xs=[1,\"texto\"];",
+    "expected_codes": []
+  },
+  {
+    "id": "lista_heterogenea_texto_primero",
+    "family": "boundary",
+    "source": "lista<entero> xs=[\"texto\",1];",
+    "expected_codes": [
+      "E031"
+    ]
+  },
+  {
+    "id": "lista_numerica_entero_primero",
+    "family": "boundary",
+    "source": "lista<entero> xs=[1,2.5];",
+    "expected_codes": []
+  },
+  {
+    "id": "lista_numerica_decimal_primero",
+    "family": "boundary",
+    "source": "lista<entero> xs=[2.5,1];",
+    "expected_codes": [
+      "E031"
+    ]
+  },
+  {
+    "id": "lista_vacia",
+    "family": "boundary",
+    "source": "lista<entero> xs=[];",
+    "expected_codes": []
+  },
+  {
+    "id": "lista_decimal_desde_entero",
+    "family": "boundary",
+    "source": "lista<decimal> xs=[1];",
+    "expected_codes": []
+  },
+  {
+    "id": "lista_dinamica_desde_texto",
+    "family": "boundary",
+    "source": "lista<cualquiera> xs=[\"texto\"]; lista<entero> ys=xs;",
+    "expected_codes": []
+  },
+  {
+    "id": "opcion_ninguno",
+    "family": "boundary",
+    "source": "opcion<entero> x=ninguno;",
+    "expected_codes": []
+  },
+  {
+    "id": "opcion_texto_incompatible",
+    "family": "boundary",
+    "source": "opcion<entero> x=algun(\"texto\");",
+    "expected_codes": [
+      "E031"
+    ]
+  },
+  {
+    "id": "opcion_dinamica",
+    "family": "boundary",
+    "source": "cualquiera v=\"texto\"; opcion<entero> x=algun(v);",
+    "expected_codes": []
+  },
+  {
+    "id": "resultado_error_sin_ok",
+    "family": "boundary",
+    "source": "resultado<entero,texto> x=error(\"fallo\");",
+    "expected_codes": []
+  },
+  {
+    "id": "resultado_ok_incompatible",
+    "family": "boundary",
+    "source": "resultado<entero,texto> x=exito(\"texto\");",
+    "expected_codes": [
+      "E031"
+    ]
+  },
+  {
+    "id": "retorno_vacio_a_dinamico",
+    "family": "boundary",
+    "source": "funcion void nada(){} funcion cualquiera f(){retornar nada();}",
+    "expected_codes": [
+      "E102"
+    ]
+  },
+  {
+    "id": "declaracion_vacio_a_dinamico",
+    "family": "boundary",
+    "source": "funcion void nada(){} cualquiera x=nada();",
+    "expected_codes": []
+  },
+  {
+    "id": "argumento_vacio_a_dinamico",
+    "family": "boundary",
+    "source": "funcion void nada(){} funcion void f(cualquiera x){} f(nada());",
+    "expected_codes": []
+  },
+  {
+    "id": "generico_retorno_sin_restriccion",
+    "family": "boundary",
+    "source": "funcion T f<T>(){retornar \"texto\";} entero x=f<entero>();",
+    "expected_codes": []
+  },
+  {
+    "id": "generico_aridad_extra",
+    "family": "boundary",
+    "source": "funcion T f<T>(T x){retornar x;} entero x=f<entero,texto>(1);",
+    "expected_codes": []
+  },
+  {
+    "id": "nominal_desconocido_en_firma",
+    "family": "boundary",
+    "source": "funcion Fantasma f(Fantasma x){retornar x;}",
+    "expected_codes": []
+  },
+  {
+    "id": "genericos_mismo_nombre_borrados",
+    "family": "boundary",
+    "source": "estructura Caja<T>{v:T} funcion void toma(Caja<entero> x){} toma(Caja<texto>{v:\"texto\"});",
+    "expected_codes": []
+  },
+  {
+    "id": "prestado_mut_desde_inmutable",
+    "family": "boundary",
+    "source": "funcion void f(prestado mut entero x){} funcion void g(prestado entero x){f(x);}",
+    "expected_codes": []
+  },
+  {
+    "id": "dueno_desde_valor",
+    "family": "boundary",
+    "source": "funcion dueno entero f(){retornar 1;}",
+    "expected_codes": []
+  },
+  {
+    "id": "funcion_param_covarianza_actual",
+    "family": "boundary",
+    "source": "funcion entero f(entero x){retornar x;} funcion void usa(funcion(decimal) entero g){} usa(f);",
+    "expected_codes": []
+  },
+  {
+    "id": "funcion_param_contravarianza_rechazada",
+    "family": "boundary",
+    "source": "funcion entero f(decimal x){retornar 1;} funcion void usa(funcion(entero) entero g){} usa(f);",
+    "expected_codes": [
+      "E041"
+    ]
+  },
+  {
+    "id": "cast_lista_no_verifica_contenido",
+    "family": "boundary",
+    "source": "lista<entero> xs=[\"texto\"] como lista<entero>;",
+    "expected_codes": []
+  },
+  {
+    "id": "cast_nominal_no_verifica_valor",
+    "family": "boundary",
+    "source": "estructura P{v:entero} funcion P f(){retornar \"texto\" como P;}",
+    "expected_codes": []
+  }
+]
