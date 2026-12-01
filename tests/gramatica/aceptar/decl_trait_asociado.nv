@@ -1,0 +1,1 @@
+trait Source { tipo Item=integer; function integer count(self); }

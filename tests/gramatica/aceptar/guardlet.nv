@@ -1,0 +1,1 @@
+sea algun(x) = opt sino { retornar; } imprimir(x);

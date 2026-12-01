@@ -1,0 +1,1 @@
+funcion entero f<T>(){T? x=ninguno; retornar 1;}

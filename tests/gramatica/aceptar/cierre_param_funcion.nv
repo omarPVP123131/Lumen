@@ -1,0 +1,1 @@
+function integer f(array<option<integer>> x){return 1;}

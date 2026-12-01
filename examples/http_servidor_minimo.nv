@@ -1,0 +1,18 @@
+// Ejecutar: lumen run -L stdlib examples/http_servidor_minimo.nv
+// Sólo loopback. Una conexión y una petición GET/POST; respuesta eco binaria.
+// No TLS, framework ni servidor apto para exposición pública.
+importar tcp;
+importar http_minimo;
+
+sea escucha = intentar tcp_escuchar("127.0.0.1", 8080);
+imprimir("HTTP mínimo en 127.0.0.1:8080; espera una petición (30 s).");
+sea conexion = intentar tcp_aceptar(escucha, 30000);
+sea cerrada = tcp_cerrar_escucha(escucha);
+si sea exito(peticion) = http_minimo_leer_peticion(conexion, 10000) {
+    imprimir(peticion.metodo, peticion.ruta);
+    sea respuesta = http_minimo_respuesta(200, peticion.cuerpo);
+    imprimir(http_minimo_responder(conexion, respuesta, 10000));
+} sino {
+    // El fallo de lectura HTTP ya ha cerrado la conexión.
+    imprimir("Petición inválida, incompleta o fuera de plazo.");
+}

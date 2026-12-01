@@ -1,0 +1,1 @@
+enum Dato{Valor(entero?),Vacio}

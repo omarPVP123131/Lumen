@@ -1,0 +1,1 @@
+elegir (dato) {caso Estado::Bien(x):imprimir(x);caso (a,b):imprimir(a+b);caso [y,z]:imprimir(y+z);defecto:imprimir(0);}

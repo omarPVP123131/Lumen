@@ -1,0 +1,9 @@
+{
+  "version": "3.102.3",
+  "original_loader_sha256": "49abd6ea6b72ce1321387e8a36d836cf600b4def9858668d8b063e68e2936348",
+  "reference_body_sha256": "fce946571ff92fad0f5a84578fe09f83e0b25fcd835fcf4c49dee7cd5f6fddb2",
+  "file": "crates/lumen-sema/src/loader_reference.rs",
+  "file_sha256": "f8217186d21d8135fc04a2a4da5351412b62d38297de1b0d33f574035d4f49c6",
+  "rule": "test-only reference; do not regenerate to bless regressions",
+  "note": "Initial rustfmt normalized blank lines only; reference executable body matches original after strip"
+}

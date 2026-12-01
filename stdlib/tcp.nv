@@ -1,0 +1,63 @@
+// Cliente TCP binario con recurso opaco administrado; no expone descriptores.
+// IP numérica IPv4/IPv6 (sin DNS); puerto 1..65535; plazo 1..300000 ms.
+// Contrato y límites: docs/desarrollo/alcance-tcp-opaco-0011.md.
+// El recurso usa cualquiera, pero sólo el runtime puede construir su etiqueta.
+// Copias y transferencias comparten identidad/cierre; no son sockets nuevos.
+
+funcion resultado<cualquiera, texto> conectar(texto ip, entero puerto, entero plazo_ms = 10000) {
+    retornar __tcp_abrir(ip, puerto, plazo_ms);
+}
+funcion resultado<cualquiera, texto> connect(texto ip, entero port, entero timeout_ms = 10000) {
+    retornar __tcp_open(ip, port, timeout_ms);
+}
+
+// Puede enviar sólo parte: continuar con los bytes restantes, no repetirlos todos.
+funcion resultado<entero, texto> enviar(cualquiera conexion, lista<entero> bytes, entero plazo_ms = 10000) {
+    retornar __tcp_enviar_bytes(conexion, bytes, plazo_ms);
+}
+funcion resultado<entero, texto> send(cualquiera connection, lista<entero> bytes, entero timeout_ms = 10000) {
+    retornar __tcp_send_bytes(connection, bytes, timeout_ms);
+}
+
+// Devuelve como máximo max_bytes; lista vacía = EOF, error(TCP_PLAZO) = timeout.
+funcion resultado<lista<entero>, texto> recibir(cualquiera conexion, entero max_bytes = 65536, entero plazo_ms = 10000) {
+    retornar __tcp_recibir_bytes(conexion, max_bytes, plazo_ms);
+}
+funcion resultado<lista<entero>, texto> receive(cualquiera connection, entero max_bytes = 65536, entero timeout_ms = 10000) {
+    retornar __tcp_receive_bytes(connection, max_bytes, timeout_ms);
+}
+
+// Idempotente, afecta todos los alias; no espera si otra operación está activa.
+funcion resultado<booleano, texto> cerrar(cualquiera conexion) {
+    retornar __tcp_cerrar(conexion);
+}
+funcion resultado<booleano, texto> close(cualquiera connection) {
+    retornar __tcp_close(connection);
+}
+
+// Servidor TCP 0012: escucha opaca independiente; bind numérico explícito.
+// Puerto 0 asigna uno efímero, pendientes 1..128; IPv6 sólo IPv6.
+funcion resultado<cualquiera, texto> escuchar(texto direccion, entero puerto, entero pendientes = 16) {
+    retornar __tcp_crear_escucha(direccion, puerto, pendientes);
+}
+funcion resultado<cualquiera, texto> listen(texto address, entero port, entero backlog = 16) {
+    retornar __tcp_listener_open(address, port, backlog);
+}
+funcion resultado<entero, texto> puerto_local(cualquiera escucha) {
+    retornar __tcp_puerto_local(escucha);
+}
+funcion resultado<entero, texto> local_port(cualquiera listener) {
+    retornar __tcp_listener_port(listener);
+}
+funcion resultado<cualquiera, texto> aceptar(cualquiera escucha, entero plazo_ms = 10000) {
+    retornar __tcp_aceptar_conexion(escucha, plazo_ms);
+}
+funcion resultado<cualquiera, texto> accept(cualquiera listener, entero timeout_ms = 10000) {
+    retornar __tcp_listener_accept(listener, timeout_ms);
+}
+funcion resultado<booleano, texto> cerrar_escucha(cualquiera escucha) {
+    retornar __tcp_cerrar_escucha(escucha);
+}
+funcion resultado<booleano, texto> close_listener(cualquiera listener) {
+    retornar __tcp_listener_close(listener);
+}

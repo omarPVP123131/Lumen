@@ -1,0 +1,1 @@
+entero r = verdadero ? 1 : 2;

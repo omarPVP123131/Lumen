@@ -1,0 +1,1 @@
+elegir (dato) {caso Estado::Dato(a | b):imprimir(1);}

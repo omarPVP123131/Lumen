@@ -1,0 +1,1 @@
+estructura Caja{a:lista<lista<entero>>,b:entero}

@@ -1,0 +1,461 @@
+{
+  "version": "3.102.17",
+  "scope": "inventario de métodos parse* y enlaces revisados, NO cobertura de ramas/líneas ni gramática integral",
+  "integral_certified": false,
+  "source": "crates/lumen-parser/src/parser.rs",
+  "source_convention": "methods before first #[cfg(test)], fn parse or parse_* at four-space indentation; review scanner if source style changes",
+  "historical_grammar": "docs/spec/grammar.ebnf",
+  "maintained_grammar": "docs/spec/gramatica-base-verificada.ebnf",
+  "families": [
+    {
+      "id": "entrada",
+      "methods": [
+        "parse",
+        "parse_with_report",
+        "parse_decl_or_stmt"
+      ],
+      "status": "infrastructure",
+      "ebnf_rules": [
+        "program",
+        "declaration",
+        "statement"
+      ],
+      "case_ids": [
+        "variable_inferida_es",
+        "sin_punto_coma"
+      ],
+      "limits": "Clasifica entradas, no mide ejecución de ramas ni corrección de recuperación; helpers de lookahead no parse_* quedan fuera del inventario."
+    },
+    {
+      "id": "variables",
+      "methods": [
+        "parse_declaration",
+        "parse_destructure_decl",
+        "parse_destructure_assign_stmt"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "variable",
+        "destructure_decl",
+        "destructure_target",
+        "destructure_next",
+        "destructure_assign",
+        "assignment"
+      ],
+      "case_ids": [
+        "variable_tipado_es",
+        "desestructuracion",
+        "desestructuracion_sin_tipos",
+        "des_decl_mixta",
+        "des_decl_descarte",
+        "des_decl_primer_guion",
+        "des_asig_simple",
+        "des_asig_primer_guion",
+        "des_asig_campo",
+        "des_destinos_parentizados"
+      ],
+      "limits": "Desestructuración acotada: primer destino declarado con tipo/sea/let, cada destino posterior también salvo _ desnudo; reasignación sólo IDENT. Rust mantiene Decl/Stmt distintos y None/Some(Infer). No certifica aridad, tipos/bindings/descarte semántico. Tipos más amplios, arrays C tras nombre y destinos anidados/campos/índices quedan fuera de afirmaciones positivas."
+    },
+    {
+      "id": "funciones",
+      "methods": [
+        "parse_async_function",
+        "parse_function",
+        "parse_param"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "function_decl",
+        "parameter",
+        "receiver_mut"
+      ],
+      "case_ids": [
+        "async",
+        "genericos",
+        "parametros_dospuntos",
+        "receptor_mut"
+      ],
+      "limits": "Nombres de función que son keywords, firmas truncadas y desambiguación de funciones/variables requieren reconciliación adicional."
+    },
+    {
+      "id": "estructuras",
+      "methods": [
+        "parse_struct_decl"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "struct_decl",
+        "field",
+        "type_parameters"
+      ],
+      "case_ids": [
+        "estructura",
+        "decl_struct_generica_es",
+        "decl_struct_generica_en",
+        "decl_struct_cota",
+        "decl_struct_campo_historico"
+      ],
+      "limits": "Nombres de campo que el parser admite como keywords y todas las combinaciones de cotas no quedan certificados."
+    },
+    {
+      "id": "enumeraciones",
+      "methods": [
+        "parse_enum"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "enum_decl",
+        "enum_variant"
+      ],
+      "case_ids": [
+        "decl_enum_vacio",
+        "decl_enum_cargas_es",
+        "decl_enum_cargas_en",
+        "decl_enum_generico_no_admitido"
+      ],
+      "limits": "No hay parámetros genéricos en enum; tipos complejos/contextuales en cargas siguen acotados por type."
+    },
+    {
+      "id": "constantes",
+      "methods": [
+        "parse_const"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "const_decl"
+      ],
+      "case_ids": [
+        "decl_const_es",
+        "decl_const_en",
+        "decl_const_lista",
+        "decl_const_sin_tipo",
+        "decl_const_sin_igual"
+      ],
+      "limits": "Const actual exige tipo y nombre; no se implementa la forma histórica ni inferencia nueva."
+    },
+    {
+      "id": "rasgos-impl",
+      "methods": [
+        "parse_rasgo",
+        "parse_impl_rasgo",
+        "parse_method_impl"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "trait_decl",
+        "trait_member",
+        "impl_decl",
+        "impl_member",
+        "method_parameters",
+        "method_first"
+      ],
+      "case_ids": [
+        "decl_rasgo_firma",
+        "decl_trait_firma",
+        "decl_rasgo_asociados",
+        "decl_impl_asociado",
+        "decl_impl_trait_en",
+        "decl_trait_type_no_alias",
+        "decl_impl_sin_para"
+      ],
+      "limits": "Primer parámetro IDENT se toma como receptor; method_first no equivale a parameter. Métodos con separadores omitidos y keywords contextuales necesitan más casos. tipo no tiene alias type."
+    },
+    {
+      "id": "tipos",
+      "methods": [
+        "parse_type_params",
+        "parse_type_param_bound",
+        "parse_type_args",
+        "parse_type"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "type",
+        "non_ident_type",
+        "type_parameters",
+        "type_close",
+        "optional_atom",
+        "type_suffix"
+      ],
+      "case_ids": [
+        "cota_generica",
+        "lista_tipo_sin_cierre",
+        "tipos_anidados",
+        "tipo_compacto_es",
+        "tipo_profundo_tres",
+        "tipo_resultado",
+        "tipo_result_en",
+        "tipo_cast_shift",
+        "tipo_shift_separado",
+        "tipo_falta_cierre",
+        "cierre_sobrante_es",
+        "cierre_no_escapa",
+        "cierre_tipo_interno_vacio",
+        "cierre_lista_eof",
+        "cierre_param_funcion",
+        "cierre_cast_y_comparacion",
+        "tipos_anidados",
+        "tc_profundo_seis",
+        "tc_patron_cast",
+        "tc_sobrante_antes_sufijo",
+        "cierre_opcion_sufijo",
+        "op_prim_en",
+        "op_lista_ambos",
+        "op_cast",
+        "op_cast_ternario_sin_agrupar",
+        "op_patron_elvis_pegado"
+      ],
+      "limits": "Pendientes GenericStruct con lookahead contextual, tipos función/tupla, sufijo ?, aliases especiales y división de >> en tipos frente a shift; inventario no los bendice. 3.102.13: cierres builtin anidados caracterizados parser-only; corrección aislada de lookahead para >> balanceado en salida Resultado del formatter. EBNF contextual aplazada por fallo de ida/vuelta descubierto. pending_greater puede escapar; fuente incompleta puede dar AST vacío sin diagnóstico, conservado como anomalía, no certificado. 3.102.14 corrige las anomalías fotografiadas: sin bool global, el segundo > queda en la copia privada de tokens; default parse_type emite E021. Los 20 nuevos fixtures siguen parser-only; no certifica toda recuperación/consumo/tipos ni sufijos en EBNF. Contratos manuales fijan spans, recuperación y pertenencia exterior de ? tras >>. 3.102.15: EBNF incorpora TYPE_CLOSE posicional sólo en cierres de los tres contenedores builtin ya descritos; tokenización máxima conserva >> y la mitad pendiente exige otro TYPE_CLOSE. No certifica toda parse_type, sufijos ?, genéricos IDENT o comparaciones ordinarias usando medio cierre tras cast. Sin cambios Rust. 3.102.16: TYPE_SUFFIX consume avaramente cero o más Question sólo sobre bases builtin (optional_atom). ?: y ?. atómicos no son sufijos; no se presta ? al ternario tras cast sin agrupar. IDENT? queda fuera por lookahead contextual; firmas/campos pueden admitirlo en Rust, no universalizar declaración. Sin semántica de Opcion/tipos/asignabilidad certificada."
+    },
+    {
+      "id": "bloques",
+      "methods": [
+        "parse_block",
+        "parse_block_stmt"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "block"
+      ],
+      "case_ids": [
+        "bloques_anidados",
+        "sin_cierre_bloque"
+      ],
+      "limits": "La recuperación de entradas truncadas y todos los límites de bloque no están certificados."
+    },
+    {
+      "id": "control",
+      "methods": [
+        "parse_if",
+        "parse_while",
+        "parse_for",
+        "parse_foreach",
+        "parse_try_catch"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "if_stmt",
+        "while_stmt",
+        "for_stmt",
+        "foreach_stmt",
+        "try_stmt"
+      ],
+      "case_ids": [
+        "condicional",
+        "mientras",
+        "for_clasico",
+        "for_ingles",
+        "foreach",
+        "foreach_ingles",
+        "trycatch"
+      ],
+      "limits": "For sin paréntesis y todas las opciones de cabecera no forman parte de la semilla contrastada."
+    },
+    {
+      "id": "patrones",
+      "methods": [
+        "parse_if_let",
+        "parse_guard_let",
+        "parse_match"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "if_let_stmt",
+        "guard_let_stmt",
+        "match_stmt",
+        "match_arm",
+        "match_default",
+        "match_body",
+        "control_pattern",
+        "pattern_addition",
+        "pattern_postfix",
+        "pattern_primary",
+        "pattern_field"
+      ],
+      "case_ids": [
+        "iflet",
+        "guardlet",
+        "patrones_or",
+        "control_iflet_estructura",
+        "control_guard_tupla",
+        "control_match_alternativas_guarda",
+        "control_match_rangos",
+        "control_match_anidado",
+        "control_match_or_contextos",
+        "control_match_or_agrupado_no_admitido",
+        "ebnf_control_pipe_en_constructor",
+        "ebnf_control_pipe_en_lista",
+        "ebnf_control_pipe_en_campo",
+        "control_match_defecto_no_final",
+        "ebnf_control_defecto_repetido",
+        "control_iflet_or_agrupado"
+      ],
+      "limits": "Subconjunto: Rust usa Expr y acepta más. OR de match no es BitOr, tampoco en subexpresiones del patrón. BitOr en binding (a | b) sigue parser-only; lambda/pipeline/ternario/lógica general en patrones, tuplas unitarias y genéricos/contextos de constructores no se certifican. Selector/guarda/cuerpo tienen expression acotada; sin exhaustividad, divergencia ni bindings semánticamente válidos por aceptación."
+    },
+    {
+      "id": "asignaciones",
+      "methods": [
+        "parse_assignment",
+        "parse_expr_or_assign"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "assignment",
+        "assignment_head"
+      ],
+      "case_ids": [
+        "asignacion_indice",
+        "asignacion_campo",
+        "asignacion_campo_sin_punto_coma"
+      ],
+      "limits": "Operadores compuestos, todas las formas de LHS y reescrituras del AST necesitan ampliación."
+    },
+    {
+      "id": "salidas",
+      "methods": [
+        "parse_return",
+        "parse_break",
+        "parse_continue"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "return_stmt",
+        "statement"
+      ],
+      "case_ids": [
+        "retorno_incompleto_caracterizacion",
+        "retorno_incompatible_caracterizacion"
+      ],
+      "limits": "Aceptación sintáctica no verifica retornos ni etiquetas válidas; C0 sigue fuera de alcance."
+    },
+    {
+      "id": "diferidos",
+      "methods": [
+        "parse_posponer"
+      ],
+      "status": "parser-only",
+      "ebnf_rules": [],
+      "case_ids": [],
+      "limits": "Posponer/defer se prueba en diferenciales de loader pero aún no tiene caso/regla en este corpus de conformidad de sintaxis."
+    },
+    {
+      "id": "bloques-nativos",
+      "methods": [
+        "parse_inline_asm",
+        "parse_inline_c",
+        "parse_inline_rust"
+      ],
+      "status": "restricted",
+      "ebnf_rules": [],
+      "case_ids": [],
+      "limits": "Superficie restringida por modo estándar/legacy; los tests de restricción separados no equivalen a una EBNF integral de bloques nativos."
+    },
+    {
+      "id": "expresiones",
+      "methods": [
+        "parse_expression",
+        "parse_pipe",
+        "parse_ternary",
+        "parse_logical_or",
+        "parse_logical_and",
+        "parse_comparison",
+        "parse_addition",
+        "parse_shift",
+        "parse_multiplication",
+        "parse_unary"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "expression",
+        "pipeline",
+        "ternary",
+        "logical_or",
+        "logical_and",
+        "comparison",
+        "addition",
+        "shift",
+        "multiplication",
+        "unary"
+      ],
+      "case_ids": [
+        "pipeline",
+        "precedencia_actual",
+        "precedencia_parentesis",
+        "bits_actuales",
+        "ternario",
+        "elvis",
+        "rango"
+      ],
+      "limits": "Precedencia actual caracterizada, no corregida; falta probar producto de operadores, límites contextuales y forma AST de cada asociación."
+    },
+    {
+      "id": "postfijos-primarios",
+      "methods": [
+        "parse_postfix",
+        "parse_primary",
+        "parse_call_or_ident"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "postfix",
+        "primary",
+        "tuple_expr"
+      ],
+      "case_ids": [
+        "cast",
+        "cast_ingles",
+        "cadena_comentario",
+        "comprehension",
+        "consulta",
+        "des_decl_tupla_anidada",
+        "des_en_bloque_tupla_coma"
+      ],
+      "limits": "Tupla valor de al menos dos elementos contrastada con anidación y coma final; no tupla unitaria/vacía ni tipos de tupla. Métodos, accesos seguros/tupla, constructores ordinarios, llamadas genéricas, consultas/comprensiones y no_struct_init requieren reconciliación adicional."
+    },
+    {
+      "id": "lambdas",
+      "methods": [
+        "parse_lambda",
+        "parse_pipe_lambda",
+        "parse_pipe_param"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "lambda",
+        "pipe_lambda"
+      ],
+      "case_ids": [
+        "lambda",
+        "lambda_pipes",
+        "captura"
+      ],
+      "limits": "Variantes de parámetros pipes, tuplas e interacciones con operador | no están completamente descritas."
+    },
+    {
+      "id": "cadenas-interpoladas",
+      "methods": [
+        "parse_fstring"
+      ],
+      "status": "parser-only",
+      "ebnf_rules": [],
+      "case_ids": [],
+      "limits": "Interpolación y su lexer/parseo anidado siguen pendientes del corpus independiente; no confundir STRING simple con fstring."
+    },
+    {
+      "id": "imports",
+      "methods": [
+        "parse_import"
+      ],
+      "status": "partial-subset",
+      "ebnf_rules": [
+        "import_stmt"
+      ],
+      "case_ids": [
+        "importacion",
+        "importacion_alias",
+        "importacion_sin_ruta"
+      ],
+      "limits": "Formas de path/contextos y restricciones de módulos son más amplias que STRING o IDENT más alias de esta semilla."
+    }
+  ]
+}

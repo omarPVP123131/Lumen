@@ -1,0 +1,1 @@
+impl Measurable for Boxed { function integer measure(self){return 1;} }

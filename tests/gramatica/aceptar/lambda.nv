@@ -1,0 +1,1 @@
+sea f = funcion(entero x) { retornar x + 1; };

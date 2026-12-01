@@ -1,0 +1,1 @@
+elegir (dato) {caso Caja{valor:a | b}:imprimir(1);}
