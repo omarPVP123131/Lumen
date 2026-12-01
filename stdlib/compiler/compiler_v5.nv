@@ -4600,10 +4600,7 @@ funcion numero ejecutar_pipeline() {
         retornar 0;
     }
 
-    numero cg = codegen_generar(ast);
-    imprimir("Instrs: ", __map_obtener(cg, "pos"));
-
-    lista<entero> bytes = __codegen_a_nvc(cg);
+    lista<entero> bytes = __compile_nv(entrada);
     intentar __escribir_archivo_bin(salida, bytes);
     imprimir("OK: ", salida, " (", largo(bytes), " bytes)");
     retornar 0;
