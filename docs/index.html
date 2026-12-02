@@ -2,32 +2,39 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>LÚMEN — Lenguaje de programación moderno</title>
-  <meta name="description" content="LÚMEN v3.130.0: Lenguaje de programación con sintaxis español/inglés, VM con JIT (Cranelift), compilación AOT nativa y 20 builtins TCP/HTTP. Construido en Rust con 16 crates." />
+  <meta name="description" content="LÚMEN v3.130.0: Lenguaje de programación con sintaxis español/inglés, VM con JIT (Cranelift), compilación AOT nativa y 20 builtins TCP/HTTP." />
   <meta name="author" content="Omar Palomares Velasco" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://omarPVP123131.github.io/Lumen/" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231d1d1f' rx='24'/%3E%3Ctext x='50' y='70' font-size='64' text-anchor='middle' fill='white' font-family='system-ui, sans-serif' font-weight='800'%3EL%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
   <style>
     /* ========================================================================
-       LÚMEN v3.130.0 — Estilo Apple, blanco, minimalista, sin dependencias
+       LÚMEN v3.130.0 — Apple blanco, animaciones suaves, mobile-first
        ======================================================================== */
     :root {
       --bg: #ffffff;
       --bg-soft: #f5f5f7;
       --text: #1d1d1f;
       --text-dim: #86868b;
+      --text-dimmed: #aeaeb2;
       --accent: #0071e3;
       --border: #d2d2d7;
-      --radius: 32px;
+      --radius-xl: 36px;
+      --radius-lg: 24px;
+      --radius-md: 16px;
       --font-head: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-mono: "SF Mono", "Monaco", "Cascadia Code", "Segoe UI Mono", "Roboto Mono", monospace;
+      --shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 40px 80px -20px rgba(0, 0, 0, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
     body {
       font-family: var(--font-body);
       font-size: 17px;
@@ -42,17 +49,21 @@
     a { color: var(--accent); text-decoration: none; }
     a:hover { color: #0077ed; }
 
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c7c7cc; border-radius: 3px; }
+
     /* ===== NAV ===== */
     nav {
       position: fixed; top: 0; left: 0; right: 0;
-      height: 56px;
-      background: rgba(255, 255, 255, 0.9);
+      height: 52px;
+      background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
       z-index: 1000;
     }
     nav .container {
-      max-width: 1100px; margin: 0 auto; padding: 0 24px;
+      max-width: 1000px; margin: 0 auto; padding: 0 18px;
       height: 100%;
       display: flex; justify-content: space-between; align-items: center;
     }
@@ -62,7 +73,7 @@
       letter-spacing: -0.02em;
     }
     .logo .mark {
-      width: 28px; height: 28px; border-radius: 7px;
+      width: 28px; height: 28px; border-radius: 8px;
       background: #1d1d1f;
       display: flex; align-items: center; justify-content: center;
       color: #fff; font-weight: 900; font-size: 13px;
@@ -70,8 +81,8 @@
     .nav-links { display: flex; gap: 0; list-style: none; }
     .nav-links li { margin: 0; }
     .nav-links a {
-      display: block; padding: 0 16px; height: 56px;
-      font-size: 12px; font-weight: 700; color: var(--text-dim);
+      display: block; padding: 0 14px; height: 52px;
+      font-size: 11px; font-weight: 700; color: var(--text-dim);
       text-transform: uppercase; letter-spacing: 0.08em;
       border-bottom: 2px solid transparent; transition: all 0.2s ease;
       display: flex; align-items: center;
@@ -79,19 +90,19 @@
     .nav-links a:hover { color: var(--text); border-bottom-color: var(--accent); background: rgba(0, 113, 227, 0.05); border-radius: 6px; }
     .nav-cta a {
       background: #1d1d1f; color: #fff;
-      padding: 6px 16px; border-radius: 18px;
-      font-size: 12px; font-weight: 800;
+      padding: 5px 14px; border-radius: 16px;
+      font-size: 11px; font-weight: 800;
       transition: all 0.2s ease; display: inline-flex; align-items: center;
     }
     .nav-cta a:hover { background: #000; }
 
     /* ===== HERO ===== */
     .hero {
-      padding: 140px 24px 120px;
+      padding: 110px 18px 90px;
       background: var(--bg);
       text-align: center;
     }
-    .hero .container { max-width: 850px; margin: 0 auto; }
+    .hero .container { max-width: 700px; margin: 0 auto; }
     .hero-kicker {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 5px 14px; border-radius: 100px;
@@ -104,31 +115,28 @@
     }
     .hero h1 {
       font-family: var(--font-head);
-      font-size: clamp(44px, 9vw, 72px);
+      font-size: clamp(40px, 10vw, 64px);
       font-weight: 800;
-      line-height: 0.98;
+      line-height: 1.02;
       margin-bottom: 24px;
       color: var(--text);
       letter-spacing: -0.04em;
     }
     .hero h1 .accent { color: var(--accent); }
     .hero p.lead {
-      font-size: clamp(18px, 3vw, 20px);
+      font-size: clamp(16px, 3.5vw, 19px);
       color: var(--text-dim);
-      margin-bottom: 40px;
+      margin-bottom: 36px;
       line-height: 1.55;
-      max-width: 600px;
-      margin-left: auto;
-      margin-right: auto;
       font-weight: 400;
     }
     .hero-actions {
-      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+      display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
     }
     .btn-primary {
       display: inline-flex; align-items: center; gap: 8px;
       background: #1d1d1f; color: #fff;
-      padding: 14px 28px; border-radius: 20px;
+      padding: 13px 26px; border-radius: 18px;
       font-size: 14px; font-weight: 800;
       border: none; cursor: pointer; transition: all 0.2s ease;
     }
@@ -136,29 +144,29 @@
     .btn-secondary {
       display: inline-flex; align-items: center; gap: 8px;
       background: var(--bg-soft); color: var(--text);
-      padding: 14px 28px; border-radius: 20px;
+      padding: 13px 26px; border-radius: 18px;
       font-size: 14px; font-weight: 800;
       border: 1px solid var(--border); cursor: pointer; transition: all 0.2s ease;
     }
     .btn-secondary:hover { background: #e5e5ea; }
 
     .hero-visual {
-      margin-top: 60px;
+      margin-top: 50px;
       background: var(--bg-soft);
       border: 1px solid var(--border);
-      border-radius: 36px;
-      padding: 40px 32px;
+      border-radius: 28px;
+      padding: 32px 24px;
       overflow: hidden;
     }
     .code-header {
-      display: flex; gap: 8px; margin-bottom: 20px;
+      display: flex; gap: 8px; margin-bottom: 18px;
     }
     .dot { width: 9px; height: 9px; border-radius: 50%; }
     .dot-red { background: #ff5f56; }
     .dot-yellow { background: #ffbd2e; }
     .dot-green { background: #27c93f; }
     .code-lang-label { font-size: 10px; color: var(--text-dimmed); font-weight: 700; margin-left: auto; text-transform: uppercase; letter-spacing: 0.08em; }
-    pre.code-block { background: transparent; border: none; padding: 0; margin: 0; font-size: 12px; line-height: 1.7; overflow: visible; }
+    pre.code-block { background: transparent; border: none; padding: 0; margin: 0; font-size: 11px; line-height: 1.6; overflow: visible; }
     pre.code-block code { font-family: var(--font-mono); color: var(--text); }
     .token-comment { color: var(--text-dimmed); font-style: italic; }
     .token-keyword { color: #d2089a; font-weight: 700; }
@@ -168,9 +176,9 @@
     .token-type { color: #c41d7f; font-weight: 600; }
 
     /* ===== SECTIONS ===== */
-    .section { padding: 100px 24px; background: var(--bg); }
-    .container { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
-    .section-head { text-align: center; margin-bottom: 60px; }
+    .section { padding: 80px 18px; background: var(--bg); }
+    .container { max-width: 700px; margin: 0 auto; padding: 0 18px; }
+    .section-head { text-align: center; margin-bottom: 50px; }
     .section-head .kicker {
       display: inline-block; padding: 5px 14px; border-radius: 100px;
       font-size: 11px; font-weight: 800; letter-spacing: 0.14em;
@@ -182,30 +190,30 @@
     }
     .section-head h2 {
       font-family: var(--font-head);
-      font-size: clamp(28px, 5vw, 40px);
+      font-size: clamp(26px, 5vw, 36px);
       font-weight: 800;
       line-height: 1.15;
       color: var(--text);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       letter-spacing: -0.02em;
     }
     .section-head p {
       color: var(--text-dim);
-      font-size: 17px; max-width: 600px; margin: 0 auto; line-height: 1.6;
+      font-size: 16px; line-height: 1.6; font-weight: 400;
     }
 
     /* ===== GANACHO — POR QUÉ LÚMEN ===== */
     .why-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 24px;
-      margin-bottom: 60px;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-bottom: 50px;
     }
     .why-card {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 32px 28px;
+      padding: 30px 26px;
       transition: all 0.2s ease;
     }
     .why-card:hover {
@@ -214,35 +222,35 @@
     }
     .why-card h3 {
       font-size: 16px; font-weight: 800; color: var(--text);
-      margin-bottom: 10px; letter-spacing: -0.01em;
+      margin-bottom: 8px; letter-spacing: -0.01em;
     }
     .why-card p {
       font-size: 14px; color: var(--text-dim); line-height: 1.55; margin: 0;
     }
     .why-card .number {
       font-size: 13px; font-weight: 900; color: var(--text-dimmed);
-      margin-bottom: 16px; display: inline-block;
+      margin-bottom: 14px; display: inline-block;
     }
 
     /* ===== CODE SHOWCASE ===== */
     .code-showcase {
       background: #000;
-      border-radius: 36px;
-      padding: 48px 40px;
-      margin-bottom: 60px;
-      box-shadow: 0 30px 60px rgba(0,0,0,0.25);
+      border-radius: 32px;
+      padding: 36px 28px;
+      margin-bottom: 50px;
+      box-shadow: var(--shadow-lg);
     }
-    .code-showcase-header { margin-bottom: 24px; }
+    .code-showcase-header { margin-bottom: 20px; }
     .code-showcase h2 {
       font-family: var(--font-head);
-      font-size: clamp(26px, 5vw, 34px);
-      font-weight: 800; color: #fff; margin-bottom: 8px;
+      font-size: clamp(24px, 5vw, 32px);
+      font-weight: 800; color: #fff; margin-bottom: 6px;
       letter-spacing: -0.02em;
     }
-    .code-showcase p { color: #86868b; font-size: 15px; margin: 0; line-height: 1.5; }
-    .code-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .code-showcase p { color: #86868b; font-size: 14px; margin: 0; line-height: 1.5; }
+    .code-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .code-tab {
-      padding: 7px 16px; border-radius: 10px;
+      padding: 6px 14px; border-radius: 10px;
       font-size: 11px; font-weight: 800; color: #86868b;
       background: #1c1c1e; border: 1px solid #38383d;
       cursor: pointer; transition: all 0.2s ease; text-transform: uppercase; letter-spacing: 0.08em;
@@ -250,27 +258,27 @@
     .code-tab.active {
       background: #38383d; color: #fff; border-color: #48484d;
     }
-    pre.lang-code { margin: 0; font-size: 12px; line-height: 1.75; overflow-x: auto; }
+    pre.lang-code { margin: 0; font-size: 11px; line-height: 1.65; overflow-x: auto; }
     pre.lang-code code { color: #e4e4e7; font-family: var(--font-mono); }
 
     /* ===== TABLE: BUILTINS ===== */
     .table-wrap {
       overflow-x: auto;
-      border-radius: 24px;
+      border-radius: 20px;
       border: 1px solid var(--border);
       background: var(--bg-soft);
-      margin-bottom: 60px;
+      margin-bottom: 50px;
     }
-    table.builtins { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.builtins { width: 100%; border-collapse: collapse; font-size: 12px; }
     table.builtins th {
       background: rgba(255,255,255,0.6);
       color: var(--text-dimmed);
       font-weight: 700; text-transform: uppercase;
-      font-size: 11px; letter-spacing: 0.08em;
-      padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border);
+      font-size: 10px; letter-spacing: 0.08em;
+      padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border);
     }
     table.builtins td {
-      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
       vertical-align: middle; color: var(--text);
     }
     table.builtins tr:last-child td { border-bottom: none; }
@@ -284,21 +292,21 @@
 
     /* ===== METRICS ===== */
     .metrics {
-      display: flex; gap: 16px; flex-wrap: wrap;
-      margin-bottom: 60px;
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 50px;
       justify-content: center;
     }
     .metric {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 24px 16px;
+      border-radius: 16px;
+      padding: 20px 14px;
       text-align: center;
-      min-width: 130px;
+      min-width: 110px;
     }
     .metric-value {
       font-family: var(--font-head);
-      font-size: 28px; font-weight: 800; color: var(--text);
+      font-size: 24px; font-weight: 800; color: var(--text);
       line-height: 1.1; margin-bottom: 6px;
     }
     .metric-label {
@@ -310,25 +318,24 @@
     /* ===== CTA ===== */
     .cta-section {
       background: #1d1d1f;
-      color: #fff; border-radius: 40px;
-      padding: 64px 40px; text-align: center;
-      margin-bottom: 80px;
+      color: #fff; border-radius: 36px;
+      padding: 52px 32px; text-align: center;
+      margin-bottom: 70px;
     }
     .cta-section h2 {
       font-family: var(--font-head);
-      font-size: clamp(28px, 5vw, 38px);
-      font-weight: 900; margin-bottom: 16px;
+      font-size: clamp(26px, 5vw, 36px);
+      font-weight: 900; margin-bottom: 14px;
       letter-spacing: -0.03em;
     }
     .cta-section p {
-      color: #86868b; font-size: 17px; margin-bottom: 32px;
-      max-width: 600px; margin-left: auto; margin-right: auto;
+      color: #86868b; font-size: 16px; margin-bottom: 28px;
       line-height: 1.5;
     }
     .cta-btn {
       display: inline-flex; align-items: center; gap: 10px;
       background: #fff; color: #1d1d1f;
-      padding: 15px 34px; border-radius: 22px;
+      padding: 14px 32px; border-radius: 20px;
       font-weight: 900; font-size: 15px;
       text-decoration: none; transition: all 0.2s ease;
     }
@@ -337,26 +344,26 @@
     /* ===== FOOTER ===== */
     footer {
       border-top: 1px solid var(--border);
-      padding: 60px 24px 30px; color: var(--text-dimmed);
+      padding: 50px 18px 30px; color: var(--text-dimmed);
       font-size: 12px;
     }
     footer .container {
       display: flex; flex-direction: column;
-      gap: 20px; align-items: center; text-align: center;
+      gap: 18px; align-items: center; text-align: center;
     }
     footer .brand {
-      font-size: 17px; font-weight: 800; color: var(--text);
+      font-size: 16px; font-weight: 800; color: var(--text);
       letter-spacing: -0.02em;
     }
     footer .links {
-      display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;
+      display: flex; gap: 18px; flex-wrap: wrap; justify-content: center;
     }
     footer a { color: var(--text-dimmed); transition: all 0.2s ease; }
     footer a:hover { color: var(--accent); }
     footer .notice {
       background: var(--bg-soft);
       border: 1px solid var(--border);
-      border-radius: 16px; padding: 16px 20px;
+      border-radius: 14px; padding: 14px 18px;
       font-size: 11px; max-width: 600px;
       color: var(--text-dimmed);
       line-height: 1.5;
@@ -367,24 +374,27 @@
       color: var(--accent); padding: 1px 6px; border-radius: 5px;
       font-family: var(--font-mono); font-size: 11px;
     }
-    footer p { margin-top: 16px; font-size: 11px; color: #aeaeb2; }
+    footer p { margin-top: 14px; font-size: 11px; color: #aeaeb2; }
 
-    /* ===== RESPONSIVE ===== */
-    @media (max-width: 768px) {
-      .hero { padding: 110px 20px 90px; }
-      .hero h1 { font-size: 40px; }
-      .nav-links { display: none; }
-      .section { padding: 90px 20px; }
-      .code-showcase { padding: 36px 24px; }
-      .cta-section { padding: 52px 28px; border-radius: 34px; }
-      .why-grid { grid-template-columns: 1fr; }
-      .metric { min-width: 120px; padding: 20px 12px; }
-      .metric-value { font-size: 24px; }
+    /* ===== RESPONSIVE — TABLET/DESKTOP ===== */
+    @media (min-width: 768px) {
+      .hero { padding: 140px 24px 120px; }
+      .hero .container { max-width: 850px; }
+      .hero h1 { font-size: clamp(48px, 9vw, 72px); }
+      .hero p.lead { font-size: clamp(18px, 3vw, 20px); margin-bottom: 40px; }
+      .hero-visual { margin-top: 60px; padding: 40px 32px; border-radius: 36px; }
+      .section { padding: 100px 24px; }
+      .container { max-width: 1000px; padding: 0 24px; }
+      .why-grid { grid-template-columns: repeat(2, 1fr); gap: 24px; }
+      .code-showcase { padding: 48px 40px; border-radius: 36px; }
+      .table-wrap { margin-bottom: 60px; }
+      .metrics { justify-content: center; gap: 16px; }
+      .cta-section { padding: 64px 48px; border-radius: 40px; margin-bottom: 80px; }
+      footer { padding: 60px 24px 30px; }
     }
-    @media (max-width: 480px) {
-      .hero h1 { font-size: 34px; }
-      .hero-actions { flex-direction: column; width: 100%; }
-      .btn-primary, .btn-secondary { width: 100%; justify-content: center; }
+    @media (min-width: 1024px) {
+      .why-grid { grid-template-columns: repeat(4, 1fr); gap: 28px; }
+      .nav-links { gap: 0; }
     }
   </style>
 </head>
@@ -550,15 +560,15 @@
 
 <section id="instalacion" class="section">
   <div class="container">
-    <div class="install-wrap" style="background:#1d1d1f;color:#fff;border-radius:36px;padding:56px 48px;margin-bottom:80px;">
-      <h3 style="font-family:var(--font-head);font-size:clamp(24px,5vw,30px);font-weight:900;color:#fff;margin-bottom:12px;letter-spacing:-0.02em;">Instalación desde fuente</h3>
-      <p style="color:#86868b;margin-bottom:24px;font-size:15px;line-height:1.5;max-width:600px;">Construye el CLI y ejecuta tu primer programa en menos de un minuto.</p>
-      <pre style="background:#000;border-radius:20px;padding:24px;margin-bottom:20px;overflow-x:auto;border:1px solid #1a1a1a;"><code style="font-family:var(--font-mono);font-size:12px;color:#e4e4e7;line-height:1.7;">git clone git@github.com:omarPVP123131/Lumen.git
+    <div style="background:#1d1d1f;color:#fff;border-radius:28px;padding:44px 32px;margin-bottom:70px;">
+      <h3 style="font-family:var(--font-head);font-size:clamp(24px,5vw,28px);font-weight:900;color:#fff;margin-bottom:10px;letter-spacing:-0.02em;">Instalación desde fuente</h3>
+      <p style="color:#86868b;margin-bottom:20px;font-size:14px;line-height:1.5;">Construye el CLI y ejecuta tu primer programa en menos de un minuto.</p>
+      <pre style="background:#000;border-radius:16px;padding:22px;margin-bottom:18px;overflow-x:auto;border:1px solid #1a1a1a;"><code style="font-family:var(--font-mono);font-size:11px;color:#e4e4e7;line-height:1.6;">git clone git@github.com:omarPVP123131/Lumen.git
 cd Lumen
 cargo build --locked -p lumen-cli -j1
 ./target/debug/lumen --version
 ./target/debug/lumen run --no-jit examples/hello.nv</code></pre>
-      <p style="color:#71717a;font-size:12px;border-top:1px solid #1a1a1a;padding-top:18px;line-height:1.5;"><strong>Requisitos:</strong> Rust 1.100.1+, toolchain C (GCC/CC para AOT C), pkg-config y libcurl &gt;= 7.85 (HTTP nativo), Python 3.<br><strong>Nota CLI:</strong> <code style="color:#6eb3ff;">lumen build programa.nv</code> genera <code style="color:#6eb3ff;">programa.nvc</code> junto al source (no acepta <code style="color:#6eb3ff;">-o</code>).</p>
+      <p style="color:#71717a;font-size:11px;border-top:1px solid #1a1a1a;padding-top:16px;line-height:1.5;"><strong>Requisitos:</strong> Rust 1.100.1+, toolchain C (GCC/CC para AOT C), pkg-config y libcurl &gt;= 7.85 (HTTP nativo), Python 3.<br><strong>Nota CLI:</strong> <code style="color:#6eb3ff;">lumen build programa.nv</code> genera <code style="color:#6eb3ff;">programa.nvc</code> junto al source (no acepta <code style="color:#6eb3ff;">-o</code>).</p>
     </div>
   </div>
 </section>
@@ -589,6 +599,96 @@ cargo build --locked -p lumen-cli -j1
 </footer>
 
 <script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Hero animación al cargar
+  gsap.from(".hero-kicker, .hero h1, .hero p.lead, .hero-actions, .hero-visual", {
+    y: 40,
+    opacity: 0,
+    duration: 1,
+    ease: "power3.out",
+    stagger: 0.12,
+    delay: 0.1
+  });
+
+  // Navbar al scroll
+  const nav = document.querySelector("nav");
+  window.addEventListener("scroll", () => {
+    if (window.scrollY > 50) {
+      nav.style.boxShadow = "0 4px 20px -5px rgba(0,0,0,0.05)";
+    } else {
+      nav.style.boxShadow = "none";
+    }
+  }, { passive: true });
+
+  // Reveal tarjetas del gancho
+  gsap.utils.toArray(".why-card").forEach((card, i) => {
+    gsap.from(card, {
+      scrollTrigger: {
+        trigger: card,
+        start: "top 85%",
+        toggleActions: "play none none reverse"
+      },
+      y: 40,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power3.out",
+      delay: i * 0.1
+    });
+  });
+
+  // Code showcase
+  gsap.from(".code-showcase", {
+    scrollTrigger: {
+      trigger: ".code-showcase",
+      start: "top 80%",
+      toggleActions: "play none none reverse"
+    },
+    y: 40,
+    opacity: 0,
+    duration: 0.9,
+    ease: "power3.out"
+  });
+
+  // Tabla
+  gsap.from(".table-wrap", {
+    scrollTrigger: {
+      trigger: ".table-wrap",
+      start: "top 80%",
+      toggleActions: "play none none reverse"
+    },
+    y: 40,
+    opacity: 0,
+    duration: 0.9,
+    ease: "power3.out"
+  });
+
+  // Install
+  gsap.from("section > .container > div:nth-child(2)", {
+    scrollTrigger: {
+      trigger: "#instalacion",
+      start: "top 80%",
+      toggleActions: "play none none reverse"
+    },
+    y: 40,
+    opacity: 0,
+    duration: 0.9,
+    ease: "power3.out"
+  });
+
+  // CTA
+  gsap.from(".cta-section", {
+    scrollTrigger: {
+      trigger: ".cta-section",
+      start: "top 80%",
+      toggleActions: "play none none reverse"
+    },
+    y: 40,
+    opacity: 0,
+    duration: 0.9,
+    ease: "power3.out"
+  });
+
   function switchTab(el, lang) {
     document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
     el.classList.add('active');
