@@ -157,7 +157,7 @@ jobs:
 
   macos-test:
     name: 🍎 Tests (macOS ARM64)
-    runs-on: macos-14
+    runs-on: macos-latest
     continue-on-error: true
     timeout-minutes: 25
     steps:
@@ -318,7 +318,7 @@ jobs:
           - os: windows-latest
             allow_fail: false
             py: python
-          - os: macos-14
+          - os: macos-latest
             allow_fail: true
             py: python3
     env:
@@ -458,13 +458,13 @@ jobs:
             binary_name: lumen
             use_cross: true
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-latest
             suffix: macos-arm64
             is_zip: false
             binary_name: lumen
             allow_fail: true
           - target: x86_64-apple-darwin
-            os: macos-14
+            os: macos-latest
             suffix: macos-x64
             is_zip: false
             binary_name: lumen
