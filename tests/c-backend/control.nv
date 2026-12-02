@@ -1,0 +1,9 @@
+texto msg = "Hola Mundo";
+entero i = 0;
+si (i < 5) {
+    imprimir(msg);
+}
+mientras (i < 3) {
+    i = i + 1;
+}
+imprimir(i);
