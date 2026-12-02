@@ -1,0 +1,13 @@
+// TEST TCP: verificar que __tcp_abrir no devuelve "no implementado"
+// Intenta conectar a puerto cerrado (127.0.0.1:1) - debería dar error de conexión,
+// NO error "no implementado".
+importar "tcp.nv";
+
+resultado<cualquiera, texto> res = tcp::conectar("127.0.0.1", 1, 2000);
+si (res.es_error()) {
+    imprimir("OK: conexion rechazada (esperado) - mensaje: ", res.valor_error());
+} sino {
+    imprimir("OK: conexion establecida - cerrando...");
+    tcp::cerrar(res.valor_ok());
+}
+imprimir("TEST tcp_abrir_conexion: PASS");

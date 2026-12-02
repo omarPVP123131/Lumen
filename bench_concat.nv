@@ -1,0 +1,12 @@
+importar ingles;
+
+// Benchmark: concatenacion de strings en bucle (ruta interprete bin_vals_slow).
+string s = "";
+integer i = 0;
+integer N = 100000;
+while (i < N) {
+    s = s + "X";
+    i = i + 1;
+}
+print("CONCAT_OK largo=");
+print(a_texto(largo(s)));

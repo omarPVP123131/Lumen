@@ -1,0 +1,17 @@
+// TEST TCP: verificar que __tcp_crear_escucha y __tcp_puerto_local funcionan
+importar "tcp.nv";
+
+resultado<cualquiera, texto> res = tcp::escuchar("127.0.0.1", 0, 16);
+si (res.es_error()) {
+    imprimir("FAIL: no se pudo crear escucha - ", res.valor_error());
+} sino {
+    escucha = res.valor_ok();
+    puerto = tcp::puerto_local(escucha);
+    si (puerto.es_error()) {
+        imprimir("FAIL: no se obtuvo puerto local - ", puerto.valor_error());
+    } sino {
+        imprimir("OK: escucha en puerto ", puerto.valor_ok());
+        tcp::cerrar_escucha(escucha);
+        imprimir("TEST tcp_crear_escucha: PASS");
+    }
+}
