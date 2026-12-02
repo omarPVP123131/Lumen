@@ -2,7 +2,7 @@
 
 **Lenguaje de alto nivel con sintaxis en español e inglés, compilador y herramientas escritos principalmente en Rust.**
 
-**Versión de las fuentes: 3.102.33. Estado: desarrollo y estabilización; no es una release estable certificada.** La versión identifica este árbol, no actualiza los ejecutables distribuidos anteriormente. Corte de esta revisión: **11 de noviembre de 2026**.
+**Versión de las fuentes: 3.130.0. Estado: desarrollo y estabilización; no es una release estable certificada.** La versión identifica este árbol, no actualiza los ejecutables distribuidos anteriormente. Corte de esta revisión: **11 de noviembre de 2026**.
 
 LÚMEN ya contiene un compilador utilizable, máquina virtual, JIT, generación nativa y una biblioteca de módulos. También tiene deuda técnica significativa: reglas de tipos incompletas, diferencias entre contextos del parser, prototipos que parecen más completos de lo que son y documentación histórica desactualizada. Este README describe ambas cosas para que quien lo evalúe o promocione no confunda una intención con una garantía.
 
@@ -171,7 +171,7 @@ Se añadieron pruebas y un [informe de asignabilidad](docs/desarrollo/auditoria-
 | Nombre | LÚMEN; ejecutable `lumen` |
 | Fuente y bytecode | `.nv` y `.nvc` |
 | Implementación mantenida | Workspace Rust, edición 2021, 16 crates |
-| Versión | `VERSION`, versión de workspace y paquetes locales de `Cargo.lock`: **3.102.26** |
+| Versión | `VERSION`, versión de workspace y paquetes locales de `Cargo.lock`: **3.130.0** |
 | Licencia principal | **GPL-3.0**, véase [LICENSE](LICENSE); revisar también licencias de dependencias y distribución |
 | Autor declarado | Omar Palomares Velasco, según `Cargo.toml` |
 | Repositorio declarado | <https://github.com/omarPVP123131/Lumen>; no se verificó su sincronización remota en esta auditoría |
@@ -191,7 +191,7 @@ Hay una [entrega portable 3.102.18 / Windows QA1](docs/desarrollo/entrega-window
 
 ### Requisitos
 
-- Rust y Cargo compatibles con el lockfile y las versiones de Cranelift; esta auditoría usa **Rust 1.100.0**. No se ha establecido aquí una versión mínima de Rust garantizada.
+- Rust y Cargo compatibles con el lockfile y las versiones de Cranelift; esta auditoría usa **Rust 1.100.1**. No se ha establecido aquí una versión mínima de Rust garantizada.
 - Toolchain C y enlazador del sistema: la construcción incluye componentes nativos. Python 3 para los verificadores del repositorio.
 - Para AOT C: compilador C adecuado, normalmente GCC/CC. Para Cranelift AOT: generación de objetos integrada más enlazador/runtime C. Para LLVM: `clang`; el proyecto genera IR textual, no contiene una instalación de LLVM.
 - Para HTTP nativo alcanzable desde el programa: `pkg-config` y desarrollo de **libcurl >= 7.85**, con soporte TLS apropiado. La ausencia o cross-compilación sin configurar se diagnostica con E094.
@@ -205,7 +205,6 @@ export PYTHONDONTWRITEBYTECODE=1
 cargo build --locked -p lumen-cli -j1
 LUMEN="$CARGO_TARGET_DIR/debug/lumen"
 "$LUMEN" --version
-"$LUMEN" --build-info
 "$LUMEN" run --no-jit examples/hello.nv
 "$LUMEN" run --jit examples/hello.nv
 ```
@@ -224,11 +223,11 @@ Comprobación, bytecode y nativo:
 ```sh
 "$LUMEN" check programa.nv
 "$LUMEN" run --no-jit -L stdlib programa.nv
-"$LUMEN" build programa.nv -o /tmp/programa.nvc
-"$LUMEN" disasm /tmp/programa.nvc
-"$LUMEN" build --aot c programa.nv -o /tmp/programa-c
-"$LUMEN" build --aot rust programa.nv -o /tmp/programa-cranelift
-"$LUMEN" build --aot llvm programa.nv -o /tmp/programa-llvm
+"$LUMEN" build programa.nv
+"$LUMEN" disasm programa.nvc
+"$LUMEN" build --aot c programa.nv
+"$LUMEN" build --aot rust programa.nv
+"$LUMEN" build --aot llvm programa.nv
 ```
 
 **`--aot rust` es el nombre histórico del backend Cranelift, no un traductor a fuente Rust.** Añadir `-L stdlib` cuando el programa importe módulos. Estos comandos explican el flujo; las ejecuciones efectivamente medidas se enumeran en el informe, no se deducen de esta lista.
