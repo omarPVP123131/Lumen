@@ -8,6 +8,21 @@ LÚMEN ya contiene un compilador utilizable, máquina virtual, JIT, generación 
 
 > **Presentación pública honesta:** «LÚMEN es un proyecto de lenguaje de programación de alto nivel, con sintaxis española e inglesa, ejecución VM/JIT y backends nativos C, Cranelift y LLVM. Está en estabilización y cuenta con pruebas automatizadas y contratos acotados para varias funciones. Busca colaboradores y evaluación técnica; todavía no promete compatibilidad total, seguridad para código no confiable ni preparación general para producción».
 
+### Palabras clave para encontrar este proyecto
+
+Si buscas este lenguaje en Google, GitHub u otros buscadores, prueba con:
+
+- `lumen programming language`
+- `lumen lang vm`
+- `lenguaje de programación lumen`
+- `lumen lenguaje español inglés`
+- `lumen compilador VM Rust`
+- `lumen TCP HTTP nativo`
+- `omarPVP123131 Lumen`
+- `github.com/omarPVP123131/Lumen`
+
+> **Nota:** Existe otro proyecto distinto llamado **Lumen** (`fzlzjerry/lumen`) en GitHub. Este repositorio es el de **omarPVP123131/Lumen**, versión 3.130.0, con sintaxis bilingüe español/inglés y soporte nativo de TCP/HTTP.
+
 ---
 
 ## 1. Identidad y madurez

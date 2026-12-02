@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LÚMEN — Lenguaje de programación español/inglés en Rust</title>
+  <meta name="description" content="LÚMEN es un lenguaje de programación de alto nivel con sintaxis en español e inglés, compilador y VM escritos en Rust. Soporte nativo TCP/HTTP, JIT y compilación AOT. Versión 3.130.0." />
+  <meta name="keywords" content="lumen programming language, lumen lang vm, lenguaje de programación lumen, lumen español inglés, lumen compilador Rust, lumen TCP HTTP nativo, omarPVP123131 Lumen, github lumen" />
+  <meta name="author" content="Omar Palomares Velasco" />
+  <link rel="canonical" href="https://omarPVP123131.github.io/Lumen/" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: #24292e;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      background: #ffffff;
+    }
+    header {
+      border-bottom: 2px solid #eaecef;
+      padding-bottom: 1rem;
+      margin-bottom: 2rem;
+    }
+    h1 { font-size: 2rem; margin: 0 0 0.5rem 0; color: #111; }
+    h2 { font-size: 1.5rem; margin-top: 2rem; color: #111; }
+    h3 { font-size: 1.25rem; margin-top: 1.5rem; color: #24292e; }
+    p { margin: 0.5rem 0; }
+    a { color: #0969da; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .tag { display: inline-block; background: #f3f4f6; border: 1px solid #d0d7de; border-radius: 4px; padding: 0.2rem 0.6rem; margin: 0.2rem; font-size: 0.85rem; }
+    .badge { display: inline-block; background: #238636; color: #fff; border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.8rem; margin-left: 0.5rem; }
+    code { background: #f6f8fa; padding: 0.1rem 0.3rem; border-radius: 3px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.9rem; }
+    pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 1rem; overflow-x: auto; }
+    pre code { padding: 0; background: transparent; font-size: 0.85rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .card { border: 1px solid #d0d7de; border-radius: 6px; padding: 1rem; background: #fff; }
+    .card h4 { margin-top: 0; font-size: 1rem; color: #111; }
+    .card p { font-size: 0.9rem; color: #57606a; margin: 0.5rem 0 0 0; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+    th, td { border: 1px solid #d0d7de; padding: 0.5rem; text-align: left; }
+    th { background: #f6f8fa; color: #111; }
+    .notice {
+      background: #fffbeb; border: 1px solid #f0c832; border-radius: 6px; padding: 1rem; margin: 1rem 0;
+    }
+    .notice strong { color: #7a4d00; }
+    .cta {
+      background: #238636; color: #fff; padding: 1rem 1.5rem; border-radius: 6px;
+      display: inline-block; margin: 1rem 0; text-decoration: none; font-weight: 600;
+    }
+    .cta:hover { background: #2ea043; text-decoration: none; }
+    footer { margin-top: 3rem; border-top: 1px solid #eaecef; padding-top: 1rem; color: #57606a; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>LÚMEN <span class="badge">v3.130.0</span></h1>
+  <p><strong>Lenguaje de programación de alto nivel con sintaxis en español e inglés, compilador y VM escritos en Rust.</strong></p>
+  <p>Repositorio oficial: <a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">github.com/omarPVP123131/Lumen</a></p>
+</header>
+
+<section>
+  <h2>Acerca de LÚMEN</h2>
+  <p>LÚMEN es un lenguaje de programación de alto nivel con sintaxis bilingüe (español e inglés), máquina virtual, compilador JIT y generación nativa. Está en etapa de estabilización y cuenta con pruebas automatizadas, contratos acotados y soporte nativo de red TCP/HTTP.</p>
+  <p>Versión actual: <strong>3.130.0</strong> | Licencia: GPL-3.0 | Plataforma demostrada: Linux x86_64</p>
+
+  <div class="notice">
+    <strong>Nota sobre el nombre:</strong> Existe otro proyecto distinto llamado <strong>Lumen</strong> (<code>fzlzjerry/lumen</code>) en GitHub. Este es el proyecto <strong>omarPVP123131/Lumen</strong>, versión 3.130.0, con sintaxis en español/inglés y soporte nativo TCP/HTTP.
+  </div>
+</section>
+
+<section>
+  <h2>Características principales</h2>
+  <div class="grid">
+    <div class="card">
+      <h4>Sintaxis bilingüe</h4>
+      <p>Palabras clave en español (<code>funcion</code>, <code>si</code>, <code>mientras</code>) con alias en inglés (<code>function</code>, <code>if</code>, <code>while</code>).</p>
+    </div>
+    <div class="card">
+      <h4>TCP / HTTP nativos</h4>
+      <p>20 builtins de red en la VM: conectar, escuchar, aceptar, enviar/recibir bytes, servidor HTTP/1.1 mínimo.</p>
+    </div>
+    <div class="card">
+      <h4>JIT y AOT</h4>
+      <p>Intérprete de pila, JIT con Cranelift, y compilación nativa AOT a C, Cranelift y LLVM.</p>
+    </div>
+    <div class="card">
+      <h4>16 crates Rust</h4>
+      <p>Workspace completo: lexer, parser, semántica, IR, codegen, VM, AOT, CLI, fmt, REPL, LSP, docs, pkg, API, bench.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Instalación y primeros pasos</h2>
+  <p>No hay paquete en crates.io ni Homebrew todavía. Construye desde fuente:</p>
+  <pre><code>git clone git@github.com:omarPVP123131/Lumen.git
+cd Lumen
+cargo build --locked -p lumen-cli -j1
+./target/debug/lumen --version
+./target/debug/lumen run --no-jit examples/hello.nv</code></pre>
+  <p><strong>Comando:</strong> <code>lumen build programa.nv</code> genera <code>programa.nvc</code> junto al source (no acepta <code>-o</code>).</p>
+</section>
+
+<section>
+  <h2>Builtins de red (TCP/HTTP)</h2>
+  <table>
+    <thead><tr><th>Grupo</th><th>Builtin (español / inglés)</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td>TCP conectar</td><td><code>__tcp_abrir</code> / <code>__tcp_open</code></td><td>Abrir conexión TCP</td></tr>
+      <tr><td>TCP enviar</td><td><code>__tcp_enviar_bytes</code> / <code>__tcp_send_bytes</code></td><td>Enviar bytes</td></tr>
+      <tr><td>TCP recibir</td><td><code>__tcp_recibir_bytes</code> / <code>__tcp_receive_bytes</code></td><td>Recibir bytes</td></tr>
+      <tr><td>TCP cerrar</td><td><code>__tcp_cerrar</code> / <code>__tcp_close</code></td><td>Cerrar conexión</td></tr>
+      <tr><td>TCP escuchar</td><td><code>__tcp_crear_escucha</code> / <code>__tcp_listener_open</code></td><td>Crear listener</td></tr>
+      <tr><td>TCP puerto local</td><td><code>__tcp_puerto_local</code> / <code>__tcp_listener_port</code></td><td>Obtener puerto asignado</td></tr>
+      <tr><td>TCP aceptar</td><td><code>__tcp_aceptar_conexion</code> / <code>__tcp_listener_accept</code></td><td>Aceptar conexión entrante</td></tr>
+      <tr><td>TCP cerrar escucha</td><td><code>__tcp_cerrar_escucha</td></tr>
+      <tr><td>HTTP leer</td><td><code>__http_servidor_leer</code> / <code>__http_server_read_request</code></td><td>Leer petición HTTP/1.1</td></tr>
+      <tr><td>HTTP responder</td><td><code>__http_servidor_responder</code> / <code>__http_server_respond</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Tests y calidad</h2>
+  <ul>
+    <li>397/397 ejemplos pasan <code>lumen check</code> (0 errores)</li>
+    <li>95/95 módulos stdlib compilan limpio</li>
+    <li>5 tests TCP/HTTP creados con TDD (fallaron primero con stub, luego pasaron)</li>
+    <li>Tag release: <code>v3.130.0</code> en GitHub</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Enlaces</h2>
+  <ul>
+    <li><a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">Repositorio en GitHub</a></li>
+    <li><a href="https://github.com/omarPVP123131/Lumen/tags" target="_blank" rel="noopener">Releases y tags</a></li>
+    <li><a href="https://github.com/omarPVP123131/Lumen/actions" target="_blank" rel="noopener">CI/CD (GitHub Actions)</a></li>
+    <li><a href="https://github.com/omarPVP123131/Lumen/issues" target="_blank" rel="noopener">Reportar problemas</a></li>
+  </ul>
+</section>
+
+<footer>
+  <p>LÚMEN v3.130.0 &mdash; Omar Palomares Velasco &mdash; Licencia GPL-3.0 &mdash; <a href="https://github.com/omarPVP123131/Lumen">github.com/omarPVP123131/Lumen</a></p>
+</footer>
+
+</body>
+</html>
