@@ -3,313 +3,518 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LÚMEN — Lenguaje de programación en Rust con sintaxis español/inglés</title>
-  <meta name="description" content="LÚMEN v3.130.0: Lenguaje de programación de alto nivel con sintaxis bilingüe español/inglés, VM con JIT (Cranelift), compilación AOT nativa (C/Cranelift/LLVM), TCP/HTTP nativos, 16 crates Rust. Repositorio: github.com/omarPVP123131/Lumen" />
-  <meta name="keywords" content="lumen programming language, lumen lang vm, lenguaje de programación lumen, lumen español inglés, lumen compilador Rust, lumen TCP HTTP nativo, omarPVP123131 Lumen, github lumen, lenguaje de programación Rust" />
+  <title>LÚMEN — Lenguaje de programación español/inglés con VM, JIT y TCP/HTTP nativos</title>
+  <meta name="description" content="LÚMEN v3.130.0: Lenguaje de programación de alto nivel con sintaxis bilingüe español/inglés, máquina virtual con JIT (Cranelift), compilación AOT nativa (C/Cranelift/LLVM), 20 builtins TCP/HTTP, 16 crates Rust, 397 ejemplos, 95 módulos stdlib. Repositorio oficial: github.com/omarPVP123131/Lumen" />
+  <meta name="keywords" content="lumen programming language, lumen lang vm, lenguaje de programación lumen, lumen español inglés, lumen compilador Rust, lumen TCP HTTP nativo, omarPVP123131 Lumen, github lumen, lenguaje de programación Rust, VM Cranelift, AOT compilador, sintaxis bilingüe" />
   <meta name="author" content="Omar Palomares Velasco" />
+  <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://omarPVP123131.github.io/Lumen/" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23238636' rx='20'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='white' font-family='sans-serif'%3EL%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'%3E%3Cstop offset='0%%' stop-color='%230f172a'/%3E%3Cstop offset='100%%' stop-color='%23238636'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23g)' rx='22'/%3E%3Ctext x='50' y='68' font-size='64' text-anchor='middle' fill='white' font-family='system-ui, sans-serif' font-weight='800'%3EL%3C/text%3E%3C/svg%3E" />
   <style>
-    :root {
-      --bg: #ffffff;
-      --fg: #111827;
-      --muted: #4b5563;
-      --border: #e5e7eb;
-      --accent: #238636;
-      --accent-hover: #2ea043;
-      --code-bg: #f3f4f6;
-      --card: #f9fafb;
-    }
+    /* ===== RESET & BASE ===== */
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.6;
-      color: var(--fg);
-      background: var(--bg);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.7;
+      color: #0f172a;
+      background: #ffffff;
+      overflow-x: hidden;
     }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { color: var(--accent-hover); text-decoration: underline; }
+    a { color: #238636; text-decoration: none; }
+    a:hover { color: #2ea043; text-decoration: underline; }
 
-    /* Header */
-    header {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #fff;
-      padding: 3rem 1rem 2rem;
+    /* ===== UTILIDADES ===== */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+    .section { padding: 5rem 0; }
+    .section-title {
+      font-size: 2.25rem;
+      font-weight: 800;
       text-align: center;
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+      color: #0f172a;
     }
-    header h1 { font-size: 2.5rem; margin-bottom: 0.5rem; letter-spacing: -0.02em; }
-    header .tagline { font-size: 1.1rem; color: #cbd5e1; max-width: 700px; margin: 0 auto 1rem; }
-    header .badges { display: flex; justify-content: center; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    .section-subtitle {
+      text-align: center;
+      color: #64748b;
+      font-size: 1.125rem;
+      margin-bottom: 3rem;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+    }
     .badge {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
-      border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid;
     }
-    .badge.v { background: var(--accent); color: #fff; border-color: var(--accent-hover); }
+    .badge-v { background: #238636; color: #fff; border-color: #2ea043; }
+    .badge-es { background: #1e293b; color: #fff; border-color: #334155; }
 
-    /* Nav */
+    /* ===== NAV ===== */
     nav {
-      position: sticky; top: 0; z-index: 100;
-      background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 1000;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0;
     }
-    nav ul { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; list-style: none; padding: 0; margin: 0; }
-    nav li { margin: 0; }
-    nav a {
-      display: block; padding: 0.75rem 1.25rem; font-size: 0.9rem; font-weight: 600;
-      color: var(--muted); border-bottom: 2px solid transparent;
+    nav .container { display: flex; justify-content: space-between; align-items: center; height: 70px; }
+    .logo {
+      display: flex; align-items: center; gap: 0.75rem;
+      font-size: 1.25rem; font-weight: 800; color: #0f172a;
     }
-    nav a:hover { color: var(--accent); border-bottom-color: var(--accent); background: var(--card); }
-
-    /* Main */
-    main { max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
-
-    section { margin-bottom: 3rem; }
-    h2 { font-size: 1.75rem; margin-bottom: 1rem; color: #111; display: flex; align-items: center; gap: 0.5rem; }
-    h2::before { content: ""; display: inline-block; width: 4px; height: 1.25rem; background: var(--accent); border-radius: 2px; }
-    p { margin-bottom: 1rem; color: #374151; }
-
-    /* Intro card */
-    .intro {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 2rem; margin-bottom: 2rem;
+    .logo .mark {
+      width: 32px; height: 32px; background: linear-gradient(135deg, #0f172a 0%, #238636 100%);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 900; font-size: 1.1rem;
     }
-    .intro h3 { font-size: 1.25rem; margin-bottom: 0.75rem; color: #111; }
-    .intro p { color: #4b5563; margin-bottom: 0.5rem; }
-
-    /* Code blocks */
-    pre {
-      background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 1.25rem;
-      overflow-x: auto; margin-bottom: 1rem; font-size: 0.85rem;
-      border: 1px solid #1e293b;
+    .nav-links { display: flex; gap: 0; list-style: none; }
+    .nav-links li { margin: 0; }
+    .nav-links a {
+      display: block; padding: 0.6rem 1.1rem; font-size: 0.875rem; font-weight: 600;
+      color: #64748b; border-bottom: 2px solid transparent; transition: all 0.2s;
     }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    pre code { padding: 0; background: transparent; font-size: inherit; color: inherit; }
-    .code-lang { color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; display: block; }
+    .nav-links a:hover { color: #238636; border-bottom-color: #238636; background: #f8fafc; }
+    .nav-cta a {
+      background: #238636; color: #fff; border-radius: 8px; padding: 0.55rem 1.1rem;
+      font-weight: 700; border: none;
+    }
+    .nav-cta a:hover { background: #2ea043; color: #fff; border-bottom: none; }
 
-    /* Grid features */
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    /* ===== HERO ===== */
+    .hero {
+      position: relative;
+      padding: 4rem 0 5rem;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 40%);
+      overflow: hidden;
+    }
+    .hero::before {
+      content: ""; position: absolute; top: -10%; right: -10%;
+      width: 600px; height: 600px; background: radial-gradient(circle, rgba(35,134,54,0.08) 0%, transparent 70%);
+      border-radius: 50%; z-index: 0; pointer-events: none;
+    }
+    .hero .container { position: relative; z-index: 1; }
+    .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+    .hero h1 {
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+      color: #0f172a;
+      letter-spacing: -0.03em;
+    }
+    .hero h1 .accent { color: #238636; }
+    .hero p.lead {
+      font-size: 1.25rem; color: #475569; margin-bottom: 2rem; line-height: 1.6;
+    }
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      background: #238636; color: #fff; padding: 1rem 1.75rem; border-radius: 10px;
+      font-weight: 700; font-size: 1rem; border: none; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-primary:hover { background: #2ea043; transform: translateY(-2px); box-shadow: 0 10px 25px rgba(35,134,54,0.25); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      background: #f1f5f9; color: #0f172a; padding: 1rem 1.75rem; border-radius: 10px;
+      font-weight: 700; font-size: 1rem; border: 1px solid #cbd5e1; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-secondary:hover { background: #e2e8f0; border-color: #94a3b8; }
+
+    .hero-code {
+      background: #0f172a; border-radius: 16px; padding: 1.5rem; border: 1px solid #1e293b;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    .code-header {
+      display: flex; gap: 0.5rem; margin-bottom: 0.75rem;
+    }
+    .code-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-red { background: #ef4444; box-shadow: 0 0 0 1px rgba(239,68,68,0.2); }
+    .dot-yellow { background: #f59e0b; box-shadow: 0 0 0 1px rgba(245,158,11,0.2); }
+    .dot-green { background: #22c55e; box-shadow: 0 0 0 1px rgba(34,197,94,0.2); }
+    .code-lang-label { font-size: 0.7rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-left: auto; }
+    pre.code-block {
+      background: transparent; border: none; padding: 0; margin: 0; font-size: 0.85rem; overflow: visible;
+    }
+    code.code-inline { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    pre.code-block code { padding: 0; background: transparent; font-size: inherit; color: #e2e8f0; line-height: 1.6; }
+    .token-keyword { color: #c678dd; }
+    .token-func { color: #61afef; }
+    .token-string { color: #98c379; }
+    .token-num { color: #d19a66; }
+    .token-comment { color: #5c6370; font-style: italic; }
+    .token-operator { color: #56b6c2; }
+    .token-type { color: #e5c07b; }
+
+    /* ===== FEATURES GRID ===== */
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
     .feature-card {
-      border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem;
-      background: var(--card); transition: transform 0.2s, box-shadow 0.2s;
+      border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.75rem;
+      background: #ffffff; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      position: relative; overflow: hidden;
     }
-    .feature-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
-    .feature-card h4 { font-size: 1.05rem; margin-bottom: 0.5rem; color: #111; }
-    .feature-card p { font-size: 0.9rem; color: #4b5563; margin: 0; }
-
-    /* Tables */
-    table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: 0.85rem; }
-    th, td { border: 1px solid var(--border); padding: 0.6rem 0.8rem; text-align: left; }
-    th { background: var(--card); color: #111; font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
-    tr:nth-child(even) { background: #fafafa; }
-
-    /* Install */
-    .install {
-      background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 2rem;
-      margin-bottom: 2rem;
+    .feature-card::before {
+      content: ""; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+      background: #238636; opacity: 0; transition: opacity 0.2s;
     }
-    .install h3 { color: #fff; margin-bottom: 1rem; }
-    .install pre { background: #020617; border-color: #1e293b; }
-
-    /* CTA */
-    .cta {
-      display: inline-block; background: var(--accent); color: #fff;
-      padding: 1rem 2rem; border-radius: 8px; font-weight: 700; margin-top: 1rem;
+    .feature-card:hover {
+      transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.08); border-color: #238636;
     }
-    .cta:hover { background: var(--accent-hover); text-decoration: none; }
-
-    /* Notice */
-    .notice {
-      background: #fefce8; border: 1px solid #e2d47e; border-radius: 8px;
-      padding: 1.25rem; margin: 1.5rem 0; color: #713f12;
+    .feature-card:hover::before { opacity: 1; }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 10px; background: #f0fdf4;
+      color: #238636; display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 1rem;
     }
-    .notice strong { color: #92400e; }
+    .feature-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; color: #0f172a; }
+    .feature-card p { font-size: 0.9rem; color: #64748b; margin: 0; }
 
+    /* ===== CODE SHOWCASE ===== */
+    .code-showcase {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #e2e8f0; border-radius: 16px; padding: 3rem 2rem; margin-bottom: 3rem;
+      position: relative; overflow: hidden;
+    }
+    .code-showcase::before {
+      content: ""; position: absolute; top: -50%; right: -20%;
+      width: 400px; height: 400px; background: radial-gradient(circle, rgba(35,134,54,0.15) 0%, transparent 60%);
+      border-radius: 50%; z-index: 0; pointer-events: none;
+    }
+    .code-showcase .container { position: relative; z-index: 1; }
+    .code-showcase h2 { color: #fff; text-align: left; }
+    .code-showcase p { color: #94a3b8; text-align: left; }
+    .code-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .code-tab {
+      padding: 0.5rem 1rem; border: 1px solid #334155; border-radius: 6px;
+      font-size: 0.8rem; color: #94a3b8; background: #1e293b; cursor: pointer;
+    }
+    .code-tab.active { background: #238636; border-color: #2ea043; color: #fff; }
+    .code-content { background: #020617; border-radius: 10px; padding: 1.5rem; border: 1px solid #1e293b; }
+    pre.lang-code { margin: 0; font-size: 0.85rem; }
+
+    /* ===== TCP/HTTP TABLE ===== */
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; }
+    table.builtins { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    table.builtins th {
+      background: #f8fafc; color: #475569; font-weight: 700; text-transform: uppercase;
+      font-size: 0.75rem; letter-spacing: 0.05em; padding: 1rem; text-align: left; border-bottom: 1px solid #e2e8f0;
+    }
+    table.builtins td { padding: 1rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    table.builtins tr:hover { background: #f8fafc; }
+    table.builtins code { background: #f1f5f9; color: #238636; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.85rem; }
+
+    /* ===== ARCHITECTURE ===== */
+    .arch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .arch-step {
+      border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; background: #fff;
+      text-align: center; transition: all 0.2s;
+    }
+    .arch-step:hover { border-color: #238636; background: #f0fdf4; }
+    .arch-step .num {
+      width: 32px; height: 32px; background: #238636; color: #fff; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem; font-weight: 700; font-size: 0.9rem;
+    }
+    .arch-step h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; color: #0f172a; }
+    .arch-step p { font-size: 0.8rem; color: #64748b; margin: 0; }
+    .arch-arrow { text-align: center; color: #94a3b8; font-size: 1.5rem; margin: 0.5rem 0; }
+
+    /* ===== METRICS ===== */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
+    .metric-card {
+      border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.75rem; background: #fff;
+      text-align: center;
+    }
+    .metric-value { font-size: 2.5rem; font-weight: 800; color: #238636; line-height: 1.1; }
+    .metric-label { font-size: 0.85rem; color: #64748b; margin-top: 0.5rem; font-weight: 600; }
+
+    /* ===== CTA ===== */
+    .cta-section {
+      background: linear-gradient(135deg, #0f172a 0%, #238636 100%);
+      color: #fff; border-radius: 20px; padding: 4rem 2rem; text-align: center; margin-bottom: 3rem;
+      position: relative; overflow: hidden;
+    }
+    .cta-section::before {
+      content: ""; position: absolute; top: -10%; left: -10%;
+      width: 500px; height: 500px; background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
+      border-radius: 50%; z-index: 0; pointer-events: none;
+    }
+    .cta-section .container { position: relative; z-index: 1; }
+    .cta-section h2 { color: #fff; font-size: 2rem; margin-bottom: 1rem; }
+    .cta-section p { color: #cbd5e1; font-size: 1.1rem; margin-bottom: 2rem; max-width: 600px; margin-left: auto; margin-right: auto; }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      background: #fff; color: #0f172a; padding: 1rem 2rem; border-radius: 10px;
+      font-weight: 800; font-size: 1rem; text-decoration: none; transition: all 0.2s;
+    }
+    .cta-btn:hover { background: #f8fafc; transform: translateY(-2px); color: #0f172a; text-decoration: none; }
+
+    /* ===== FOOTER ===== */
     footer {
-      border-top: 1px solid var(--border); padding: 2rem 1rem; color: var(--muted);
-      font-size: 0.85rem; text-align: center;
+      border-top: 1px solid #e2e8f0; padding: 3rem 0 2rem; color: #64748b; font-size: 0.85rem;
+    }
+    footer .container { display: flex; flex-direction: column; gap: 1.5rem; align-items: center; text-align: center; }
+    footer .links { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; }
+    footer a { color: #64748b; }
+    footer a:hover { color: #238636; }
+    footer .notice {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;
+      font-size: 0.8rem; color: #94a3b8; max-width: 700px;
     }
 
-    /* Responsive */
-    @media (max-width: 640px) {
-      header h1 { font-size: 1.75rem; }
-      nav ul { gap: 0.25rem; }
-      nav a { padding: 0.5rem 0.75rem; font-size: 0.8rem; }
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero .container { text-align: center; }
+      .hero-actions { justify-content: center; }
+      .nav-links { display: none; }
+      .section-title { font-size: 1.75rem; }
+      .hero-code { order: -1; }
     }
   </style>
 </head>
 <body>
 
-<header>
-  <h1>LÚMEN <span class="badge v">v3.130.0</span></h1>
-  <p class="tagline">Lenguaje de programación de alto nivel con sintaxis bilingüe (español e inglés), máquina virtual con JIT, compilación AOT nativa y soporte TCP/HTTP. Todo escrito en Rust.</p>
-  <div class="badges">
-    <span class="badge">GitHub: omarPVP123131/Lumen</span>
-    <span class="badge">Rust 1.100.1</span>
-    <span class="badge">16 crates</span>
-    <span class="badge">397 ejemplos</span>
-    <span class="badge">95 módulos stdlib</span>
-    <span class="badge">TCP/HTTP nativos</span>
+<nav>
+  <div class="container">
+    <a href="#" class="logo">
+      <div class="mark">L</div>
+      <span>LÚMEN</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#inicio">Inicio</a></li>
+      <li><a href="#ejemplo">Código</a></li>
+      <li><a href="#red">TCP/HTTP</a></li>
+      <li><a href="#arquitectura">Arquitectura</a></li>
+      <li><a href="#instalacion">Instalar</a></li>
+      <li><a href="#estado">Estado</a></li>
+    </ul>
+    <div class="nav-cta"><a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">GitHub</a></div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-code">
+        <div class="code-header">
+          <div class="code-dot dot-red"></div>
+          <div class="code-dot dot-yellow"></div>
+          <div class="code-dot dot-green"></div>
+          <span class="code-lang-label">programa.nv</span>
+        </div>
+        <pre class="code-block"><code class="code-inline">
+<span class="token-comment">// LÚMEN — sintaxis en español e inglés</span>
+<span class="token-keyword">funcion</span> <span class="token-type">entero</span> <span class="token-func">fibonacci</span>(<span class="token-type">entero</span> n) {
+    <span class="token-keyword">si</span> (n &lt;= 1) {
+        <span class="token-keyword">retornar</span> n;
+    }
+    <span class="token-keyword">retornar</span> fibonacci(n - <span class="token-num">1</span>) + fibonacci(n - <span class="token-num">2</span>);
+}
+
+<span class="token-func">imprimir</span>(<span class="token-string">"Resultado: "</span>, fibonacci(<span class="token-num">10</span>));
+        </code></pre>
+      </div>
+      <div>
+        <span class="badge badge-v">v3.130.0</span>
+        <span class="badge badge-es" style="margin-left:0.5rem;">Español / Inglés</span>
+        <h1><span class="accent">LÚMEN</span> — Lenguaje de programación moderno</h1>
+        <p class="lead">Sintaxis bilingüe español/inglés, máquina virtual con JIT (Cranelift), compilación AOT nativa (C / Cranelift / LLVM), y <strong>20 builtins TCP/HTTP</strong> implementados directamente en la VM. Todo escrito en Rust (16 crates).</p>
+        <div class="hero-actions">
+          <button class="btn-primary" onclick="location.href='#instalacion'">Empezar ahora</button>
+          <button class="btn-secondary" onclick="location.href='https://github.com/omarPVP123131/Lumen'">Ver en GitHub →</button>
+        </div>
+        <div style="margin-top:1.5rem; display:flex; gap:1rem; flex-wrap:wrap; justify-content:center;">
+          <span class="badge" style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;">397 ejemplos</span>
+          <span class="badge" style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;">95 módulos stdlib</span>
+          <span class="badge" style="background:#f1f5f9;color:#475569;border-color:#cbd5e1;">Tests TDD TCP/HTTP</span>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 
-<nav>
-  <ul>
-    <li><a href="#inicio">Inicio</a></li>
-    <li><a href="#ejemplo">Ejemplo de código</a></li>
-    <li><a href="#red">TCP / HTTP nativos</a></li>
-    <li><a href="#arquitectura">Arquitectura</a></li>
-    <li><a href="#instalacion">Instalación</a></li>
-    <li><a href="#estado">Estado del proyecto</a></li>
-    <li><a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">Repositorio</a></li>
-  </ul>
-</nav>
+<section id="ejemplo" class="section">
+  <div class="container">
+    <h2 class="section-title">Ejemplo de código</h2>
+    <p class="section-subtitle">LÚMEN acepta sintaxis en español e inglés de forma indistinta. Eliges tú cómo escribir.</p>
+    <div class="code-showcase">
+      <div class="code-tabs">
+        <div class="code-tab active" onclick="switchTab(this, 'esp')">Español</div>
+        <div class="code-tab" onclick="switchTab(this, 'eng')">Inglés</div>
+      </div>
+      <div class="code-content">
+        <pre class="lang-code" id="code-esp"><code class="code-inline"><span class="token-comment">// Servidor TCP mínimo en LÚMEN</span>
+<span class="token-keyword">importar</span> <span class="token-string">"tcp.nv"</span>;
 
-<main id="inicio">
-  <section class="intro">
-    <h3>¿Qué es LÚMEN?</h3>
-    <p>LÚMEN es un lenguaje de programación de alto nivel diseñado para ser accesible y potente. Su sintaxis soporta palabras clave en español (<code>funcion</code>, <code>si</code>, <code>mientras</code>, <code>retornar</code>) con alias completos en inglés (<code>function</code>, <code>if</code>, <code>while</code>, <code>return</code>).</p>
-    <p>Está implementado principalmente en Rust (16 crates) con una VM de pila, JIT basado en Cranelift, y backends AOT que generan C, objetos Cranelift e IR LLVM. Incluye 20 builtins nativos de red (TCP/HTTP), stdlib con 95 módulos, y un compilador v5 con autoalojamiento en progreso.</p>
-    <div class="notice">
-      <strong>Nota:</strong> Existe otro proyecto distinto llamado <strong>Lumen</strong> (<code>fzlzjerry/lumen</code>) en GitHub. Este es el proyecto <strong>omarPVP123131/Lumen</strong>, versión 3.130.0, con sintaxis en español/inglés y soporte nativo de red TCP/HTTP.
-    </div>
-  </section>
-
-  <section id="ejemplo">
-    <h2>Ejemplo de código</h2>
-    <p>LÚMEN acepta sintaxis en español e inglés de forma indistinta:</p>
-    <span class="code-lang">lumen (.nv)</span>
-    <pre><code>// Sintaxis en español
-funcion entero fibonacci(entero n) {
-    si (n &lt;= 1) {
-        retornar n;
-    }
-    retornar fibonacci(n - 1) + fibonacci(n - 2);
+<span class="token-keyword">sea</span> res = tcp_escuchar(<span class="token-string">"127.0.0.1"</span>, <span class="token-num">8080</span>, <span class="token-num">16</span>);
+<span class="token-keyword">si</span> (res.es_error()) {
+    <span class="token-func">imprimir</span>(<span class="token-string">"Error: "</span>, res.valor_error());
+} <span class="token-keyword">sino</span> {
+    <span class="token-keyword">sea</span> escucha = res.valor_ok();
+    <span class="token-keyword">sea</span> puerto = tcp_puerto_local(escucha);
+    <span class="token-func">imprimir</span>(<span class="token-string">"Escuchando en puerto: "</span>, puerto.valor_ok());
+    tcp_cerrar_escucha(escucha);
 }
+        </code></pre>
+        <pre class="lang-code" id="code-eng" style="display:none;"><code class="code-inline"><span class="token-comment">// Minimal TCP server in Lumen</span>
+<span class="token-keyword">import</span> <span class="token-string">"tcp.nv"</span>;
 
-imprimir("Fibonacci de 10: ", fibonacci(10));</code></pre>
-    <p>También puedes usar la forma en inglés:</p>
-    <span class="code-lang">lumen (.nv)</span>
-    <pre><code>function integer fibonacci(integer n) {
-    if (n &lt;= 1) {
-        return n;
-    }
-    return fibonacci(n - 1) + fibonacci(n - 2);
+<span class="token-keyword">let</span> res = tcp_listen(<span class="token-string">"127.0.0.1"</span>, <span class="token-num">8080</span>, <span class="token-num">16</span>);
+<span class="token-keyword">if</span> (res.is_error()) {
+    <span class="token-func">print</span>(<span class="token-string">"Error: "</span>, res.error_value());
+} <span class="token-keyword">else</span> {
+    <span class="token-keyword">let</span> listener = res.ok_value();
+    <span class="token-keyword">let</span> port = tcp_local_port(listener);
+    <span class="token-func">print</span>(<span class="token-string">"Listening on port: "</span>, port.ok_value());
+    tcp_close_listener(listener);
 }
-
-print("Fibonacci of 10: ", fibonacci(10));</code></pre>
-    <p>Compila y ejecuta:</p>
-    <pre><code>$ lumen check programa.nv
-$ lumen run programa.nv
-$ lumen build programa.nv        # genera programa.nvc junto al source</code></pre>
-  </section>
-
-  <section id="red">
-    <h2>TCP / HTTP nativos en la VM</h2>
-    <p>LÚMEN incluye <strong>20 builtins de red</strong> implementados directamente en la VM (<code>crates/lumen-vm/src/vm.rs</code>), sin depender de bibliotecas externas de red para el núcleo:</p>
-    <table>
-      <thead>
-        <tr><th>Grupo</th><th>Builtin (español / inglés)</th><th>Qué hace</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>TCP conectar</td><td><code>__tcp_abrir</code> / <code>__tcp_open</code></td><td>Abrir conexión TCP (recurso opaco)</td></tr>
-        <tr><td>TCP enviar</td><td><code>__tcp_enviar_bytes</code> / <code>__tcp_send_bytes</code></td><td>Enviar bytes sobre la conexión</td></tr>
-        <tr><td>TCP recibir</td><td><code>__tcp_recibir_bytes</code> / <code>__tcp_receive_bytes</code></td><td>Recibir hasta N bytes</td></tr>
-        <tr><td>TCP cerrar</td><td><code>__tcp_cerrar</code> / <code>__tcp_close</code></td><td>Cerrar conexión (idempotente)</td></tr>
-        <tr><td>TCP escuchar</td><td><code>__tcp_crear_escucha</code> / <code>__tcp_listener_open</code></td><td>Crear listener (puerto 0 = efímero)</td></tr>
-        <tr><td>TCP puerto local</td><td><code>__tcp_puerto_local</code> / <code>__tcp_listener_port</code></td><td>Obtener puerto asignado al listener</td></tr>
-        <tr><td>TCP aceptar</td><td><code>__tcp_aceptar_conexion</code> / <code>__tcp_listener_accept</code></td><td>Aceptar conexión entrante</td></tr>
-        <tr><td>TCP cerrar escucha</td><td><code>__tcp_cerrar_escucha</code> / <code>__tcp_listener_close</code></td><td>Cerrar listener</td></tr>
-        <tr><td>HTTP leer</td><td><code>__http_servidor_leer</code> / <code>__http_server_read_request</code></td><td>Leer petición HTTP/1.1 (método, ruta, cabeceras, cuerpo)</td></tr>
-        <tr><td>HTTP responder</td><td><code>__http_servidor_responder</code> / <code>__http_server_respond</code></td><td>Enviar respuesta HTTP (estado, content-type, cuerpo)</td></tr>
-      </tbody>
-    </table>
-    <p>Los módulos stdlib <code>tcp.nv</code> y <code>http_minimo.nv</code> proveen wrappers en Lumen sobre estos builtins. Se incluyeron 5 tests TDD (<code>tests/tcp/</code>, <code>tests/http/</code>) que primero fallaban (stubs) y luego pasaron tras la implementación nativa.</p>
-  </section>
-
-  <section id="arquitectura">
-    <h2>Arquitectura</h2>
-    <div class="features">
-      <div class="feature-card">
-        <h4>Lexer + Parser</td>
-        <p>Análisis léxico y sintáctico recursivo con precedencia de expresiones, resolución de imports y carga de módulos.</p>
-      </div>
-      <div class="feature-card">
-        <h4>Sema (semántica)</td>
-        <p>Tabla de símbolos, chequeo de tipos, builtins y loader de módulos.</p>
-      </div>
-      <div class="feature-card">
-        <h4>IR + Codegen</td>
-        <p>Representación intermedia de pila, encoder/decoder de bytecode .nvc y desensamblado.</p>
-      </div>
-      <div class="feature-card">
-        <h4>VM</td>
-        <p>Intérprete de instrucciones de pila con builtins, recursos opacos y enlace JIT.</p>
-      </div>
-      <div class="feature-card">
-        <h4>JIT (Cranelift)</td>
-        <td>Compilación JIT con umbral observado de ~15 llamadas; desactivable con LUMEN_JIT=0.</td>
-      </div>
-      <div class="feature-card">
-        <h4>AOT nativo</td>
-        <td>Backends C, Cranelift (objeto) y LLVM (IR textual) para ejecutables nativos.</td>
-      </div>
-      <div class="feature-card">
-        <h4>CLI + Tooling</td>
-        <td><code>run</code>, <code>check</code>, <code>build</code>, <code>disasm</code>, <code>fmt</code>, <code>repl</code>, <code>new</code>, LSP y REPL.</td>
-      </div>
-      <div class="feature-card">
-        <h4>Stdlib</td>
-        <td>95 módulos en <code>stdlib/</code> y <code>stdlib/compiler/</code>, incluyendo red, archivos, JSON, CSV, hilos, concurrencia y más.</td>
+        </code></pre>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="instalacion">
-    <h2 id="instalacion">Instalación</h2>
-    <div class="install">
-      <h3>Desde fuente</h3>
-      <p>No hay paquete en crates.io ni Homebrew todavía. Construye desde el repositorio:</p>
+<section id="red" class="section" style="background:#f8fafc;">
+  <div class="container">
+    <h2 class="section-title">TCP / HTTP nativos en la VM</h2>
+    <p class="section-subtitle">20 builtins de red implementados directamente en <code>crates/lumen-vm/src/vm.rs</code> — sin depender de bibliotecas externas para el núcleo de red.</p>
+    <div class="table-wrap">
+      <table class="builtins">
+        <thead>
+          <tr><th>Grupo</th><th>Builtin (español / inglés)</th><th>Qué hace</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>TCP conectar</strong></td><td><code>__tcp_abrir</code> / <code>__tcp_open</code></td><td>Abrir conexión TCP (recurso opaco gestionado por la VM)</td></tr>
+          <tr><td><strong>TCP enviar</strong></td><td><code>__tcp_enviar_bytes</code> / <code>__tcp_send_bytes</code></td><td>Enviar bytes sobre la conexión activa</td></tr>
+          <tr><td><strong>TCP recibir</strong></td><td><code>__tcp_recibir_bytes</code> / <code>__tcp_receive_bytes</code></td><td>Recibir hasta N bytes; lista vacía = EOF</td></tr>
+          <tr><td><strong>TCP cerrar</strong></td><td><code>__tcp_cerrar</code> / <code>__tcp_close</code></td><td>Cerrar conexión (idempotente, afecta todos los alias)</td></tr>
+          <tr><td><strong>TCP escuchar</strong></td><td><code>__tcp_crear_escucha</code> / <code>__tcp_listener_open</code></td><td>Crear listener (puerto 0 = puerto efímero asignado por el SO)</td></tr>
+          <tr><td><strong>TCP puerto local</strong></td><td><code>__tcp_puerto_local</code> / <code>__tcp_listener_port</code></td><td>Obtener puerto asignado al listener</td></tr>
+          <tr><td><strong>TCP aceptar</strong></td><td><code>__tcp_aceptar_conexion</code> / <code>__tcp_listener_accept</code></td><td>Aceptar conexión entrante con plazo configurable</td></tr>
+          <tr><td><strong>TCP cerrar escucha</strong></td><td><code>__tcp_cerrar_escucha</code> / <code>__tcp_listener_close</code></td><td>Cerrar listener y liberar el puerto</td></tr>
+          <tr><td><strong>HTTP leer</strong></td><td><code>__http_servidor_leer</code> / <code>__http_server_read_request</code></td><td>Leer petición HTTP/1.1 → (método, ruta, cabeceras, cuerpo)</td></tr>
+          <tr><td><strong>HTTP responder</strong></td><td><code>__http_servidor_responder</code> / <code>__http_server_respond</code></td><td>Enviar respuesta HTTP (estado, content-type, cuerpo)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:1.5rem; color:#64748b;">Los módulos stdlib <code>tcp.nv</code> y <code>http_minimo.nv</code> proveen wrappers en Lumen sobre estos builtins. Se incluyeron 5 tests TDD (<code>tests/tcp/</code>, <code>tests/http/</code>) que primero fallaban (stubs devuelven "no implementado") y luego pasaron tras la implementación nativa.</p>
+  </div>
+</section>
+
+<section id="arquitectura" class="section">
+  <div class="container">
+    <h2 class="section-title">Arquitectura del compilador</h2>
+    <p class="section-subtitle">16 crates de Rust trabajando en un pipeline completo: lexer → parser → semántica → IR → codegen → VM/JIT/AOT.</p>
+    <div class="arch-grid">
+      <div class="arch-step"><div class="num">1</div><h4>Lexer</h4><p>Tokenización, palabras clave, spans y errores</p></div>
+      <div class="arch-step"><div class="num">2</div><h4>Parser</h4><p>AST recursivo con precedencia de expresiones</p></div>
+      <div class="arch-step"><div class="num">3</div><h4>Sema</h4><p>Símbolos, chequeo de tipos, builtins, loader</p></div>
+      <div class="arch-step"><div class="num">4</div><h4>IR</h4><p>Instrucciones de pila, ámbitos, saltos</p></div>
+      <div class="arch-step"><div class="num">5</div><h4>Codegen</h4><p>Bytecode .nvc, encoder/decoder, disensamblado</p></div>
+      <div class="arch-step"><div class="num">6</div><h4>VM</h4><p>Intérprete de pila, builtins, recursos opacos</p></div>
+      <div class="arch-step"><div class="num">7</div><h4>JIT</h4><p>Cranelift, umbral ~15 llamadas, desactivable</p></div>
+      <div class="arch-step"><div class="num">8</div><h4>AOT</h4><p>C, Cranelift (objeto), LLVM (IR textual)</p></div>
+    </div>
+    <div class="features" style="margin-top:2rem;">
+      <div class="feature-card">
+        <div class="feature-icon">🦀</div>
+        <h3>16 crates Rust</h3><p>Workspace completo: lexer, parser, sema, IR, codegen, VM, AOT, CLI, fmt, REPL, LSP, docs, pkg, API, bench.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>JIT + AOT</h3><p>JIT con Cranelift (umbral ~15 llamadas) y compilación nativa AOT a C, Cranelift y LLVM.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <h3>TCP/HTTP nativos</h3><p>20 builtins de red en la VM, sin dependencias externas para el núcleo de red.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📚</div>
+        <h3>Stdlib madura</h3><p>95 módulos en <code>stdlib/</code> y <code>stdlib/compiler/</code>, incluyendo red, archivos, JSON, hilos, concurrencia.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="instalacion" class="section">
+  <div class="container">
+    <h2 class="section-title">Instalación</h2>
+    <p class="section-subtitle">No hay paquete en crates.io ni Homebrew todavía. Construye desde el repositorio.</p>
+    <div style="background:#0f172a; color:#e2e8f0; border-radius:16px; padding:2.5rem; border:1px solid #1e293b;">
+      <h3 style="color:#fff; margin-bottom:1rem;">Desde fuente</h3>
       <pre><code>git clone git@github.com:omarPVP123131/Lumen.git
 cd Lumen
 cargo build --locked -p lumen-cli -j1
 ./target/debug/lumen --version
 ./target/debug/lumen run --no-jit examples/hello.nv</code></pre>
-      <p><strong>Requisitos:</strong> Rust 1.100.1+, toolchain C (GCC/CC para AOT C), pkg-config y libcurl >= 7.85 (para HTTP nativo), Python 3 (verificadores del repo).</p>
+      <p style="margin-top:1rem; color:#94a3b8; font-size:0.9rem;"><strong>Requisitos:</strong> Rust 1.100.1+, toolchain C (GCC/CC para AOT C), pkg-config y libcurl &gt;= 7.85 (HTTP nativo), Python 3 (verificadores del repositorio).</p>
+      <p style="margin-top:1rem; color:#94a3b8; font-size:0.9rem;"><strong>Nota CLI:</strong> <code>lumen build programa.nv</code> genera <code>programa.nvc</code> junto al source (no acepta <code>-o</code>).</p>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section id="estado">
-    <h2>Estado del proyecto (v3.130.0)</h2>
-    <table>
-      <thead><tr><th>Métrica</th><th>Valor</th></tr></thead>
+<section id="estado" class="section">
+  <div class="container">
+    <h2 class="section-title">Estado del proyecto (v3.130.0)</h2>
+    <div class="metrics">
+      <div class="metric-card"><div class="metric-value">3.130.0</div><div class="metric-label">Versión (tag <code>v3.130.0</code>)</div></div>
+      <div class="metric-card"><div class="metric-value">16</div><div class="metric-label">Crates Rust</div></div>
+      <div class="metric-card"><div class="metric-value">397</div><div class="metric-label">Ejemplos verificados (0 errores)</div></div>
+      <div class="metric-card"><div class="metric-value">95</div><div class="metric-label">Módulos stdlib compilan</div></div>
+      <div class="metric-card"><div class="metric-value">20</div><div class="metric-label">Builtins TCP/HTTP (no stubs)</div></div>
+      <div class="metric-card"><div class="metric-value">5</div><div class="metric-label">Tests TDD TCP/HTTP (PASS)</div></div>
+    </div>
+    <table class="builtins" style="margin-top:2rem;">
+      <thead><tr><th>Área</th><th>Estado</th></tr></thead>
       <tbody>
-        <tr><td>Versión</td><td>3.130.0 (tag <code>v3.130.0</code> en GitHub)</td></tr>
-        <tr><td>Crates Rust</td><td>16</td></tr>
-        <tr><td>Ejemplos verificados</td><td>397 / 397 (0 errores)</td></tr>
-        <tr><td>Módulos stdlib</td><td>95 / 95 compilan limpio</td></tr>
-        <tr><td>Builtins TCP/HTTP</td><td>20 implementados (no son stubs)</td></tr>
-        <tr><td>Tests TDD TCP/HTTP</td><td>5 / 5 pasando</td></tr>
+        <tr><td>Repositorio</td><td><a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">github.com/omarPVP123131/Lumen</a> (rama <code>master</code>)</td></tr>
+        <tr><td>Release</td><td>Tag <code>v3.130.0</code> creado en GitHub</td></tr>
         <tr><td>Licencia</td><td>GPL-3.0</td></tr>
-        <tr><td>Plataforma demostrada</td><td>Linux x86_64</td></tr>
-        <tr><td>Repositorio</td><td><a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">github.com/omarPVP123131/Lumen</a></td></tr>
+        <tr><td>Plataforma demostrada</td><td>Linux x86_64 (Windows/macOS no certificados)</td></tr>
+        <tr><td>CI/CD</td><td>GitHub Actions (<code>ci.yml</code>, <code>compiler-v5.yml</code>)</td></tr>
+        <tr><td>Autoalojamiento</td><td>Compilador v5 en progreso (<code>compiler_v5.nv</code>)</td></tr>
       </tbody>
     </table>
-    <p><strong>Enlaces:</strong></p>
-    <ul>
-      <li><a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">Repositorio en GitHub</a></li>
-      <li><a href="https://github.com/omarPVP123131/Lumen/tags" target="_blank" rel="noopener">Releases y tags</a></li>
-      <li><a href="https://github.com/omarPVP123131/Lumen/actions" target="_blank" rel="noopener">CI/CD (GitHub Actions)</a></li>
-      <li><a href="https://github.com/omarPVP123131/Lumen/issues" target="_blank" rel="noopener">Reportar problemas</a></li>
-    </ul>
-  </section>
+  </div>
+</section>
 
-  <footer>
-    <p>LÚMEN v3.130.0 &mdash; Omar Palomares Velasco &mdash; Licencia GPL-3.0 &mdash; <a href="https://github.com/omarPVP123131/Lumen">github.com/omarPVP123131/Lumen</a></p>
-  </footer>
-</main>
+<section class="cta-section">
+  <div class="container">
+    <h2>¿Listo para probar LÚMEN?</h2>
+    <p>Clona el repositorio, construye el CLI y ejecuta tu primer programa en menos de un minuto.</p>
+    <a href="https://github.com/omarPVP123131/Lumen" class="cta-btn" target="_blank" rel="noopener">Ver repositorio en GitHub →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="links">
+      <a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">Repositorio</a>
+      <a href="https://github.com/omarPVP123131/Lumen/tags" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/omarPVP123131/Lumen/actions" target="_blank" rel="noopener">CI/CD</a>
+      <a href="https://github.com/omarPVP123131/Lumen/issues" target="_blank" rel="noopener">Issues</a>
+    </div>
+    <div class="notice">
+      <strong>Nota:</strong> Existe otro proyecto distinto llamado <strong>Lumen</strong> (<code>fzlzjerry/lumen</code>) en GitHub. Este es el proyecto <strong>omarPVP123131/Lumen</strong>, versión 3.130.0, con sintaxis en español/inglés y soporte nativo de red TCP/HTTP.
+    </div>
+    <p style="margin-top:1rem; font-size:0.75rem; color:#94a3b8;">LÚMEN v3.130.0 · Omar Palomares Velasco · Licencia GPL-3.0</p>
+  </div>
+</footer>
+
+<script>
+  function switchTab(el, lang) {
+    document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('code-esp').style.display = lang === 'esp' ? 'block' : 'none';
+    document.getElementById('code-eng').style.display = lang === 'eng' ? 'block' : 'none';
+  }
+</script>
 
 </body>
 </html>
