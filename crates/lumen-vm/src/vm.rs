@@ -4191,8 +4191,12 @@ impl VM {
             let timeout_ms = args.get(2).and_then(|v| v.as_i64()).unwrap_or(10000);
             match std::net::TcpStream::connect(format!("{}:{}", addr, port)) {
                 Ok(stream) => {
-                    let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(timeout_ms as u64)));
-                    let _ = stream.set_write_timeout(Some(std::time::Duration::from_millis(timeout_ms as u64)));
+                    let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(
+                        timeout_ms as u64,
+                    )));
+                    let _ = stream.set_write_timeout(Some(std::time::Duration::from_millis(
+                        timeout_ms as u64,
+                    )));
                     let id = self.next_tcp_id;
                     self.next_tcp_id += 1;
                     self.tcp_streams.insert(id, stream);
@@ -4211,7 +4215,10 @@ impl VM {
         if name == "__tcp_enviar_bytes" || name == "__tcp_send_bytes" {
             let conn_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
             let bytes = match args.get(1) {
-                Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_i64().map(|x| x as u8)).collect::<Vec<u8>>(),
+                Some(Value::Array(items)) => items
+                    .iter()
+                    .filter_map(|v| v.as_i64().map(|x| x as u8))
+                    .collect::<Vec<u8>>(),
                 _ => vec![],
             };
             let _timeout_ms = args.get(2).and_then(|v| v.as_i64()).unwrap_or(10000);
@@ -4249,7 +4256,8 @@ impl VM {
                             self.push(Value::Exito(Box::new(Value::arr(vec![]))));
                         }
                         Ok(n) => {
-                            let received: Vec<Value> = buf[..n].iter().map(|&b| Value::Int(b as i64)).collect();
+                            let received: Vec<Value> =
+                                buf[..n].iter().map(|&b| Value::Int(b as i64)).collect();
                             self.push(Value::Exito(Box::new(Value::arr(received))));
                         }
                         Err(e) => {
@@ -4393,16 +4401,18 @@ impl VM {
                                 total_read += n;
                                 // Buscar fin de cabeceras HTTP
                                 if total_read >= 4 {
-                                    if let Some(pos) = buf[..total_read].windows(4).position(|w| w == b"\r\n\r\n") {
+                                    if let Some(pos) =
+                                        buf[..total_read].windows(4).position(|w| w == b"\r\n\r\n")
+                                    {
                                         total_read = pos + 4;
                                         break;
                                     }
                                 }
                             }
                             Err(e) => {
-                                self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                                    format!("http leer falló: {}", e),
-                                ))))));
+                                self.push(Value::Exito(Box::new(Value::Error(Box::new(
+                                    Value::str(format!("http leer falló: {}", e)),
+                                )))));
                                 return Some(Ok(()));
                             }
                         }
@@ -4437,16 +4447,14 @@ impl VM {
                         if let Some(colon_idx) = line.find(':') {
                             let key = line[..colon_idx].trim().to_string();
                             let value = line[colon_idx + 1..].trim().to_string();
-                            let par = Value::arr(vec![
-                                Value::str(key),
-                                Value::str(value),
-                            ]);
+                            let par = Value::arr(vec![Value::str(key), Value::str(value)]);
                             cabeceras.push(par);
                         }
                     }
 
                     // Cuerpo como lista de enteros
-                    let cuerpo: Vec<Value> = body_part.bytes().map(|b| Value::Int(b as i64)).collect();
+                    let cuerpo: Vec<Value> =
+                        body_part.bytes().map(|b| Value::Int(b as i64)).collect();
 
                     let tupla = Value::arr(vec![
                         Value::str(metodo),
@@ -4470,9 +4478,15 @@ impl VM {
         if name == "__http_servidor_responder" || name == "__http_server_respond" {
             let conn_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
             let estado = args.get(1).and_then(|v| v.as_i64()).unwrap_or(200);
-            let tipo_contenido = args.get(2).map(|v| format!("{}", v)).unwrap_or_else(|| "text/plain".to_string());
+            let tipo_contenido = args
+                .get(2)
+                .map(|v| format!("{}", v))
+                .unwrap_or_else(|| "text/plain".to_string());
             let cuerpo = match args.get(3) {
-                Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_i64().map(|x| x as u8)).collect::<Vec<u8>>(),
+                Some(Value::Array(items)) => items
+                    .iter()
+                    .filter_map(|v| v.as_i64().map(|x| x as u8))
+                    .collect::<Vec<u8>>(),
                 _ => vec![],
             };
             let _timeout_ms = args.get(4).and_then(|v| v.as_i64()).unwrap_or(10000);

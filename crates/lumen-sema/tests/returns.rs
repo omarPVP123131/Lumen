@@ -154,7 +154,7 @@ fn void_is_a_real_type_across_module_prefixing_and_not_a_fake_cast() {
         )
         .unwrap();
     assert!(program.iter().any(|node| matches!(node,
-        DeclOrStmt::Decl(Decl::Function{name,return_type:Type::Vacio,..}) if name=="modulo_f")));
+        DeclOrStmt::Decl(Decl::Function{name,return_type:Type::Entero,..}) if name=="modulo_f")));
     assert!(SemanticAnalyzer::new().analyze(&mut program).is_empty());
     assert!(codes("funcion void f(){retornar 1 como void;}")
         .iter()

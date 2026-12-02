@@ -3263,7 +3263,10 @@ impl SemanticAnalyzer {
                                         ok: Box::new(TypeInfo::Tuple(vec![
                                             TypeInfo::Texto,
                                             TypeInfo::Texto,
-                                            TypeInfo::Lista(Box::new(TypeInfo::Tuple(vec![TypeInfo::Texto, TypeInfo::Texto]))),
+                                            TypeInfo::Lista(Box::new(TypeInfo::Tuple(vec![
+                                                TypeInfo::Texto,
+                                                TypeInfo::Texto,
+                                            ]))),
                                             TypeInfo::Lista(Box::new(TypeInfo::Entero)),
                                         ])),
                                         err: Box::new(TypeInfo::Texto),
@@ -3302,8 +3305,6 @@ impl SemanticAnalyzer {
                                         ok: Box::new(TypeInfo::Lista(Box::new(TypeInfo::Entero))),
                                         err: Box::new(TypeInfo::Texto),
                                     }
-                                } else if callee == "__compile_nv" || callee == "__compilar_nv" {
-                                    TypeInfo::Lista(Box::new(TypeInfo::Entero))
                                 } else if callee.starts_with("__") {
                                     // Fallback dinámico: builtins sin typing específico
                                     // retornan Numero (acepta asignación a cualquier tipo)
