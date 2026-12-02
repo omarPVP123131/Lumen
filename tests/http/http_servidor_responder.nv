@@ -1,18 +1,9 @@
 // TEST HTTP: verificar que __http_servidor_responder no devuelve "no implementado"
-importar "http_minimo.nv";
-
-// Crear respuesta minima y intentar responder en conexion falsa (0)
-resp = RespuestaHTTPMinima { estado: 200, tipo_contenido: "text/plain", cuerpo: [72, 105] };
-resultado<booleano, texto> res = responder(0, resp, 2000);
-si (res.es_error()) {
-    msg = res.valor_error();
-    si (msg == "no implementado: __http_servidor_responder") {
-        imprimir("FAIL: aun es stub - __http_servidor_responder no implementado");
-    } sino {
-        imprimir("OK: no es stub - error real: ", msg);
-        imprimir("TEST http_servidor_responder: PASS");
-    }
+sea res = __http_servidor_responder(0, 200, "text/plain", [72, 105], 2000);
+sea res_texto = a_texto(res);
+si (__str_contiene(res_texto, "no implementado")) {
+    imprimir("FAIL: aun es stub - __http_servidor_responder no implementado");
 } sino {
-    imprimir("OK: respuesta enviada: ", res.valor_ok());
+    imprimir("OK: no es stub - resultado: ", res_texto);
     imprimir("TEST http_servidor_responder: PASS");
 }
