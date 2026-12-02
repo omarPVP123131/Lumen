@@ -250,6 +250,8 @@ benchmarks/
 # ── 15. LIMPIEZA DE BASURA DEL REPO ──────────────────────────────────────
 # Carpeta duplicada accidental (se removió en commit de limpieza)
 Nueva carpeta/
+# Agentes de IA del entorno de desarrollo (no son del proyecto)
+.opencode/
 # Archivos temporales de diagnóstico/bench (no versionar)
 info.md
 BENCHMARK_RESULTS.md
