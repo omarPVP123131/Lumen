@@ -1,2 +1,0 @@
-importar "parser.nv";
-imprimir("parser imported OK");

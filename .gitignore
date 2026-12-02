@@ -246,3 +246,15 @@ bench_*
 benchmarks/
 !benchmarks/run_bench_all.py
 !benchmarks/ci_bench_suite.py
+
+# ── 15. LIMPIEZA DE BASURA DEL REPO ──────────────────────────────────────
+# Carpeta duplicada accidental (se removió en commit de limpieza)
+Nueva carpeta/
+# Archivos temporales de diagnóstico/bench (no versionar)
+info.md
+BENCHMARK_RESULTS.md
+RESULTADOS_CONCAT_OPTIMIZACION.md
+# Bytecode compilado generado (ya cubierto por *.nvc, pero reforzar)
+stress_final.nvc
+# Archivo NUL accidental
+_nul
