@@ -3,11 +3,11 @@
 // NO error "no implementado".
 importar "tcp.nv";
 
-resultado<cualquiera, texto> res = tcp::conectar("127.0.0.1", 1, 2000);
-si (res.es_error()) {
-    imprimir("OK: conexion rechazada (esperado) - mensaje: ", res.valor_error());
+sea res = tcp_conectar("127.0.0.1", 1, 2000);
+sea res_texto = a_texto(res);
+si (__str_contiene(res_texto, "no implementado")) {
+    imprimir("FAIL: aun es stub - __tcp_abrir no implementado");
 } sino {
-    imprimir("OK: conexion establecida - cerrando...");
-    tcp::cerrar(res.valor_ok());
+    imprimir("OK: no es stub - resultado: ", res_texto);
+    imprimir("TEST tcp_abrir_conexion: PASS");
 }
-imprimir("TEST tcp_abrir_conexion: PASS");
