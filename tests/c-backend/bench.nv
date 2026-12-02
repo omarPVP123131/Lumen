@@ -1,0 +1,7 @@
+texto res_val = "";
+numero i = 0;
+mientras (i < 100000) {
+    res_val = res_val ++ a_texto(i);
+    i = i + 1;
+}
+imprimir(res_val);

@@ -1,0 +1,7 @@
+estructura Persona {
+    nombre: texto,
+    edad: entero
+}
+Persona persona = Persona { nombre: "Juan", edad: 30 };
+imprimir(persona["nombre"]);
+imprimir(persona["edad"]);
