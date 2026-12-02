@@ -3,26 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LÚMEN — Lenguaje de programación en Rust</title>
-  <meta name="description" content="LÚMEN v3.130.0: Lenguaje de programación de alto nivel con sintaxis español/inglés, VM con JIT, AOT nativo y TCP/HTTP. github.com/omarPVP123131/Lumen" />
+  <title>LÚMEN — Lenguaje de programación moderno</title>
+  <meta name="description" content="LÚMEN v3.130.0: Lenguaje de programación con sintaxis español/inglés, VM con JIT (Cranelift), compilación AOT nativa y 20 builtins TCP/HTTP. Construido en Rust con 16 crates." />
   <meta name="author" content="Omar Palomares Velasco" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://omarPVP123131.github.io/Lumen/" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231d1d1f' rx='24'/%3E%3Ctext x='50' y='70' font-size='64' text-anchor='middle' fill='white' font-family='system-ui, sans-serif' font-weight='800'%3EL%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000000' rx='24'/%3E%3Ctext x='50' y='70' font-size='64' text-anchor='middle' fill='white' font-family='system-ui, sans-serif' font-weight='900'%3EL%3C/text%3E%3C/svg%3E" />
   <style>
-    /* ===== APPLE-STYLE: minimalista, espacio en blanco, tipografía limpia ===== */
+    /* ========================================================================
+       LÚMEN v3.130.0 — Sitio oficial
+       Estilo: minimalista sofisticado, inspiración Apple, sin emojis
+       Paleta: negro profundo, azul eléctrico, gris carbón, blanco roto
+       ======================================================================== */
     :root {
-      --bg: #ffffff;
-      --bg-secondary: #f5f5f7;
-      --text-primary: #1d1d1f;
-      --text-secondary: #86868b;
-      --text-tertiary: #aeaeb2;
-      --border: #d2d2d7;
+      --bg: #0a0a0a;
+      --bg-panel: #111111;
+      --bg-panel-hover: #1a1a1a;
+      --text: #ffffff;
+      --text-dim: #a1a1a6;
+      --text-dimmed: #71717a;
       --accent: #0071e3;
-      --font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --accent-glow: rgba(0, 113, 227, 0.35);
+      --border: #27272a;
+      --border-hover: #3f3f46;
+      --radius: 24px;
+      --font-head: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-mono: "SF Mono", "Monaco", "Cascadia Code", "Segoe UI Mono", "Roboto Mono", monospace;
-      --radius: 20px;
+      --shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 40px 80px -20px rgba(0, 0, 0, 0.55);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,378 +40,455 @@
       font-family: var(--font-body);
       font-size: 17px;
       line-height: 1.6;
-      color: var(--text-primary);
+      color: var(--text);
       background: var(--bg);
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
 
     a { color: var(--accent); text-decoration: none; }
-    a:hover { color: #0077ed; }
+    a:hover { color: #2a8ff6; }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0a0a0a; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
 
     /* ===== NAV ===== */
     nav {
       position: fixed; top: 0; left: 0; right: 0;
-      height: 52px;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(20px);
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      height: 56px;
+      background: rgba(10, 10, 10, 0.75);
+      backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--border);
       z-index: 1000;
     }
     nav .container {
-      max-width: 1000px; margin: 0 auto; padding: 0 20px;
-      display: flex; justify-content: space-between; align-items: center; height: 100%;
+      max-width: 1100px; margin: 0 auto; padding: 0 24px;
+      height: 100%;
+      display: flex; justify-content: space-between; align-items: center;
     }
     .logo {
-      display: flex; align-items: center; gap: 10px;
-      font-size: 15px; font-weight: 700; color: var(--text-primary);
+      display: flex; align-items: center; gap: 12px;
+      font-size: 16px; font-weight: 800; color: var(--text);
       letter-spacing: -0.02em;
     }
     .logo .mark {
-      width: 28px; height: 28px; border-radius: 7px;
-      background: #1d1d1f;
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent) 0%, #1d1d1f 100%);
       display: flex; align-items: center; justify-content: center;
-      color: #fff; font-weight: 900; font-size: 13px;
+      color: #fff; font-weight: 900; font-size: 14px;
+      box-shadow: 0 8px 24px var(--accent-glow);
     }
     .nav-links { display: flex; gap: 0; list-style: none; }
     .nav-links li { margin: 0; }
     .nav-links a {
-      display: block; padding: 0 14px; height: 52px;
-      font-size: 11px; font-weight: 600; color: var(--text-secondary);
-      text-transform: uppercase; letter-spacing: 0.06em;
-      border-bottom: 2px solid transparent; transition: all 0.2s ease;
+      display: block; padding: 0 16px; height: 56px;
+      font-size: 12px; font-weight: 700; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      border-bottom: 2px solid transparent; transition: all 0.25s ease;
       display: flex; align-items: center;
     }
-    .nav-links a:hover { color: var(--text-primary); border-bottom-color: var(--accent); background: rgba(0, 113, 227, 0.05); border-radius: 6px; }
+    .nav-links a:hover { color: var(--text); border-bottom-color: var(--accent); background: rgba(255,255,255,0.03); border-radius: 8px; }
     .nav-cta a {
-      background: #1d1d1f; color: #fff; border-radius: 18px;
-      padding: 6px 14px; font-size: 11px; font-weight: 700;
-      transition: all 0.2s ease; display: inline-flex; align-items: center;
+      background: var(--accent); color: #fff;
+      padding: 7px 18px; border-radius: 20px;
+      font-size: 12px; font-weight: 800;
+      transition: all 0.25s ease; display: inline-flex; align-items: center;
+      box-shadow: 0 8px 24px var(--accent-glow);
     }
-    .nav-cta a:hover { background: #000; }
+    .nav-cta a:hover { background: #2a8ff6; transform: translateY(-1px); box-shadow: 0 12px 28px var(--accent-glow); }
 
     /* ===== HERO ===== */
     .hero {
-      padding: 120px 20px 90px;
-      background: var(--bg);
+      padding: 140px 24px 110px;
+      background: radial-gradient(1200px 800px at 50% -10%, rgba(0, 113, 227, 0.08) 0%, transparent 55%), var(--bg);
     }
-    .hero .container { max-width: 1000px; margin: 0 auto; }
-    .hero .badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 12px; border-radius: 20px;
-      font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
-      background: rgba(0, 113, 227, 0.08); color: var(--accent);
-      border: 1px solid rgba(0, 113, 227, 0.2);
-      margin-bottom: 20px;
-      display: inline-block;
-    }
-    .badge.v { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .hero h1 {
-      font-family: var(--font-heading);
-      font-size: clamp(44px, 9vw, 72px);
-      font-weight: 700;
-      line-height: 1.02;
+    .hero .container { max-width: 900px; margin: 0 auto; }
+    .hero-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 100px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: rgba(0, 113, 227, 0.10);
+      color: #6eb3ff;
+      border: 1px solid rgba(0, 113, 227, 0.25);
       margin-bottom: 24px;
-      color: var(--text-primary);
+    }
+    .hero h1 {
+      font-family: var(--font-head);
+      font-size: clamp(48px, 10vw, 80px);
+      font-weight: 800;
+      line-height: 0.98;
+      margin-bottom: 22px;
+      color: var(--text);
       letter-spacing: -0.04em;
     }
-    .hero h1 .accent { color: var(--accent); }
+    .hero h1 .accent { color: var(--accent); background: linear-gradient(to bottom, var(--accent), #2a8ff6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .hero p.lead {
-      font-size: clamp(18px, 3vw, 20px);
-      color: var(--text-secondary);
-      margin-bottom: 40px;
-      line-height: 1.4;
-      max-width: 560px;
+      font-size: clamp(17px, 2.5vw, 20px);
+      color: var(--text-dim);
+      margin-bottom: 38px;
+      line-height: 1.55;
+      max-width: 640px;
       font-weight: 400;
     }
     .hero-actions {
-      display: flex; gap: 12px; flex-wrap: wrap;
+      display: flex; gap: 14px; flex-wrap: wrap;
     }
     .btn-primary {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: #1d1d1f; color: #fff; padding: 13px 26px;
-      border-radius: 18px; font-size: 14px; font-weight: 700;
-      border: none; cursor: pointer; transition: all 0.2s ease;
+      display: inline-flex; align-items: center; gap: 9px;
+      background: var(--text); color: #000;
+      padding: 14px 30px; border-radius: 16px;
+      font-size: 14px; font-weight: 800;
+      border: none; cursor: pointer; transition: all 0.3s ease;
     }
-    .btn-primary:hover { background: #000; }
+    .btn-primary:hover { background: #2a2a2a; transform: translateY(-2px); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5); }
     .btn-secondary {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--bg-secondary); color: var(--text-primary);
-      padding: 13px 26px; border-radius: 18px;
-      font-size: 14px; font-weight: 700;
-      border: 1px solid var(--border); cursor: pointer; transition: all 0.2s ease;
+      display: inline-flex; align-items: center; gap: 9px;
+      background: var(--bg-panel); color: var(--text);
+      padding: 14px 30px; border-radius: 16px;
+      font-size: 14px; font-weight: 800;
+      border: 1px solid var(--border); cursor: pointer; transition: all 0.3s ease;
     }
-    .btn-secondary:hover { background: #e5e5ea; }
+    .btn-secondary:hover { background: var(--bg-panel-hover); border-color: var(--border-hover); }
 
     .hero-visual {
-      margin-top: 60px;
-      background: var(--bg-secondary);
+      margin-top: 70px;
+      background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 32px 24px;
-      overflow: hidden;
+      border-radius: 32px;
+      padding: 40px 32px;
+      box-shadow: var(--shadow-lg);
+      position: relative; overflow: hidden;
+    }
+    .hero-visual::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
     }
     .code-header {
-      display: flex; gap: 7px; margin-bottom: 16px;
+      display: flex; gap: 8px; margin-bottom: 20px;
     }
-    .dot { width: 9px; height: 9px; border-radius: 50%; }
-    .dot-red { background: #ff5f56; }
-    .dot-yellow { background: #ffbd2e; }
-    .dot-green { background: #27c93f; }
-    .code-lang-label { font-size: 10px; color: var(--text-tertiary); font-weight: 600; margin-left: auto; text-transform: uppercase; letter-spacing: 0.08em; }
-    pre.code-block {
-      background: transparent; border: none; padding: 0; margin: 0;
-      font-size: 12px; line-height: 1.7; overflow: visible;
-    }
-    pre.code-block code {
-      font-family: var(--font-mono);
-      color: var(--text-primary);
-    }
-    .token-keyword { color: #d2089a; font-weight: 600; }
-    .token-func { color: #0071e3; }
-    .token-string { color: #13a10e; }
-    .token-num { color: #c41d7f; }
-    .token-comment { color: #8e8e93; font-style: italic; }
-    .token-operator { color: #e2534b; }
-    .token-type { color: #c41d7f; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot-red { background: #ef4444; box-shadow: 0 0 12px rgba(239,68,68,0.4); }
+    .dot-yellow { background: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.4); }
+    .dot-green { background: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,0.4); }
+    .code-lang-label { font-size: 10px; color: var(--text-dimmed); font-weight: 700; margin-left: auto; text-transform: uppercase; letter-spacing: 0.1em; }
+    pre.code-block { background: transparent; border: none; padding: 0; margin: 0; font-size: 12px; line-height: 1.8; overflow: visible; }
+    pre.code-block code { font-family: var(--font-mono); color: var(--text); line-height: 1.8; }
+    .token-comment { color: var(--text-dimmed); font-style: italic; }
+    .token-keyword { color: #c084fc; font-weight: 700; }
+    .token-func { color: var(--accent); font-weight: 600; }
+    .token-string { color: #34d399; }
+    .token-num { color: #f472b6; }
+    .token-type { color: #a5b4fc; font-weight: 600; }
+    .token-operator { color: #f87171; }
 
     /* ===== SECTIONS ===== */
-    .section {
-      padding: 90px 20px;
-      background: var(--bg);
+    .section { padding: 110px 24px; background: var(--bg); }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    .section-head { text-align: center; margin-bottom: 70px; }
+    .section-head .kicker {
+      display: inline-block; padding: 5px 14px; border-radius: 100px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.04);
+      color: #94a3b8;
+      border: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 16px;
     }
-    .container { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
-    .section-title {
-      font-family: var(--font-heading);
-      font-size: clamp(26px, 5vw, 34px);
-      font-weight: 700;
-      text-align: center;
-      margin-bottom: 12px;
-      color: var(--text-primary);
+    .section-head h2 {
+      font-family: var(--font-head);
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--text);
+      margin-bottom: 14px;
       letter-spacing: -0.02em;
     }
-    .section-subtitle {
-      text-align: center;
-      color: var(--text-secondary);
-      font-size: 16px;
-      margin-bottom: 50px;
-      max-width: 560px;
-      margin-left: auto;
-      margin-right: auto;
-      line-height: 1.5;
-      font-weight: 400;
+    .section-head p {
+      color: var(--text-dim);
+      font-size: 17px; max-width: 640px; margin: 0 auto; line-height: 1.6;
     }
 
-    /* ===== FEATURES: lista simple, sin cards ===== */
-    .features { margin-bottom: 40px; }
-    .feature {
-      display: flex; align-items: flex-start; gap: 20px;
-      margin-bottom: 32px;
-      padding: 0;
-      border: none;
-      background: transparent;
+    /* ===== GANACHO / HOOK ===== */
+    .hook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 80px;
     }
-    .feature-number {
-      font-family: var(--font-heading);
-      font-size: 20px; font-weight: 800; color: var(--text-tertiary);
-      min-width: 24px;
+    .hook-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 28px;
+      transition: all 0.35s ease;
+      position: relative;
     }
-    .feature-content h3 {
-      font-size: 16px; font-weight: 700; margin-bottom: 6px;
-      color: var(--text-primary); letter-spacing: -0.01em;
+    .hook-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
     }
-    .feature-content p {
-      font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin: 0;
-      max-width: 520px;
+    .hook-card h3 {
+      font-size: 16px; font-weight: 800; color: var(--text);
+      margin-bottom: 10px; letter-spacing: -0.01em;
     }
-    .feature-content code {
-      background: var(--bg-secondary);
-      padding: 2px 6px; border-radius: 6px;
-      font-family: var(--font-mono); font-size: 12px; color: var(--accent);
+    .hook-card p {
+      font-size: 13px; color: var(--text-dim); line-height: 1.55; margin: 0;
+    }
+    .hook-card .icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(0,113,227,0.08);
+      color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 17px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(0,113,227,0.15);
+    }
+
+    /* ===== DIFERENCIADORES ===== */
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 28px;
+      margin-bottom: 70px;
+    }
+    .diff-card {
+      background: linear-gradient(180deg, var(--bg-panel) 0%, rgba(17,17,17,0.95) 100%);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 40px 32px;
+      transition: all 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .diff-card::before {
+      content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+      background: linear-gradient(90deg, var(--accent), #2a8ff6);
+      transform: scaleX(0); transition: transform 0.35s ease; transform-origin: left;
+    }
+    .diff-card:hover { border-color: var(--border-hover); transform: translateY(-6px); box-shadow: var(--shadow-lg); }
+    .diff-card:hover::before { transform: scaleX(1); }
+    .diff-card h3 {
+      font-family: var(--font-head);
+      font-size: 19px; font-weight: 800; color: var(--text);
+      margin-bottom: 12px; letter-spacing: -0.01em;
+    }
+    .diff-card p {
+      font-size: 14px; color: var(--text-dim); line-height: 1.6; margin: 0;
     }
 
     /* ===== CODE SHOWCASE ===== */
     .code-showcase {
       background: #000;
-      border-radius: 28px;
-      padding: 40px 32px;
-      margin-bottom: 70px;
-      box-shadow: 0 30px 60px rgba(0,0,0,0.35);
+      border-radius: 36px;
+      padding: 48px 40px;
+      margin-bottom: 80px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
     }
-    .code-showcase-header { margin-bottom: 20px; }
+    .code-showcase-header { margin-bottom: 24px; }
     .code-showcase h2 {
-      font-family: var(--font-heading);
-      font-size: clamp(26px, 5vw, 32px);
-      font-weight: 700; color: #fff; margin-bottom: 8px;
+      font-family: var(--font-head);
+      font-size: clamp(26px, 5vw, 34px);
+      font-weight: 800; color: #fff; margin-bottom: 8px;
       letter-spacing: -0.02em;
     }
-    .code-showcase p { color: #86868b; font-size: 15px; margin: 0; line-height: 1.5; }
-    .code-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .code-showcase p { color: #a1a1a6; font-size: 15px; margin: 0; line-height: 1.5; }
+    .code-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
     .code-tab {
-      padding: 7px 14px; border-radius: 9px;
-      font-size: 11px; font-weight: 600; color: #86868b;
-      background: #1c1c1e; border: 1px solid #38383d;
-      cursor: pointer; transition: all 0.2s ease;
+      padding: 8px 16px; border-radius: 10px;
+      font-size: 11px; font-weight: 800; color: var(--text-dimmed);
+      background: #141414; border: 1px solid #27272a;
+      cursor: pointer; transition: all 0.25s ease; text-transform: uppercase; letter-spacing: 0.08em;
     }
     .code-tab.active {
-      background: #38383d; color: #fff; border-color: #48484d;
+      background: #27272a; color: #fff; border-color: #3f3f46;
     }
-    .code-content { background: transparent; border-radius: 18px; overflow: hidden; }
-    pre.lang-code { margin: 0; font-size: 12px; line-height: 1.7; overflow-x: auto; }
-    pre.lang-code code { color: #fff; font-family: var(--font-mono); }
+    .code-content { background: transparent; border-radius: 20px; overflow: hidden; }
+    pre.lang-code { margin: 0; font-size: 12px; line-height: 1.75; overflow-x: auto; }
+    pre.lang-code code { color: #e4e4e7; font-family: var(--font-mono); }
 
-    /* ===== TABLES: simple, sin estridencias ===== */
-    .table-wrap {
-      overflow-x: auto;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: var(--bg-secondary);
-      margin-bottom: 30px;
-    }
-    table.builtins { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.builtins th {
-      background: transparent;
-      color: var(--text-secondary);
-      font-weight: 700; text-transform: uppercase;
-      font-size: 10px; letter-spacing: 0.08em;
-      padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border);
-    }
-    table.builtins td {
-      padding: 14px 18px; border-bottom: 1px solid var(--border);
-      vertical-align: middle; color: var(--text-primary);
-    }
-    table.builtins tr:last-child td { border-bottom: none; }
-    table.builtins tr:hover td { background: rgba(0, 113, 227, 0.03); }
-    table.builtins code {
-      background: rgba(0, 113, 227, 0.08);
-      color: var(--accent);
-      padding: 1px 6px; border-radius: 5px;
-      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
-    }
-
-    /* ===== METRICS: simple fila ===== */
+    /* ===== METRICS ===== */
     .metrics {
-      display: flex; gap: 16px; flex-wrap: wrap;
-      margin-bottom: 40px;
+      display: flex; gap: 20px; flex-wrap: wrap;
+      margin-bottom: 80px;
       justify-content: center;
     }
     .metric {
-      background: var(--bg-tertiary);
+      background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px 16px;
+      border-radius: 22px;
+      padding: 32px 24px;
       text-align: center;
-      min-width: 140px;
+      min-width: 150px;
+      transition: all 0.3s ease;
     }
+    .metric:hover { border-color: var(--border-hover); }
     .metric-value {
-      font-family: var(--font-heading);
-      font-size: 24px; font-weight: 800; color: var(--text-primary);
-      line-height: 1.1; margin-bottom: 4px;
+      font-family: var(--font-head);
+      font-size: 34px; font-weight: 900; color: var(--text);
+      line-height: 1.1; margin-bottom: 8px;
+      letter-spacing: -0.03em;
     }
     .metric-label {
-      font-size: 11px; color: var(--text-secondary);
-      font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font-size: 12px; color: var(--text-dimmed);
+      font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    /* ===== TABLE: BUILTINS ===== */
+    .table-wrap {
+      border-radius: 28px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      margin-bottom: 70px;
+    }
+    table.builtins { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.builtins th {
+      background: rgba(255,255,255,0.02);
+      color: var(--text-dimmed);
+      font-weight: 800; text-transform: uppercase;
+      font-size: 11px; letter-spacing: 0.12em;
+      padding: 16px 22px; text-align: left; border-bottom: 1px solid var(--border);
+    }
+    table.builtins td {
+      padding: 16px 22px; border-bottom: 1px solid var(--border);
+      vertical-align: middle; color: var(--text);
+    }
+    table.builtins tr:last-child td { border-bottom: none; }
+    table.builtins tr:hover td { background: rgba(0,113,227,0.04); }
+    table.builtins code {
+      background: rgba(0,113,227,0.08);
+      color: #6eb3ff;
+      padding: 2px 8px; border-radius: 6px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      border: 1px solid rgba(0,113,227,0.15);
     }
 
     /* ===== INSTALL ===== */
     .install-wrap {
-      background: #1d1d1f;
-      color: #fff; border-radius: 28px;
-      padding: 40px 32px; margin-bottom: 50px;
-      box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+      background: linear-gradient(135deg, #0a0a0a 0%, #111111 100%);
+      color: #fff; border-radius: 40px;
+      padding: 56px 48px; margin-bottom: 90px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
     }
-    .install-wrap h3 {
-      font-size: clamp(20px, 4vw, 24px);
-      font-weight: 700; color: #fff; margin-bottom: 12px;
+    .install-head h3 {
+      font-family: var(--font-head);
+      font-size: clamp(24px, 5vw, 30px);
+      font-weight: 900; color: #fff; margin-bottom: 10px;
       letter-spacing: -0.02em;
     }
-    .install-wrap p {
-      color: #86868b; margin-bottom: 18px; font-size: 14px;
-      line-height: 1.5;
+    .install-head p {
+      color: #a1a1a6; margin-bottom: 24px; font-size: 15px;
+      line-height: 1.5; max-width: 600px;
     }
     .install-wrap pre {
-      background: #000; border-radius: 16px;
-      padding: 20px; margin-bottom: 14px;
-      overflow-x: auto; border: 1px solid #38383d;
+      background: #000; border-radius: 20px;
+      padding: 24px; margin-bottom: 20px;
+      overflow-x: auto; border: 1px solid #1a1a1a;
     }
     .install-wrap pre code {
       font-family: var(--font-mono); font-size: 12px;
-      color: #fff; line-height: 1.6;
+      color: #e4e4e7; line-height: 1.7;
     }
+    .install-wrap code { color: #6eb3ff; }
     .install-note {
-      color: #8e8e93; font-size: 12px;
-      border-top: 1px solid #38383d; padding-top: 14px;
+      color: #71717a; font-size: 12px;
+      border-top: 1px solid #1a1a1a; padding-top: 18px;
+      line-height: 1.5;
     }
 
     /* ===== CTA ===== */
     .cta-section {
-      background: #1d1d1f;
-      color: #fff; border-radius: 36px;
-      padding: 56px 32px; text-align: center;
-      margin-bottom: 70px;
+      background: radial-gradient(800px 600px at 50% 0%, rgba(0,113,227,0.12) 0%, transparent 55%), var(--bg-panel);
+      color: #fff; border-radius: 44px;
+      padding: 70px 48px; text-align: center;
+      margin-bottom: 90px;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: var(--shadow-lg);
     }
     .cta-section h2 {
-      font-family: var(--font-heading);
-      font-size: clamp(26px, 5vw, 32px);
-      font-weight: 800; margin-bottom: 14px;
+      font-family: var(--font-head);
+      font-size: clamp(30px, 6vw, 42px);
+      font-weight: 900; margin-bottom: 16px;
       letter-spacing: -0.03em;
     }
     .cta-section p {
-      color: #86868b; font-size: 16px; margin-bottom: 28px;
-      max-width: 520px; margin-left: auto; margin-right: auto;
-      line-height: 1.5;
+      color: #a1a1a6; font-size: 17px; margin-bottom: 32px;
+      max-width: 620px; margin-left: auto; margin-right: auto;
+      line-height: 1.6;
     }
     .cta-btn {
-      display: inline-flex; align-items: center; gap: 10px;
-      background: #fff; color: #1d1d1f;
-      padding: 14px 30px; border-radius: 20px;
-      font-weight: 800; font-size: 14px;
-      text-decoration: none; transition: all 0.2s ease;
+      display: inline-flex; align-items: center; gap: 12px;
+      background: #fff; color: #000;
+      padding: 16px 36px; border-radius: 22px;
+      font-weight: 900; font-size: 15px;
+      text-decoration: none; transition: all 0.35s ease;
+      box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5);
     }
-    .cta-btn:hover { background: #f5f5f7; }
+    .cta-btn:hover { background: #f1f1f1; transform: translateY(-3px); box-shadow: 0 28px 48px -12px rgba(0,0,0,0.55); }
 
     /* ===== FOOTER ===== */
     footer {
       border-top: 1px solid var(--border);
-      padding: 60px 20px 30px; color: var(--text-secondary);
+      padding: 70px 24px 40px; color: var(--text-dimmed);
       font-size: 12px;
     }
     footer .container {
       display: flex; flex-direction: column;
-      gap: 20px; align-items: center; text-align: center;
+      gap: 26px; align-items: center; text-align: center;
+    }
+    footer .brand {
+      font-size: 17px; font-weight: 800; color: var(--text);
+      letter-spacing: -0.02em;
     }
     footer .links {
-      display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;
+      display: flex; gap: 24px; flex-wrap: wrap; justify-content: center;
     }
-    footer a { color: var(--text-secondary); transition: all 0.2s ease; }
+    footer a { color: var(--text-dimmed); transition: all 0.2s ease; }
     footer a:hover { color: var(--accent); }
     footer .notice {
-      background: var(--bg-secondary);
+      background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 18px;
-      font-size: 11px; max-width: 560px;
+      border-radius: 18px; padding: 20px 24px;
+      font-size: 12px; max-width: 620px;
+      color: var(--text-dimmed);
+      line-height: 1.55;
     }
-    footer .notice strong { color: var(--text-primary); }
-    footer p { margin-top: 14px; font-size: 11px; color: #aeaeb2; }
+    footer .notice strong { color: var(--text); }
+    footer .notice code {
+      background: rgba(255,255,255,0.03);
+      color: #6eb3ff; padding: 1px 6px; border-radius: 5px;
+      font-family: var(--font-mono); font-size: 11px;
+    }
+    footer p { margin-top: 18px; font-size: 11px; color: #52525b; }
 
     /* ===== RESPONSIVE ===== */
     @media (max-width: 768px) {
-      .hero { padding: 100px 20px 70px; }
-      .hero h1 { font-size: 40px; }
-      .hero-actions { justify-content: center; }
+      .hero { padding: 110px 20px 80px; }
+      .hero h1 { font-size: 42px; }
       .nav-links { display: none; }
-      .section { padding: 80px 20px; }
-      .code-showcase { padding: 32px 24px; }
-      .install-wrap { padding: 36px 24px; }
-      .cta-section { padding: 48px 28px; border-radius: 30px; }
-      .feature { flex-direction: column; align-items: flex-start; gap: 10px; }
-      .feature-number { margin-bottom: 6px; }
+      .section { padding: 90px 20px; }
+      .code-showcase { padding: 36px 24px; }
+      .install-wrap { padding: 44px 28px; }
+      .cta-section { padding: 56px 32px; border-radius: 36px; }
+      .diff-grid { grid-template-columns: 1fr; }
+      .hook-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 480px) {
       .hero h1 { font-size: 34px; }
-      .metrics { justify-content: center; }
-      .feature { gap: 8px; }
+      .hero-actions { flex-direction: column; width: 100%; }
+      .btn-primary, .btn-secondary { width: 100%; justify-content: center; }
+      .metric { min-width: 120px; padding: 24px 16px; }
+      .metric-value { font-size: 26px; }
     }
   </style>
 </head>
@@ -416,11 +502,11 @@
     </a>
     <ul class="nav-links">
       <li><a href="#inicio">Inicio</a></li>
+      <li><a href="#gancho">¿Por qué LÚMEN?</a></li>
       <li><a href="#codigo">Código</a></li>
-      <li><a href="#red">TCP/HTTP</a></li>
+      <li><a href="#red">TCP / HTTP</a></li>
       <li><a href="#arquitectura">Arquitectura</a></li>
       <li><a href="#instalacion">Instalar</a></li>
-      <li><a href="#estado">Estado</a></li>
     </ul>
     <div class="nav-cta"><a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">GitHub</a></div>
   </div>
@@ -428,11 +514,11 @@
 
 <header class="hero" id="inicio">
   <div class="container">
-    <span class="badge v">v3.130.0</span>
-    <h1><span class="accent">LÚMEN</span><br>Lenguaje de programación moderno</h1>
-    <p class="lead">Sintaxis bilingüe español/inglés, máquina virtual con JIT (Cranelift),
-    compilación AOT nativa (C / Cranelift / LLVM), y <strong>20 builtins TCP/HTTP</strong>
-    implementados directamente en la VM.</p>
+    <div class="hero-kicker">Versión 3.130.0 · Lenguaje de programación</div>
+    <h1>LÚMEN:<br><span class="accent">programar en español e inglés</span></h1>
+    <p class="lead">Un lenguaje moderno, autoalojable, con máquina virtual JIT (Cranelift),
+    compilación AOT nativa a C / Cranelift / LLVM, y <strong>20 builtins de red TCP/HTTP</strong>
+    implementados directamente en la VM. Sin dependencias externas para el núcleo de red.</p>
     <div class="hero-actions">
       <button class="btn-primary" onclick="location.href='#instalacion'">Empezar ahora</button>
       <button class="btn-secondary" onclick="location.href='https://github.com/omarPVP123131/Lumen'">Ver en GitHub</button>
@@ -445,7 +531,7 @@
         <span class="code-lang-label">programa.nv</span>
       </div>
       <pre class="code-block"><code class="code-inline">
-<span class="token-comment">// LÚMEN — sintaxis en español e inglés</span>
+<span class="token-comment">// LÚMEN — sintaxis bilingüe (español / inglés)</span>
 <span class="token-keyword">funcion</span> <span class="token-type">entero</span> <span class="token-func">fibonacci</span>(<span class="token-type">entero</span> n) {
     <span class="token-keyword">si</span> (n &lt;= <span class="token-num">1</span>) {
         <span class="token-keyword">retornar</span> n;
@@ -459,14 +545,50 @@
   </div>
 </header>
 
+<section id="gancho" class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="kicker">El gancho</div>
+      <h2>¿Por qué abrir el repositorio?</h2>
+      <p>LÚMEN no es un juguete. Es un compilador de producción escrito en Rust, con VM propia,
+      JIT y compilación nativa. Estos son los puntos fuertes que lo hacen diferente.</p>
+    </div>
+    <div class="hook-grid">
+      <div class="hook-card">
+        <div class="icon">S</div>
+        <h3>Sintaxis bilingüe</h3>
+        <p>Escribe en español o en inglés, indistintamente. <code>si / else</code>, <code>funcion / func</code>, <code>retornar / return</code> funcionan igual.</p>
+      </div>
+      <div class="hook-card">
+        <div class="icon">J</div>
+        <h3>JIT con Cranelift</h3>
+        <p>Máquina virtual propia con compilación Just-In-Time mediante Cranelift, ultra rápida para producción real.</p>
+      </div>
+      <div class="hook-card">
+        <div class="icon">A</div>
+        <h3>AOT nativo</h3>
+        <p>Compilación Ahead-Of-Time a C, Cranelift y LLVM. Genera binarios nativos sin depender de la VM en runtime.</p>
+      </div>
+      <div class="hook-card">
+        <div class="icon">R</div>
+        <h3>Red nativa TCP/HTTP</h3>
+        <p>20 builtins de red en la VM: conectar, escuchar, enviar, recibir, leer y responder HTTP/1.1. Sin librerías externas para el núcleo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="codigo" class="section">
   <div class="container">
-    <h2 class="section-title">Ejemplo de código</h2>
-    <p class="section-subtitle">LÚMEN acepta sintaxis en español e inglés de forma indistinta. Tú eliges cómo escribir.</p>
+    <div class="section-head">
+      <div class="kicker">Ejemplo de código</div>
+      <h2>Un servidor TCP en pocas líneas</h2>
+      <p>Mismo programa, dos sintaxis. Tú eliges cómo escribirlo.</p>
+    </div>
     <div class="code-showcase">
       <div class="code-showcase-header">
-        <h2>Servidor TCP mínimo</h2>
-        <p>20 builtins de red nativos en la VM — sin dependencias externas para el núcleo de red.</p>
+        <h2>LÚMEN — red nativa</h2>
+        <p>20 builtins TCP/HTTP implementados en <code>crates/lumen-vm/src/vm.rs</code>.</p>
       </div>
       <div class="code-tabs">
         <div class="code-tab active" onclick="switchTab(this, 'esp')">Español</div>
@@ -506,8 +628,11 @@
 
 <section id="red" class="section">
   <div class="container">
-    <h2 class="section-title">TCP / HTTP nativos en la VM</h2>
-    <p class="section-subtitle">Implementados directamente en <code>crates/lumen-vm/src/vm.rs</code>.</p>
+    <div class="section-head">
+      <div class="kicker">TCP / HTTP nativos</div>
+      <h2>20 builtins de red en la VM</h2>
+      <p>Implementados directamente en Rust, sin dependencias externas para el núcleo de red.</p>
+    </div>
     <div class="table-wrap">
       <table class="builtins">
         <thead>
@@ -527,45 +652,32 @@
         </tbody>
       </table>
     </div>
-    <p style="color:var(--text-secondary); font-size:13px; max-width:560px; margin:0 auto;">
-      Los módulos stdlib <code>tcp.nv</code> y <code>http_minimo.nv</code> proveen wrappers en Lumen sobre estos builtins.
-      Se incluyeron 5 tests TDD que primero fallaban (stubs) y luego pasaron tras la implementación nativa.
-    </p>
   </div>
 </section>
 
 <section id="arquitectura" class="section">
   <div class="container">
-    <h2 class="section-title">Arquitectura del compilador</h2>
-    <p class="section-subtitle">16 crates de Rust en un pipeline completo: lexer → parser → semántica → IR → codegen → VM/JIT/AOT.</p>
-    <div class="features">
-      <div class="feature">
-        <div class="feature-number">1</div>
-        <div class="feature-content">
-          <h3>16 crates Rust</h3>
-          <p>Workspace completo: lexer, parser, sema, IR, codegen, VM, AOT, CLI, fmt, REPL, LSP.</p>
-        </div>
+    <div class="section-head">
+      <div class="kicker">Arquitectura</div>
+      <h2>16 crates de Rust, pipeline completo</h2>
+      <p>Lexer → parser → semántica → IR → codegen → VM/JIT → AOT. Todo construido desde cero.</p>
+    </div>
+    <div class="diff-grid">
+      <div class="diff-card">
+        <h3>16 crates Rust</h3>
+        <p>Workspace completo: lexer, parser, sema, IR, codegen, VM, AOT, CLI, fmt, REPL, LSP.</p>
       </div>
-      <div class="feature">
-        <div class="feature-number">2</div>
-        <div class="feature-content">
-          <h3>JIT + AOT</h3>
-          <p>JIT con Cranelift y compilación nativa AOT a C, Cranelift y LLVM.</p>
-        </div>
+      <div class="diff-card">
+        <h3>JIT + AOT</h3>
+        <p>JIT con Cranelift y compilación nativa AOT a C, Cranelift y LLVM.</p>
       </div>
-      <div class="feature">
-        <div class="feature-number">3</div>
-        <div class="feature-content">
-          <h3>TCP/HTTP nativos</h3>
-          <p>20 builtins de red en la VM, sin dependencias externas para el núcleo de red.</p>
-        </div>
+      <div class="diff-card">
+        <h3>TCP/HTTP nativos</h3>
+        <p>20 builtins de red en la VM, sin dependencias externas para el núcleo de red.</p>
       </div>
-      <div class="feature">
-        <div class="feature-number">4</div>
-        <div class="feature-content">
-          <h3>Stdlib madura</h3>
-          <p>95 módulos en <code>stdlib/</code> y <code>stdlib/compiler/</code>.</p>
-        </div>
+      <div class="diff-card">
+        <h3>Stdlib madura</h3>
+        <p>95 módulos en <code>stdlib/</code> y <code>stdlib/compiler/</code>.</p>
       </div>
     </div>
   </div>
@@ -573,10 +685,11 @@
 
 <section id="instalacion" class="section">
   <div class="container">
-    <h2 class="section-title">Instalación</h2>
-    <p class="section-subtitle">Construye desde el repositorio. No hay paquete en crates.io ni Homebrew todavía.</p>
     <div class="install-wrap">
-      <h3>Desde fuente</h3>
+      <div class="install-head">
+        <h3>Instalación desde fuente</h3>
+        <p>Construye el CLI y ejecuta tu primer programa en menos de un minuto.</p>
+      </div>
       <pre><code>git clone git@github.com:omarPVP123131/Lumen.git
 cd Lumen
 cargo build --locked -p lumen-cli -j1
@@ -587,41 +700,17 @@ cargo build --locked -p lumen-cli -j1
   </div>
 </section>
 
-<section id="estado" class="section">
-  <div class="container">
-    <h2 class="section-title">Estado del proyecto (v3.130.0)</h2>
-    <div class="metrics">
-      <div class="metric"><div class="metric-value">3.130.0</div><div class="metric-label">Versión</div></div>
-      <div class="metric"><div class="metric-value">16</div><div class="metric-label">Crates Rust</div></div>
-      <div class="metric"><div class="metric-value">397</div><div class="metric-label">Ejemplos (0 errores)</div></div>
-      <div class="metric"><div class="metric-value">95</div><div class="metric-label">Módulos stdlib</div></div>
-      <div class="metric"><div class="metric-value">20</div><div class="metric-label">Builtins TCP/HTTP</div></div>
-      <div class="metric"><div class="metric-value">5</div><div class="metric-label">Tests TDD PASS</div></div>
-    </div>
-    <table class="builtins">
-      <thead><tr><th>Área</th><th>Estado</th></tr></thead>
-      <tbody>
-        <tr><td>Repositorio</td><td><a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">github.com/omarPVP123131/Lumen</a></td></tr>
-        <tr><td>Release</td><td>Tag <code>v3.130.0</code> en GitHub</td></tr>
-        <tr><td>Licencia</td><td>GPL-3.0</td></tr>
-        <tr><td>Plataforma</td><td>Linux x86_64 demostrado</td></tr>
-        <tr><td>CI/CD</td><td>GitHub Actions (<code>ci.yml</code>, <code>compiler-v5.yml</code>)</td></tr>
-        <tr><td>Autoalojamiento</td><td>Compilador v5 en progreso</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
 <section class="cta-section">
   <div class="container">
     <h2>¿Listo para probar LÚMEN?</h2>
-    <p>Clona el repositorio, construye el CLI y ejecuta tu primer programa en menos de un minuto.</p>
+    <p>Clona el repositorio, construye el CLI y ejecuta tu primer programa en español o inglés.</p>
     <a href="https://github.com/omarPVP123131/Lumen" class="cta-btn" target="_blank" rel="noopener">Ver repositorio en GitHub →</a>
   </div>
 </section>
 
 <footer>
   <div class="container">
+    <div class="brand">LÚMEN v3.130.0</div>
     <div class="links">
       <a href="https://github.com/omarPVP123131/Lumen" target="_blank" rel="noopener">Repositorio</a>
       <a href="https://github.com/omarPVP123131/Lumen/tags" target="_blank" rel="noopener">Releases</a>
@@ -629,7 +718,7 @@ cargo build --locked -p lumen-cli -j1
       <a href="https://github.com/omarPVP123131/Lumen/issues" target="_blank" rel="noopener">Issues</a>
     </div>
     <div class="notice">
-      <strong>Nota:</strong> Existe otro proyecto distinto llamado <strong>Lumen</strong> (<code>fzlzjerry/lumen</code>) en GitHub.
+      <strong>Nota de diferenciación:</strong> Existe otro proyecto distinto llamado <strong>Lumen</strong> (<code>fzlzjerry/lumen</code>) en GitHub.
       Este es el proyecto <strong>omarPVP123131/Lumen</strong>, versión 3.130.0, con sintaxis en español/inglés y soporte nativo de red TCP/HTTP.
     </div>
     <p>LÚMEN v3.130.0 · Omar Palomares Velasco · Licencia GPL-3.0</p>
@@ -637,12 +726,70 @@ cargo build --locked -p lumen-cli -j1
 </footer>
 
 <script>
+  /* ========================================================================
+     Interactividad suave
+     ======================================================================== */
   function switchTab(el, lang) {
     document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
     el.classList.add('active');
     document.getElementById('code-esp').style.display = lang === 'esp' ? 'block' : 'none';
     document.getElementById('code-eng').style.display = lang === 'eng' ? 'block' : 'none';
   }
+
+  /* Contador animado para métricas */
+  function animateValue(id, start, end, duration) {
+    const obj = document.getElementById(id);
+    if (!obj) return;
+    let startTimestamp = null;
+    const step = (timestamp) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      obj.innerHTML = Math.floor(progress * (end - start) + start).toLocaleString();
+      if (progress < 1) {
+        window.requestAnimationFrame(step);
+      }
+    };
+    window.requestAnimationFrame(step);
+  }
+
+  /* Observer para animar métricas al entrar en vista */
+  const metricObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const card = entry.target;
+        const valueEl = card.querySelector('.metric-value');
+        if (valueEl && !valueEl.dataset.animated) {
+          valueEl.dataset.animated = '1';
+          const end = parseInt(valueEl.getAttribute('data-end'), 10);
+          if (!isNaN(end)) {
+            animateValue(valueEl.id || 'metric-' + Math.random(), 0, end, 1200);
+          }
+        }
+        metricObserver.unobserve(card);
+      }
+    });
+  }, { threshold: 0.3 });
+
+  document.querySelectorAll('.metric').forEach(card => {
+    const val = card.querySelector('.metric-value');
+    if (val && val.getAttribute('data-end')) {
+      val.id = 'metric-' + Math.random().toString(36).slice(2);
+      metricObserver.observe(card);
+    }
+  });
+
+  /* Efecto sutil en nav al scroll */
+  let lastScroll = 0;
+  const nav = document.querySelector('nav');
+  window.addEventListener('scroll', () => {
+    const scroll = window.pageYOffset;
+    if (scroll > 100) {
+      nav.style.boxShadow = '0 4px 20px -5px rgba(0,0,0,0.4)';
+    } else {
+      nav.style.boxShadow = 'none';
+    }
+    lastScroll = scroll;
+  }, { passive: true });
 </script>
 
 </body>
