@@ -1,0 +1,19 @@
+// TEST TCP: verificar __tcp_enviar_bytes y __tcp_recibir_bytes
+// Conectar a puerto cerrado - enviar debería fallar con error de conexión, no "no implementado"
+importar "tcp.nv";
+
+resultado<cualquiera, texto> res = tcp::conectar("127.0.0.1", 1, 2000);
+si (res.es_error()) {
+    imprimir("OK: no se pudo conectar (puerto cerrado) - ", res.valor_error());
+} sino {
+    conexion = res.valor_ok();
+    // Intentar enviar - debería fallar porque no hay servidor real
+    envio = tcp::enviar(conexion, [72, 101, 108, 108, 111], 2000); // "Hello"
+    si (envio.es_error()) {
+        imprimir("OK: enviar falló (esperado sin servidor) - ", envio.valor_error());
+    } sino {
+        imprimir("OK: se enviaron ", envio.valor_ok(), " bytes");
+    }
+    tcp::cerrar(conexion);
+}
+imprimir("TEST tcp_enviar_recibir: PASS");

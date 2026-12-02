@@ -3,6 +3,7 @@ use chrono::{Datelike, TimeZone, Timelike, Utc};
 use im::HashMap as ImMap;
 use lumen_codegen::bytecode::{Bytecode, DefaultValue, FuncMeta, Instruction, Opcode};
 use std::collections::HashMap;
+use std::io::{Read, Write};
 use std::sync::Arc;
 use std::sync::OnceLock;
 use unicode_normalization::UnicodeNormalization;
@@ -822,6 +823,10 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__task_spawn",
     "__tcp_accept",
     "__tcp_aceptar",
+    "__tcp_aceptar_conexion",
+    "__tcp_listener_accept",
+    "__tcp_cerrar_escucha",
+    "__tcp_listener_close",
     "__tcp_conectar",
     "__tcp_conectar_async",
     "__tcp_connect",
@@ -1040,6 +1045,12 @@ pub struct VM {
     #[allow(clippy::type_complexity)]
     main_saved: Option<(Vec<Value>, Vec<ScopeFrame>, Vec<Value>, Vec<u32>, usize)>,
     tcp_listener: Option<std::net::TcpListener>,
+    /// Conexiones TCP activas (ID -> TcpStream) para __tcp_abrir / __tcp_enviar_bytes / etc.
+    tcp_streams: HashMap<u64, std::net::TcpStream>,
+    /// Listeners TCP activos (ID -> TcpListener) para __tcp_crear_escucha / __tcp_aceptar_conexion
+    tcp_listeners: HashMap<u64, std::net::TcpListener>,
+    /// Contador para generar IDs únicos de conexiones y listeners TCP
+    next_tcp_id: u64,
     #[cfg(feature = "full")]
     #[allow(dead_code)]
     cluster_streams: HashMap<String, std::net::TcpStream>,
@@ -1206,6 +1217,9 @@ impl VM {
             #[cfg(any(feature = "extra", feature = "full"))]
             main_saved: None,
             tcp_listener: None,
+            tcp_streams: HashMap::new(),
+            tcp_listeners: HashMap::new(),
+            next_tcp_id: 1,
             #[cfg(feature = "full")]
             cluster_streams: HashMap::new(),
             #[cfg(feature = "full")]
@@ -4167,56 +4181,337 @@ impl VM {
             return Some(Ok(()));
         }
 
-        // ██ Stub builtins para servidor HTTP y TCP (desde Drive B11-B13) ██
-        // Estas funciones están declaradas en stdlib/http_minimo.nv y stdlib/tcp.nv
-        // pero su implementación nativa aún no está completa. Devolven error
-        // "no implementado" para que el código al menos compila.
-        if name == "__http_servidor_leer" || name == "__http_server_read_request" {
-            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                "no implementado: __http_servidor_leer",
-            ))))));
-            return Some(Ok(()));
-        }
-        if name == "__http_servidor_responder" || name == "__http_server_respond" {
-            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                "no implementado: __http_servidor_responder",
-            ))))));
-            return Some(Ok(()));
-        }
+        // ██ Builtins nativos TCP y HTTP servidor (implementación real) ██
+        // Estas funciones están declaradas en stdlib/tcp.nv y stdlib/http_minimo.nv.
+
+        // ── TCP: conectar ──
         if name == "__tcp_abrir" || name == "__tcp_open" {
-            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                "no implementado: __tcp_abrir",
-            ))))));
+            let addr = args.first().map(|v| format!("{}", v)).unwrap_or_default();
+            let port = args.get(1).and_then(|v| v.as_i64()).unwrap_or(0) as u16;
+            let timeout_ms = args.get(2).and_then(|v| v.as_i64()).unwrap_or(10000);
+            match std::net::TcpStream::connect(format!("{}:{}", addr, port)) {
+                Ok(stream) => {
+                    let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(timeout_ms as u64)));
+                    let _ = stream.set_write_timeout(Some(std::time::Duration::from_millis(timeout_ms as u64)));
+                    let id = self.next_tcp_id;
+                    self.next_tcp_id += 1;
+                    self.tcp_streams.insert(id, stream);
+                    self.push(Value::Exito(Box::new(Value::Int(id as i64))));
+                }
+                Err(e) => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        format!("tcp conectar falló: {}", e),
+                    ))))));
+                }
+            }
             return Some(Ok(()));
         }
+
+        // ── TCP: enviar bytes ──
         if name == "__tcp_enviar_bytes" || name == "__tcp_send_bytes" {
-            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                "no implementado: __tcp_enviar_bytes",
-            ))))));
+            let conn_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
+            let bytes = match args.get(1) {
+                Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_i64().map(|x| x as u8)).collect::<Vec<u8>>(),
+                _ => vec![],
+            };
+            let _timeout_ms = args.get(2).and_then(|v| v.as_i64()).unwrap_or(10000);
+            match self.tcp_streams.get_mut(&conn_id) {
+                Some(stream) => match stream.write_all(&bytes) {
+                    Ok(()) => {
+                        self.push(Value::Exito(Box::new(Value::Int(bytes.len() as i64))));
+                    }
+                    Err(e) => {
+                        self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                            format!("tcp enviar falló: {}", e),
+                        ))))));
+                    }
+                },
+                None => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        "conexión TCP no encontrada".to_string(),
+                    ))))));
+                }
+            }
             return Some(Ok(()));
         }
+
+        // ── TCP: recibir bytes ──
         if name == "__tcp_recibir_bytes" || name == "__tcp_receive_bytes" {
-            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                "no implementado: __tcp_recibir_bytes",
-            ))))));
+            let conn_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
+            let max_bytes = args.get(1).and_then(|v| v.as_i64()).unwrap_or(65536) as usize;
+            let _timeout_ms = args.get(2).and_then(|v| v.as_i64()).unwrap_or(10000);
+            match self.tcp_streams.get_mut(&conn_id) {
+                Some(stream) => {
+                    let mut buf = vec![0u8; max_bytes];
+                    match stream.read(&mut buf) {
+                        Ok(0) => {
+                            // EOF - conexión cerrada por el remoto
+                            self.push(Value::Exito(Box::new(Value::arr(vec![]))));
+                        }
+                        Ok(n) => {
+                            let received: Vec<Value> = buf[..n].iter().map(|&b| Value::Int(b as i64)).collect();
+                            self.push(Value::Exito(Box::new(Value::arr(received))));
+                        }
+                        Err(e) => {
+                            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                                format!("tcp recibir falló: {}", e),
+                            ))))));
+                        }
+                    }
+                }
+                None => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        "conexión TCP no encontrada".to_string(),
+                    ))))));
+                }
+            }
             return Some(Ok(()));
         }
+
+        // ── TCP: cerrar ──
         if name == "__tcp_cerrar" || name == "__tcp_close" {
-            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                "no implementado: __tcp_cerrar",
-            ))))));
+            let conn_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
+            match self.tcp_streams.remove(&conn_id) {
+                Some(stream) => {
+                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                    self.push(Value::Exito(Box::new(Value::Bool(true))));
+                }
+                None => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        "conexión TCP no encontrada".to_string(),
+                    ))))));
+                }
+            }
             return Some(Ok(()));
         }
+
+        // ── TCP: crear escucha ──
         if name == "__tcp_crear_escucha" || name == "__tcp_listener_open" {
-            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                "no implementado: __tcp_crear_escucha",
-            ))))));
+            let addr = args.first().map(|v| format!("{}", v)).unwrap_or_default();
+            let port = args.get(1).and_then(|v| v.as_i64()).unwrap_or(0) as u16;
+            let _backlog = args.get(2).and_then(|v| v.as_i64()).unwrap_or(16);
+            match std::net::TcpListener::bind(format!("{}:{}", addr, port)) {
+                Ok(listener) => {
+                    let _ = listener.set_nonblocking(false);
+                    let id = self.next_tcp_id;
+                    self.next_tcp_id += 1;
+                    self.tcp_listeners.insert(id, listener);
+                    self.push(Value::Exito(Box::new(Value::Int(id as i64))));
+                }
+                Err(e) => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        format!("tcp escuchar falló: {}", e),
+                    ))))));
+                }
+            }
             return Some(Ok(()));
         }
+
+        // ── TCP: puerto local ──
         if name == "__tcp_puerto_local" || name == "__tcp_listener_port" {
-            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
-                "no implementado: __tcp_puerto_local",
-            ))))));
+            let listener_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
+            match self.tcp_listeners.get(&listener_id) {
+                Some(listener) => match listener.local_addr() {
+                    Ok(addr) => {
+                        self.push(Value::Exito(Box::new(Value::Int(addr.port() as i64))));
+                    }
+                    Err(e) => {
+                        self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                            format!("tcp puerto_local falló: {}", e),
+                        ))))));
+                    }
+                },
+                None => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        "listener TCP no encontrado".to_string(),
+                    ))))));
+                }
+            }
+            return Some(Ok(()));
+        }
+
+        // ── TCP: aceptar conexión ──
+        if name == "__tcp_aceptar_conexion" || name == "__tcp_listener_accept" {
+            let listener_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
+            let _timeout_ms = args.get(1).and_then(|v| v.as_i64()).unwrap_or(10000);
+            match self.tcp_listeners.get_mut(&listener_id) {
+                Some(listener) => match listener.accept() {
+                    Ok((stream, _addr)) => {
+                        let id = self.next_tcp_id;
+                        self.next_tcp_id += 1;
+                        self.tcp_streams.insert(id, stream);
+                        self.push(Value::Exito(Box::new(Value::Int(id as i64))));
+                    }
+                    Err(e) => {
+                        self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                            format!("tcp aceptar falló: {}", e),
+                        ))))));
+                    }
+                },
+                None => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        "listener TCP no encontrado".to_string(),
+                    ))))));
+                }
+            }
+            return Some(Ok(()));
+        }
+
+        // ── TCP: cerrar escucha ──
+        if name == "__tcp_cerrar_escucha" || name == "__tcp_listener_close" {
+            let listener_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
+            match self.tcp_listeners.remove(&listener_id) {
+                Some(listener) => {
+                    drop(listener);
+                    self.push(Value::Exito(Box::new(Value::Bool(true))));
+                }
+                None => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        "listener TCP no encontrado".to_string(),
+                    ))))));
+                }
+            }
+            return Some(Ok(()));
+        }
+
+        // ── HTTP servidor: leer petición ──
+        if name == "__http_servidor_leer" || name == "__http_server_read_request" {
+            let conn_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
+            let _timeout_ms = args.get(2).and_then(|v| v.as_i64()).unwrap_or(10000);
+            match self.tcp_streams.get_mut(&conn_id) {
+                Some(stream) => {
+                    // Leer datos hasta encontrar \r\n\r\n (fin de cabeceras)
+                    let mut buf = [0u8; 8192];
+                    let mut total_read = 0usize;
+                    loop {
+                        if total_read >= buf.len() {
+                            break;
+                        }
+                        match stream.read(&mut buf[total_read..]) {
+                            Ok(0) => break, // EOF
+                            Ok(n) => {
+                                total_read += n;
+                                // Buscar fin de cabeceras HTTP
+                                if total_read >= 4 {
+                                    if let Some(pos) = buf[..total_read].windows(4).position(|w| w == b"\r\n\r\n") {
+                                        total_read = pos + 4;
+                                        break;
+                                    }
+                                }
+                            }
+                            Err(e) => {
+                                self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                                    format!("http leer falló: {}", e),
+                                ))))));
+                                return Some(Ok(()));
+                            }
+                        }
+                    }
+
+                    let data = &buf[..total_read];
+                    let data_str = String::from_utf8_lossy(data);
+
+                    // Separar cabeceras de cuerpo
+                    let (headers_part, body_part) = if let Some(idx) = data_str.find("\r\n\r\n") {
+                        (&data_str[..idx], &data_str[idx + 4..])
+                    } else {
+                        (data_str.as_ref(), "")
+                    };
+
+                    // Parsear primera línea: METHOD PATH HTTP/1.1
+                    let (metodo, ruta) = if let Some(first_line_end) = headers_part.find("\r\n") {
+                        let first_line = &headers_part[..first_line_end];
+                        let parts: Vec<&str> = first_line.split_whitespace().collect();
+                        if parts.len() >= 2 {
+                            (parts[0].to_string(), parts[1].to_string())
+                        } else {
+                            ("GET".to_string(), "/".to_string())
+                        }
+                    } else {
+                        ("GET".to_string(), "/".to_string())
+                    };
+
+                    // Parsear cabeceras
+                    let mut cabeceras: Vec<Value> = vec![];
+                    for line in headers_part.lines().skip(1) {
+                        if let Some(colon_idx) = line.find(':') {
+                            let key = line[..colon_idx].trim().to_string();
+                            let value = line[colon_idx + 1..].trim().to_string();
+                            let par = Value::arr(vec![
+                                Value::str(key),
+                                Value::str(value),
+                            ]);
+                            cabeceras.push(par);
+                        }
+                    }
+
+                    // Cuerpo como lista de enteros
+                    let cuerpo: Vec<Value> = body_part.bytes().map(|b| Value::Int(b as i64)).collect();
+
+                    let tupla = Value::arr(vec![
+                        Value::str(metodo),
+                        Value::str(ruta),
+                        Value::arr(cabeceras),
+                        Value::arr(cuerpo),
+                    ]);
+
+                    self.push(Value::Exito(Box::new(tupla)));
+                }
+                None => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        "conexión TCP no encontrada".to_string(),
+                    ))))));
+                }
+            }
+            return Some(Ok(()));
+        }
+
+        // ── HTTP servidor: responder ──
+        if name == "__http_servidor_responder" || name == "__http_server_respond" {
+            let conn_id = args.first().and_then(|v| v.as_i64()).unwrap_or(-1) as u64;
+            let estado = args.get(1).and_then(|v| v.as_i64()).unwrap_or(200);
+            let tipo_contenido = args.get(2).map(|v| format!("{}", v)).unwrap_or_else(|| "text/plain".to_string());
+            let cuerpo = match args.get(3) {
+                Some(Value::Array(items)) => items.iter().filter_map(|v| v.as_i64().map(|x| x as u8)).collect::<Vec<u8>>(),
+                _ => vec![],
+            };
+            let _timeout_ms = args.get(4).and_then(|v| v.as_i64()).unwrap_or(10000);
+
+            let estado_texto = match estado {
+                200 => "OK",
+                201 => "Created",
+                400 => "Bad Request",
+                404 => "Not Found",
+                500 => "Internal Server Error",
+                _ => "OK",
+            };
+
+            let respuesta = format!(
+                "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                estado, estado_texto, tipo_contenido, cuerpo.len()
+            );
+
+            match self.tcp_streams.get_mut(&conn_id) {
+                Some(stream) => {
+                    let mut response_bytes = respuesta.into_bytes();
+                    response_bytes.extend_from_slice(&cuerpo);
+                    match stream.write_all(&response_bytes) {
+                        Ok(()) => {
+                            self.push(Value::Exito(Box::new(Value::Bool(true))));
+                        }
+                        Err(e) => {
+                            self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                                format!("http responder falló: {}", e),
+                            ))))));
+                        }
+                    }
+                }
+                None => {
+                    self.push(Value::Exito(Box::new(Value::Error(Box::new(Value::str(
+                        "conexión TCP no encontrada".to_string(),
+                    ))))));
+                }
+            }
             return Some(Ok(()));
         }
 

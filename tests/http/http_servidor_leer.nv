@@ -1,0 +1,20 @@
+// TEST HTTP: verificar que __http_servidor_leer no devuelve "no implementado"
+// Conectar a puerto cerrado y leer - debería fallar con error de conexión, no "no implementado"
+importar "http_minimo.nv";
+
+// http_minimo.nv usa __http_servidor_leer directamente, no a través de un prefijo de modulo.
+// Vamos a probar que al menos la funcion existe y no es stub.
+// Crear una conexion falsa (cualquiera) y intentar leer - fallara pero no con "no implementado"
+resultado<PeticionHTTPMinima, texto> res = leer_peticion(0, 2000);
+si (res.es_error()) {
+    msg = res.valor_error();
+    si (msg == "no implementado: __http_servidor_leer") {
+        imprimir("FAIL: aun es stub - __http_servidor_leer no implementado");
+    } sino {
+        imprimir("OK: no es stub - error real: ", msg);
+        imprimir("TEST http_servidor_leer: PASS");
+    }
+} sino {
+    imprimir("OK: peticion leida - metodo: ", res.valor_ok().metodo);
+    imprimir("TEST http_servidor_leer: PASS");
+}
