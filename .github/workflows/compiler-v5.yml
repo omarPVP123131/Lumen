@@ -302,7 +302,8 @@ jobs:
           LUMEN="./target/release/lumen"
           mkdir -p /tmp/cback
 
-          cp tests/c-backend/simple.nv /tmp/cback/simple.nv
+          # Programa simple: 42
+          echo 'imprimir(42);' > /tmp/cback/simple.nv
           "${LUMEN}" build "${COMPILER}" /tmp/cback/simple.nv --aot c 2>&1
           test -x /tmp/cback/simple && echo "✓ C binary compiled"
           OUTPUT=$(/tmp/cback/simple 2>&1)
@@ -315,7 +316,17 @@ jobs:
           COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
           LUMEN="./target/release/lumen"
 
-          cp tests/c-backend/control.nv /tmp/cback/control.nv
+          cat > /tmp/cback/control.nv << 'EOF'
+texto msg = "Hola Mundo";
+entero i = 0;
+si (i < 5) {
+    imprimir(msg);
+}
+mientras (i < 3) {
+    i = i + 1;
+}
+imprimir(i);
+EOF
           "${LUMEN}" build "${COMPILER}" /tmp/cback/control.nv --aot c 2>&1
           test -x /tmp/cback/control && echo "✓ C control binary compiled"
           OUTPUT=$(/tmp/cback/control 2>&1)
@@ -329,7 +340,15 @@ jobs:
           COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
           LUMEN="./target/release/lumen"
 
-          cp tests/c-backend/struct.nv /tmp/cback/struct.nv
+          cat > /tmp/cback/struct.nv << 'EOF'
+estructura Persona {
+    nombre: texto,
+    edad: entero
+}
+Persona persona = Persona { nombre: "Juan", edad: 30 };
+imprimir(persona["nombre"]);
+imprimir(persona["edad"]);
+EOF
           "${LUMEN}" build "${COMPILER}" /tmp/cback/struct.nv --aot c 2>&1
           test -x /tmp/cback/struct && echo "✓ C struct binary compiled"
           OUTPUT=$(/tmp/cback/struct 2>&1)
@@ -343,7 +362,15 @@ jobs:
           COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
           LUMEN="./target/release/lumen"
 
-          cp tests/c-backend/bench.nv /tmp/cback/bench.nv
+          cat > /tmp/cback/bench.nv << 'EOF'
+texto res_val = "";
+numero i = 0;
+mientras (i < 100000) {
+    res_val = res_val ++ a_texto(i);
+    i = i + 1;
+}
+imprimir(res_val);
+EOF
           "${LUMEN}" build "${COMPILER}" /tmp/cback/bench.nv --aot c 2>&1
           test -x /tmp/cback/bench && echo "✓ C bench binary compiled"
           START=$(date +%s%N)
