@@ -1,0 +1,1 @@
+entero r = 10 |> duplicar() |> sumar(5);

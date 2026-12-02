@@ -1,0 +1,11 @@
+// TEST TCP: verificar que __tcp_crear_escucha y __tcp_puerto_local funcionan
+importar "tcp.nv";
+
+sea res = tcp_escuchar("127.0.0.1", 0, 16);
+sea res_texto = a_texto(res);
+si (__str_contiene(res_texto, "no implementado")) {
+    imprimir("FAIL: aun es stub - __tcp_crear_escucha no implementado");
+} sino {
+    imprimir("OK: no es stub - resultado: ", res_texto);
+    imprimir("TEST tcp_crear_escucha: PASS");
+}

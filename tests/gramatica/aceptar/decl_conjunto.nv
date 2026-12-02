@@ -1,0 +1,1 @@
+estructura Caja { valor:entero } rasgo Medible { tipo Unidad=entero; funcion entero medir(este); } impl Medible para Caja { tipo Unidad=entero; funcion entero medir(este){retornar este.valor;} }

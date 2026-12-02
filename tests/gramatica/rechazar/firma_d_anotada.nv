@@ -1,0 +1,1 @@
+funcion sumar(a: entero, b: entero): entero { retornar a+b; }

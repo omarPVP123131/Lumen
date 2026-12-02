@@ -1,0 +1,1 @@
+funcion T identidad<T: Rasgo>(T valor) { retornar valor; }

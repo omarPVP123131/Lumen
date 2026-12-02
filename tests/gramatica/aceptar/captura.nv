@@ -1,0 +1,1 @@
+entero factor=2; sea f=funcion(entero x) { retornar x*factor; };

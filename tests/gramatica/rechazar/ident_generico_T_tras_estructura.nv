@@ -1,0 +1,1 @@
+estructura Caja<T>{campo:T} Caja<T> x=datos;

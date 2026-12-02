@@ -1,0 +1,9 @@
+// TEST HTTP: verificar que __http_servidor_responder no devuelve "no implementado"
+sea res = __http_servidor_responder(0, 200, "text/plain", [72, 105], 2000);
+sea res_texto = a_texto(res);
+si (__str_contiene(res_texto, "no implementado")) {
+    imprimir("FAIL: aun es stub - __http_servidor_responder no implementado");
+} sino {
+    imprimir("OK: no es stub - resultado: ", res_texto);
+    imprimir("TEST http_servidor_responder: PASS");
+}

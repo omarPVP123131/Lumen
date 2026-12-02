@@ -1,0 +1,10 @@
+// TEST HTTP: verificar que __http_servidor_leer no devuelve "no implementado"
+// Conectar a puerto cerrado y leer - debería fallar con error real, no "no implementado"
+sea res = __http_servidor_leer(0, 2000);
+sea res_texto = a_texto(res);
+si (__str_contiene(res_texto, "no implementado")) {
+    imprimir("FAIL: aun es stub - __http_servidor_leer no implementado");
+} sino {
+    imprimir("OK: no es stub - resultado: ", res_texto);
+    imprimir("TEST http_servidor_leer: PASS");
+}

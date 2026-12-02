@@ -1,0 +1,34 @@
+// HTTP/1.1 servidor mínimo sobre ConexionTCP; Linux, una petición y cierre.
+// Contrato: docs/desarrollo/contrato-http-servidor-0013.md.
+// Tipos nuevos: no modifica los RespuestaHTTP existentes en red/servidor.
+estructura PeticionHTTPMinima {
+    metodo: texto,
+    ruta: texto,
+    cabeceras: lista<(texto, texto)>,
+    cuerpo: lista<entero>
+}
+estructura RespuestaHTTPMinima {
+    estado: entero,
+    tipo_contenido: texto,
+    cuerpo: lista<entero>
+}
+funcion resultado<PeticionHTTPMinima, texto> leer_peticion(cualquiera conexion, entero plazo_ms = 10000) {
+    sea datos = intentar __http_servidor_leer(conexion, plazo_ms);
+    retornar exito(PeticionHTTPMinima { metodo: datos.0, ruta: datos.1, cabeceras: datos.2, cuerpo: datos.3 });
+}
+funcion resultado<PeticionHTTPMinima, texto> read_request(cualquiera connection, entero timeout_ms = 10000) {
+    sea data = intentar __http_server_read_request(connection, timeout_ms);
+    retornar exito(PeticionHTTPMinima { metodo: data.0, ruta: data.1, cabeceras: data.2, cuerpo: data.3 });
+}
+funcion RespuestaHTTPMinima respuesta(entero estado, lista<entero> cuerpo, texto tipo_contenido = "application/octet-stream") {
+    retornar RespuestaHTTPMinima { estado: estado, tipo_contenido: tipo_contenido, cuerpo: cuerpo };
+}
+funcion RespuestaHTTPMinima response(entero status, lista<entero> body, texto content_type = "application/octet-stream") {
+    retornar respuesta(status, body, content_type);
+}
+funcion resultado<booleano, texto> responder(cualquiera conexion, RespuestaHTTPMinima respuesta, entero plazo_ms = 10000) {
+    retornar __http_servidor_responder(conexion, respuesta.estado, respuesta.tipo_contenido, respuesta.cuerpo, plazo_ms);
+}
+funcion resultado<booleano, texto> respond(cualquiera connection, RespuestaHTTPMinima response, entero timeout_ms = 10000) {
+    retornar __http_server_respond(connection, response.estado, response.tipo_contenido, response.cuerpo, timeout_ms);
+}

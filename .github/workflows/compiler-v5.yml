@@ -1,0 +1,514 @@
+name: Lumen Compiler v5 — CI / No-Regression
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - 'stdlib/compiler/compiler_v5.nv'
+      - '.github/workflows/compiler-v5.yml'
+      - 'scripts/release/build-compiler-v5.sh'
+      - 'scripts/release/package-compiler-v5.sh'
+      - 'test/compiler-v5/**'
+  pull_request:
+    paths:
+      - 'stdlib/compiler/compiler_v5.nv'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión del release (ej: 0.1.0)'
+        required: false
+        default: 'dev'
+      create_release:
+        description: 'Crear release experimental en GitHub'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_JOBS: 4
+  PYTHONUTF8: 1
+  RUST_BACKTRACE: 1
+  LUMEN_VERSION: 3.102.33
+
+jobs:
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # 1. Build del runtime de Lumen (Release)
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  build-lumen:
+    name: Build Lumen Runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      lumen_bin: target/release/lumen
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build Lumen runtime (release)
+        run: cargo build --bin lumen --release
+
+      - name: Verify lumen binary exists and runs
+        run: |
+          test -x target/release/lumen && echo "✓ Lumen binary ready"
+          ./target/release/lumen --version 2>&1 || echo "ℹ Binary OK (no --version flag)"
+          ./target/release/lumen --help 2>&1 | head -5 || true
+
+      - name: Upload lumen binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-runtime-binary
+          path: target/release/lumen
+          retention-days: 30
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # 2. Build del compilador v5 a bytecode
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  build-compiler-v5:
+    name: Build Compiler v5
+    needs: build-lumen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      compiler_path: dist/compiler-v5/compiler_v5.nvc
+      version: ${{ steps.set-version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download lumen binary
+        uses: actions/download-artifact@v4
+        with:
+          name: lumen-runtime-binary
+          path: target/release
+
+      - name: Make lumen binary executable
+        run: chmod +x target/release/lumen
+
+      - name: Verify lumen binary runs
+        run: ./target/release/lumen --help 2>&1 | head -3
+
+      - name: Set version
+        id: set-version
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          if [[ -z "${VERSION}" || "${VERSION}" == "dev" ]]; then
+            VERSION="0.1.0-${{ github.run_number }}-${{ github.sha }}"
+          fi
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "📦 Version: ${VERSION}"
+
+      - name: Build compiler_v5.nv to bytecode
+        run: |
+          mkdir -p dist/compiler-v5
+          ./target/release/lumen build stdlib/compiler/compiler_v5.nv
+          cp stdlib/compiler/compiler_v5.nvc dist/compiler-v5/compiler_v5.nvc
+          cp dist/compiler-v5/compiler_v5.nvc "dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}.nvc"
+          echo "✓ Compiler v5 built: dist/compiler-v5/compiler_v5.nvc"
+
+      - name: Verify .nvc output exists and is non-empty
+        run: |
+          test -s dist/compiler-v5/compiler_v5.nvc && echo "✓ .nvc file is valid (non-empty)"
+          wc -c dist/compiler-v5/compiler_v5.nvc
+
+      - name: Upload compiler bytecode
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-v5-bytecode-${{ steps.set-version.outputs.version }}
+          path: dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}.nvc
+          retention-days: 30
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # 3. Smoke tests: verificar que el lenguaje no se rompe (18 pruebas)
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  smoke-tests:
+    name: Smoke Tests (Language Regression)
+    needs: [build-compiler-v5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download lumen binary
+        uses: actions/download-artifact@v4
+        with:
+          name: lumen-runtime-binary
+          path: target/release
+
+      - name: Download compiler bytecode
+        uses: actions/download-artifact@v4
+        with:
+          name: compiler-v5-bytecode-${{ needs.build-compiler-v5.outputs.version }}
+          path: dist/compiler-v5
+
+      - name: Make lumen binary executable
+        run: chmod +x target/release/lumen
+
+      - name: Set version
+        id: set-version
+        run: |
+          echo "version=${{ needs.build-compiler-v5.outputs.version }}" >> $GITHUB_OUTPUT
+
+      - name: Run comprehensive smoke tests (18 tests)
+        run: |
+          VERSION="${{ needs.build-compiler-v5.outputs.version }}"
+          COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
+          LUMEN="./target/release/lumen"
+          PASS=0
+          FAIL=0
+
+          run_test() {
+            local name="$1"
+            local source="$2"
+            local expected="$3"
+            echo -n "  Test: ${name} ... "
+            echo "${source}" > /tmp/smoke_${name}.nv
+            "${LUMEN}" run "${COMPILER}" /tmp/smoke_${name}.nv 2>/dev/null
+            if [ $? -ne 0 ]; then
+              echo "✗ COMPILE FAILED"
+              FAIL=$((FAIL+1))
+              return
+            fi
+            OUTPUT=$("${LUMEN}" run /tmp/smoke_${name}.nvc 2>&1)
+            if echo "${OUTPUT}" | grep -q "${expected}"; then
+              echo "✓ PASS"
+              PASS=$((PASS+1))
+            else
+              echo "✗ FAIL (expected '${expected}', got '${OUTPUT}')"
+              FAIL=$((FAIL+1))
+            fi
+          }
+
+          # ── Declaración de variables ──
+          run_test "vardecl" 'texto hola = "Hola, Mundo";' ""
+
+          # ── Lectura de variable ──
+          run_test "ident" 'texto x = "Mundo"; imprimir(x);' "Mundo"
+
+          # ── Asignación ──
+          run_test "assign" 'texto x = "Hola"; x = "Mundo"; imprimir(x);' "Mundo"
+
+          # ── Comparación == ──
+          run_test "eq" 'entero y = 42; si (y == 42) { imprimir("IGUAL: ", y); }' "IGUAL: 42"
+
+          # ── Comparación != ──
+          run_test "neq" 'entero y = 42; si (y != 43) { imprimir("DIFERENTE"); }' "DIFERENTE"
+
+          # ── Comparación < ──
+          run_test "lt" 'entero a = 5; si (a < 10) { imprimir("MENOR"); }' "MENOR"
+
+          # ── Const folding numérico ──
+          run_test "cf_num" 'imprimir(2 + 3);' "5"
+          run_test "cf_eq" 'si (10 == 10) { imprimir("IGUAL"); }' "IGUAL"
+          run_test "cf_mul" 'imprimir(6 * 7);' "42"
+
+          # ── Const folding de texto (2 partes) ──
+          run_test "cf_str2" 'imprimir("Hola" ++ "Mundo");' "HolaMundo"
+
+          # ── Const folding de texto (3+ partes — rope) ──
+          run_test "cf_str3" 'imprimir("A" ++ "B" ++ "C");' "ABC"
+
+          # ── Rope con variables ──
+          run_test "rope_vars" 'texto a = "Hola"; texto b = " "; texto c = "Mundo"; imprimir(a ++ b ++ c);' "Hola Mundo"
+
+          # ── Print con múltiples argumentos ──
+          run_test "print_args" 'imprimir("Hola", " Mundo", 42);' "Hola Mundo42"
+
+          # ── Dead Code Elimination ──
+          run_test "dce" 'funcion entero foo() { retornar 42; imprimir("nunca se ejecuta"); } imprimir(foo());' "42"
+
+          # ── Función con retorno ──
+          run_test "func_ret" 'funcion entero doble(entero x) { retornar x * 2; } imprimir(doble(21));' "42"
+
+          # ── Condicional ──
+          run_test "if_else" 'entero x = 5; si (x > 3) { imprimir("MAYOR"); } sino { imprimir("MENOR"); }' "MAYOR"
+
+          # ── Bucle mientras ──
+          run_test "while" 'entero i = 0; mientras (i < 3) { i = i + 1; } imprimir(i);' "3"
+
+          # ── No stack underflow en ejecución ──
+          echo -n "  Test: no_stack_underflow ... "
+          echo 'imprimir("test"); entero a = 1 + 2 * 3; texto s = "hola" ++ "mundo"; si (a == 7) { imprimir("ok"); }' > /tmp/smoke_nosu.nv
+          "${LUMEN}" run "${COMPILER}" /tmp/smoke_nosu.nv 2>/dev/null
+          OUTPUT=$("${LUMEN}" run /tmp/smoke_nosu.nvc 2>&1)
+          if echo "${OUTPUT}" | grep -q "ok" && ! echo "${OUTPUT}" | grep -qi "stack underflow"; then
+            echo "✓ PASS"
+            PASS=$((PASS+1))
+          else
+            echo "✗ FAIL (got '${OUTPUT}')"
+            FAIL=$((FAIL+1))
+          fi
+
+          echo ""
+          echo "══════════════════════════════════════════════════════════════════════════════"
+          echo "  Pruebas de humo: ${PASS} aprobadas, ${FAIL} fallidas"
+          echo "══════════════════════════════════════════════════════════════════════════════"
+          test ${FAIL} -eq 0
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # 5. Backend C nativo: verificar que GCC compila el .c generado
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  c-backend-test:
+    name: C Native Backend Test
+    needs: [build-compiler-v5, smoke-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download lumen binary
+        uses: actions/download-artifact@v4
+        with:
+          name: lumen-runtime-binary
+          path: target/release
+
+      - name: Download compiler bytecode
+        uses: actions/download-artifact@v4
+        with:
+          name: compiler-v5-bytecode-${{ needs.build-compiler-v5.outputs.version }}
+          path: dist/compiler-v5
+
+      - name: Make lumen binary executable
+        run: chmod +x target/release/lumen
+
+      - name: Set version
+        id: set-version
+        run: |
+          echo "version=${{ needs.build-compiler-v5.outputs.version }}" >> $GITHUB_OUTPUT
+
+      - name: Verify GCC is available
+        run: |
+          gcc --version | head -1
+          echo "✓ GCC available for C backend"
+
+      - name: Test C backend with simple program
+        run: |
+          VERSION="${{ needs.build-compiler-v5.outputs.version }}"
+          COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
+          LUMEN="./target/release/lumen"
+          mkdir -p /tmp/cback
+
+          # Programa simple: 42
+          echo 'imprimir(42);' > /tmp/cback/simple.nv
+          "${LUMEN}" build "${COMPILER}" /tmp/cback/simple.nv --aot c 2>&1
+          test -x /tmp/cback/simple && echo "✓ C binary compiled"
+          OUTPUT=$(/tmp/cback/simple 2>&1)
+          echo "  Output: ${OUTPUT}"
+          echo "${OUTPUT}" | grep -q "42" && echo "✓ C backend simple test: CORRECT" || (echo "✗ C backend simple test: FAILED" && exit 1)
+
+      - name: Test C backend with if/while
+        run: |
+          VERSION="${{ needs.build-compiler-v5.outputs.version }}"
+          COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
+          LUMEN="./target/release/lumen"
+          mkdir -p /tmp/cback
+
+          printf 'texto msg = "Hola Mundo";\nentero i = 0;\nsi (i < 5) {\n    imprimir(msg);\n}\nmientras (i < 3) {\n    i = i + 1;\n}\nimprimir(i);\n' > /tmp/cback/control.nv
+          "${LUMEN}" build "${COMPILER}" /tmp/cback/control.nv --aot c 2>&1
+          test -x /tmp/cback/control && echo "✓ C control binary compiled"
+          OUTPUT=$(/tmp/cback/control 2>&1)
+          echo "  Output: ${OUTPUT}"
+          echo "${OUTPUT}" | grep -q "Hola Mundo" && echo "✓ C backend if test: CORRECT" || (echo "✗ C backend if test: FAILED" && exit 1)
+          echo "${OUTPUT}" | grep -q "3" && echo "✓ C backend while test: CORRECT" || (echo "✗ C backend while test: FAILED" && exit 1)
+
+      - name: Test C backend with structs
+        run: |
+          VERSION="${{ needs.build-compiler-v5.outputs.version }}"
+          COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
+          LUMEN="./target/release/lumen"
+          mkdir -p /tmp/cback
+
+          printf 'estructura Persona {\n    nombre: texto,\n    edad: entero\n}\nPersona persona = Persona { nombre: "Juan", edad: 30 };\nimprimir(persona["nombre"]);\nimprimir(persona["edad"]);\n' > /tmp/cback/struct.nv
+          "${LUMEN}" build "${COMPILER}" /tmp/cback/struct.nv --aot c 2>&1
+          test -x /tmp/cback/struct && echo "✓ C struct binary compiled"
+          OUTPUT=$(/tmp/cback/struct 2>&1)
+          echo "  Output: ${OUTPUT}"
+          echo "${OUTPUT}" | grep -q "Juan" && echo "✓ C backend struct field: CORRECT" || (echo "✗ C backend struct field: FAILED" && exit 1)
+          echo "${OUTPUT}" | grep -q "30" && echo "✓ C backend struct int: CORRECT" || (echo "✗ C backend struct int: FAILED" && exit 1)
+
+      - name: Test C backend performance (100k loop)
+        run: |
+          VERSION="${{ needs.build-compiler-v5.outputs.version }}"
+          COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
+          LUMEN="./target/release/lumen"
+
+          printf 'texto res_val = "";\nnumero i = 0;\nmientras (i < 100000) {\n    res_val = res_val ++ a_texto(i);\n    i = i + 1;\n}\nimprimir(res_val);\n' > /tmp/cback/bench.nv
+          "${LUMEN}" build "${COMPILER}" /tmp/cback/bench.nv --aot c 2>&1
+          test -x /tmp/cback/bench && echo "✓ C bench binary compiled"
+          START=$(date +%s%N)
+          OUTPUT=$(/tmp/cback/bench 2>&1)
+          END=$(date +%s%N)
+          ELAPSED_MS=$(( (END - START) / 1000000 ))
+          echo "  Output length: ${#OUTPUT}"
+          echo "  Time: ${ELAPSED_MS}ms"
+          test "${ELAPSED_MS}" -lt 5000 && echo "✓ C backend performance: FAST (< 5s)" || echo "⚠ C backend performance: SLOW (> 5s)"
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # 6. Empaquetado del release
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  package:
+    name: Package Release
+    needs: [c-backend-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      package_path: dist/compiler-v5/lumen-compiler-v5-${{ steps.set-version.outputs.version }}.tar.gz
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download compiler bytecode + fixpoint
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/compiler-v5
+          merge-multiple: true
+
+      - name: Set version
+        id: set-version
+        run: |
+          echo "version=${{ needs.build-compiler-v5.outputs.version }}" >> $GITHUB_OUTPUT
+
+      - name: Package compiler v5
+        run: |
+          VERSION="${{ needs.build-compiler-v5.outputs.version }}"
+          bash scripts/release/package-compiler-v5.sh "${VERSION}" dist/compiler-v5
+          echo "package_path=dist/compiler-v5/lumen-compiler-v5-${VERSION}.tar.gz" >> $GITHUB_OUTPUT
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumen-compiler-v5-${{ steps.set-version.outputs.version }}
+          path: |
+            dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}.nvc
+            dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}_fixpoint.nvc
+            dist/compiler-v5/lumen-compiler-v5-${{ steps.set-version.outputs.version }}.tar.gz
+            dist/compiler-v5/lumen-compiler-v5-${{ steps.set-version.outputs.version }}.zip
+            dist/compiler-v5/lumen-compiler-v5-${{ steps.set-version.outputs.version }}.sha256
+          retention-days: 30
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # 7. Release experimental (solo manual)
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  release-experimental:
+    name: Create Experimental Release
+    needs: package
+    if: github.event.inputs.create_release == 'true' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: lumen-compiler-v5-${{ needs.package.outputs.version }}
+          path: dist/release-download
+
+      - name: Create GitHub Release (experimental/prerelease)
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: compiler-v5-${{ needs.package.outputs.version }}
+          name: "Lumen Compiler v5 — ${{ needs.package.outputs.version }} (Experimental)"
+          body: |
+            # Lumen Compiler v5 — Self-Hosted Experimental Release
+
+            ## ✅ Estado: Experimental / MVP
+
+            Este es un release experimental del compilador autocompilado v5 de Lumen.
+            Cumple el criterio de aceptación de auto-compilación y ejecución de bytecode.
+
+            ## Optimizaciones incluidas
+
+            - ✅ Const folding numérico (`2 + 3` → `5`, `10 == 10` → `verdadero`)
+            - ✅ Const folding de texto (`"A" ++ "B" ++ "C"` → `"ABC"`)
+            - ✅ Dead Code Elimination local (código después de `Ret`/`Halt`)
+            - ✅ Rope optimization (detección de cadenas de concatenación encadenadas)
+            - ✅ **DCE Global ACTIVO** (reemplaza cuerpos de funciones no llamadas con RET)
+            - ✅ **Inlining ACTIVO** (verificado vía disassembly: `obtener_cero()` → `PushInt @0`)
+            - ✅ **Backend C nativo** (genera código C compilable con GCC, incluye structs)
+            - ✅ Fixpoint byte-IDENTICAL (compilación determinista)
+
+            ## Pruebas verificadas en CI
+
+            - VarDecl, Ident, Assign
+            - Comparaciones `==`, `!=`, `<`
+            - Const folding numérico y de texto
+            - Rope con variables y literales
+            - Print con múltiples argumentos
+            - DCE (código muerto eliminado)
+            - Funciones con retorno
+            - Condicionales y bucles
+            - No "Stack underflow"
+            - **Backend C: programa simple, if/while, structs, benchmark 100k**
+
+            ## Uso rápido
+
+            ```bash
+            # Compilar un programa .nv a bytecode .nvc
+            ./compiler_v5.nvc programa.nv -o salida.nvc
+
+            # Ejecutar bytecode
+            lumen run salida.nvc
+
+            # Autocompilación (fixpoint)
+            ./compiler_v5.nvc compiler_v5.nv -o compiler_v5_self.nvc
+
+            # Backend C nativo
+            ./compiler_v5.nvc programa.nv --aot c -o programa_c
+            ./programa_c
+            ```
+
+            ## Limitaciones (MVP)
+
+            - Strings COW reales requieren cambios en el runtime Rust
+            - Funciones anónimas inline no soportadas como argumentos de orden superior
+            - Backend C requiere gcc; clang no disponible
+
+          draft: false
+          prerelease: true
+          files: |
+            dist/release-download/*.tar.gz
+            dist/release-download/*.zip
+            dist/release-download/*.sha256
+
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # 8. Rust fmt + Clippy (calidad de código del runtime)
+  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  fmt-and-clippy:
+    name: Rust fmt + Clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings

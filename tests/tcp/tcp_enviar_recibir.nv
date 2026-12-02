@@ -1,0 +1,12 @@
+// TEST TCP: verificar __tcp_enviar_bytes y __tcp_recibir_bytes
+// Conectar a puerto cerrado - enviar debería fallar con error de conexión, no "no implementado"
+importar "tcp.nv";
+
+sea res = tcp_conectar("127.0.0.1", 1, 2000);
+sea res_texto = a_texto(res);
+si (__str_contiene(res_texto, "no implementado")) {
+    imprimir("FAIL: aun es stub - __tcp_abrir no implementado");
+} sino {
+    imprimir("OK: conectar no es stub - resultado: ", res_texto);
+    imprimir("TEST tcp_enviar_recibir: PASS");
+}

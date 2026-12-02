@@ -1,0 +1,1 @@
+funcion Caja<Punto>? f(Caja<T> x){retornar x;}

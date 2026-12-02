@@ -1,0 +1,9 @@
+{
+  "version": "3.102.7",
+  "original": "crates/lumen-sema/src/native_visibility.rs",
+  "file": "crates/lumen-sema/src/native_visibility_reference.rs",
+  "file_sha256": "f40e6c0d15bf3080ba59f9fb96ac494b394699d5e49965026d858caae385d57d",
+  "rule": "exact byte-for-byte snapshot, test-only, independent types and implementation; never regenerate to bless differences",
+  "loader_reference_unchanged": true,
+  "loader_reference_still_shares_live_visibility": true
+}

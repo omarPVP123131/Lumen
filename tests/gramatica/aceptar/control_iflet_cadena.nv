@@ -1,0 +1,1 @@
+si sea algun(x)=opt {imprimir(x);} sino si listo {imprimir(1);} sino {imprimir(0);}

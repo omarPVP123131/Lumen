@@ -1,0 +1,13 @@
+// TEST TCP: verificar que __tcp_abrir no devuelve "no implementado"
+// Intenta conectar a puerto cerrado (127.0.0.1:1) - debería dar error de conexión,
+// NO error "no implementado".
+importar "tcp.nv";
+
+sea res = tcp_conectar("127.0.0.1", 1, 2000);
+sea res_texto = a_texto(res);
+si (__str_contiene(res_texto, "no implementado")) {
+    imprimir("FAIL: aun es stub - __tcp_abrir no implementado");
+} sino {
+    imprimir("OK: no es stub - resultado: ", res_texto);
+    imprimir("TEST tcp_abrir_conexion: PASS");
+}

@@ -1,0 +1,1 @@
+lista<entero> a, lista<entero> b = datos;

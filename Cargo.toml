@@ -1,0 +1,88 @@
+[workspace]
+members = [
+    "crates/lumen-lexer",
+    "crates/lumen-parser",
+    "crates/lumen-sema",
+    "crates/lumen-ir",
+    "crates/lumen-codegen",
+    "crates/lumen-vm",
+    "crates/lumen-cli",
+    "crates/lumen-fmt",
+    "crates/lumen-repl",
+    "crates/lumen-project",
+    "crates/lumen-aot",
+    "crates/lumen-lsp",
+    "crates/lumen-doc",
+    "crates/lumen-pkg",
+    "crates/lumen-bench",
+    "crates/lumen-plugin",
+    "crates/lumen-wasm",
+    "crates/lumen-api",
+]
+resolver = "2"
+
+[workspace.package]
+version = "3.130.0"
+edition = "2021"
+authors = ["Omar Palomares Velasco <trixxo@corp>"]
+license = "GPL-3.0"
+repository = "https://github.com/omarPVP123131/Lumen"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+toml = "0.8"
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+overflow-checks = false
+strip = "debuginfo"
+incremental = false
+
+# Overrides para crates pesados que causan OOM con poca RAM
+[profile.release.package.cranelift-codegen]
+opt-level = 1
+
+[profile.release.package.cranelift-codegen-meta]
+opt-level = 1
+
+[profile.release.package.regalloc2]
+opt-level = 1
+
+[profile.release.package.gimli]
+opt-level = 1
+
+[profile.release.package.wasmtime-internal-core]
+opt-level = 1
+
+[profile.release.package.wasmtime-environ]
+opt-level = 1
+
+[profile.release.package.wasmtime-jit]
+opt-level = 1
+
+[profile.dev]
+opt-level = 0
+incremental = true
+
+[profile.bench]
+inherits = "release"
+debug = true
+
+# Perfil perf: máximo rendimiento para benchmarks AOT/Cranelift
+[profile.perf]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+overflow-checks = false
+debug-assertions = false
+strip = "symbols"
+
+
+

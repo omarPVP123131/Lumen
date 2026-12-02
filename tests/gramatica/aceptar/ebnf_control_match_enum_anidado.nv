@@ -1,0 +1,1 @@
+match (data) {case State::Value(some(x)) | State::Empty:print(x);default:}

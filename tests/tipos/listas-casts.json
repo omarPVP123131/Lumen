@@ -1,0 +1,344 @@
+{
+  "historical_overrides": {
+    "lista_heterogenea_entero_primero": [
+      "E110"
+    ],
+    "lista_heterogenea_texto_primero": [
+      "E110"
+    ],
+    "lista_numerica_entero_primero": [
+      "E110"
+    ],
+    "lista_numerica_decimal_primero": [
+      "E110"
+    ],
+    "cast_lista_no_verifica_contenido": [
+      "E108"
+    ],
+    "cast_nominal_no_verifica_valor": [
+      "E108"
+    ]
+  },
+  "cases": [
+    {
+      "id": "entero_texto",
+      "source": "lista<entero> xs=[1,\"texto\"];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "texto_entero",
+      "source": "lista<entero> xs=[\"texto\",1];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "ultimo_elemento",
+      "source": "lista<entero> xs=[1,2,3,\"texto\"];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "inferencia_heterogenea",
+      "source": "sea xs=[1,\"texto\"];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "numerica_entero_primero",
+      "source": "lista<entero> xs=[1,2.5];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "numerica_decimal_primero",
+      "source": "lista<entero> xs=[2.5,1];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "anidadas",
+      "source": "lista<lista<entero>> xs=[[1],[2,\"texto\"]];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "vacias_no_ocultan",
+      "source": "sea xs=[[],[1],[\"texto\"]];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "argumento",
+      "source": "funcion void f(lista<entero> xs){} f([1,\"texto\"]);",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "retorno",
+      "source": "funcion lista<entero> f(){retornar [1,\"texto\"];}",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "reasignacion",
+      "source": "lista<entero> xs=[1]; xs=[1,\"texto\"];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "campo",
+      "source": "estructura C{xs:lista<entero>} sea c=C{xs:[1,\"texto\"]};",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "campo_asignado",
+      "source": "estructura C{xs:lista<entero>} sea c=C{xs:[1]}; c.xs=[1,\"texto\"];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "indice_asignado",
+      "source": "lista<lista<entero>> xs=[[1]]; xs[0]=[1,\"texto\"];",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "push_anidado",
+      "source": "lista<lista<entero>> xs=[]; xs.agregar([1,\"texto\"]);",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "default",
+      "source": "funcion void f(lista<entero> xs=[1,\"texto\"]){}",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "generico_explicito",
+      "source": "funcion void f<T>(lista<T> xs){} f<entero>([1,\"texto\"]);",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "generico_inferido",
+      "source": "funcion T f<T>(lista<T> xs){retornar xs[0];} sea x=f([1,\"texto\"]);",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "agrupacion",
+      "source": "lista<entero> xs=([1,\"texto\"]);",
+      "expected_codes": [
+        "E110"
+      ]
+    },
+    {
+      "id": "cast_lista",
+      "source": "sea x=1 como lista<entero>;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_opcion",
+      "source": "sea x=1 como opcion<entero>;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_resultado",
+      "source": "sea x=1 como resultado<entero,texto>;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_tupla",
+      "source": "sea x=1 como (entero,texto);",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_prestado",
+      "source": "sea x=1 como prestado entero;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_dueno",
+      "source": "sea x=1 como dueno entero;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_funcion",
+      "source": "sea x=1 como funcion(entero) entero;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_desconocido",
+      "source": "sea x=1 como Fantasma;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_nominal",
+      "source": "estructura P{v:entero} funcion P f(){retornar \"texto\" como P;}",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_generico",
+      "source": "estructura Caja<T>{v:T} sea x=1 como Caja<entero>;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_default",
+      "source": "funcion void f(cualquiera x=1 como lista<entero>){}",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "cast_vacio",
+      "source": "sea x=1 como void;",
+      "expected_codes": [
+        "E109"
+      ]
+    },
+    {
+      "id": "cast_heredado_lista",
+      "source": "lista<entero> xs=[\"texto\"] como lista<entero>;",
+      "expected_codes": [
+        "E108"
+      ]
+    },
+    {
+      "id": "lista_dinamica",
+      "source": "lista<cualquiera> xs=[1,\"texto\",verdadero]; imprimir(xs[1]);",
+      "expected_codes": [],
+      "expected_stdout": "texto\n"
+    },
+    {
+      "id": "dinamica_numero",
+      "source": "lista<numero> xs=[1,\"texto\"]; imprimir(xs[1]);",
+      "expected_codes": [],
+      "expected_stdout": "texto\n"
+    },
+    {
+      "id": "dinamica_variable",
+      "source": "cualquiera xs=[1,\"texto\"]; imprimir(xs[1]);",
+      "expected_codes": [],
+      "expected_stdout": "texto\n"
+    },
+    {
+      "id": "dinamica_anidada",
+      "source": "lista<lista<cualquiera>> xs=[[1,\"texto\"],[verdadero]]; imprimir(xs[0][1]);",
+      "expected_codes": [],
+      "expected_stdout": "texto\n"
+    },
+    {
+      "id": "dinamica_argumento",
+      "source": "funcion texto f(lista<cualquiera> xs){retornar xs[1];} imprimir(f([1,\"texto\"]));",
+      "expected_codes": [],
+      "expected_stdout": "texto\n"
+    },
+    {
+      "id": "dinamica_retorno",
+      "source": "funcion lista<cualquiera> f(){retornar [1,\"texto\"];} imprimir(f()[1]);",
+      "expected_codes": [],
+      "expected_stdout": "texto\n"
+    },
+    {
+      "id": "inferida_numerica",
+      "source": "sea a=[1,2.5]; sea b=[2.5,1]; imprimir(a[1]); imprimir(b[0]);",
+      "expected_codes": [],
+      "expected_stdout": "2.5\n2.5\n"
+    },
+    {
+      "id": "numerica_decimal",
+      "source": "lista<decimal> xs=[1,2.5]; imprimir(xs[0]); imprimir(xs[1]);",
+      "expected_codes": [],
+      "expected_stdout": "1\n2.5\n"
+    },
+    {
+      "id": "lista_vacia",
+      "source": "lista<entero> xs=[]; xs.agregar(7); imprimir(xs[0]);",
+      "expected_codes": [],
+      "expected_stdout": "7\n"
+    },
+    {
+      "id": "inferencia_vacias",
+      "source": "sea xs=[[],[7]]; imprimir(xs[1][0]);",
+      "expected_codes": [],
+      "expected_stdout": "7\n"
+    },
+    {
+      "id": "generico_valido",
+      "source": "funcion T f<T>(lista<T> xs){retornar xs[0];} imprimir(f([7,8]));",
+      "expected_codes": [],
+      "expected_stdout": "7\n"
+    },
+    {
+      "id": "cast_escalar",
+      "source": "imprimir((2.5) como entero); imprimir((7) como decimal); imprimir(1 como booleano); imprimir(7 como texto);",
+      "expected_codes": [],
+      "expected_stdout": "2\n7\ntrue\n7\n"
+    },
+    {
+      "id": "cast_dinamico",
+      "source": "entero x=7; cualquiera y=x como numero; imprimir(__tipo_de(y)); imprimir(y);",
+      "expected_codes": [],
+      "expected_stdout": "entero\n7\n"
+    },
+    {
+      "id": "opcion_contexto",
+      "source": "opcion<lista<cualquiera>> xs=algun([1,\"texto\"]);",
+      "expected_codes": [],
+      "expected_stdout": ""
+    },
+    {
+      "id": "resultado_contexto",
+      "source": "resultado<lista<cualquiera>,texto> xs=exito([1,\"texto\"]);",
+      "expected_codes": [],
+      "expected_stdout": ""
+    },
+    {
+      "id": "tupla_contexto",
+      "source": "(lista<cualquiera>,entero) xs=([1,\"texto\"],7);",
+      "expected_codes": [],
+      "expected_stdout": ""
+    }
+  ]
+}
