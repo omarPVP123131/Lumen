@@ -1,0 +1,5 @@
+# cross: pasar flags de nivel de CPU al contenedor (musl/arm builds)
+# Sin esto, cross ignora RUSTFLAGS/CFLAGS del host y el binario musl saldria
+# en el nivel por defecto del contenedor, no en el declarado en la matriz CI.
+[build.env]
+passthrough = ["RUSTFLAGS", "CFLAGS", "CXXFLAGS"]
