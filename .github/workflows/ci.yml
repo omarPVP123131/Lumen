@@ -993,7 +993,7 @@ jobs:
           BASE="https://github.com/${REPO}/releases/download/${TAG}"
           mkdir -p va && cd va
           ok=0; bad=0
-          fail() { echo "❌ $*"; bad=$((bad+1)); }
+          fail() { echo "❌ $*"; echo "::error title=release-verify::$*"; bad=$((bad+1)); }
           pass() { echo "✅ $*"; ok=$((ok+1)); }
 
           curl -fsSL -O "${BASE}/SHA256SUMS.txt" || fail "SHA256SUMS.txt"
@@ -1018,15 +1018,16 @@ jobs:
               d=$(mktemp -d); 7z x "$f" -o"$d" >/dev/null
               test -f "$d/lumen-${TAG}-${s}/lumen.exe" && test -f "$d/lumen-${TAG}-${s}/docs/guias/GUIA_RAPIDA_UX.md"                 && pass "$s estructura" || fail "$s estructura"
               EXE="$d/lumen-${TAG}-${s}/lumen.exe"
+              FT=$(file -b "$EXE")
               if [[ "$s" == "windows-x86" ]]; then
-                file "$EXE" | grep -q "PE32 executable" && pass "$s es PE32 (32-bit)" || fail "$s tipo: $(file -b "$EXE" | cut -c1-60)"
+                if [[ "$FT" == *"PE32 executable"* ]]; then pass "$s es PE32 (32-bit)"; else fail "$s tipo: ${FT:0:60}"; fi
               else
-                file "$EXE" | grep -q "PE32+ executable" && pass "$s es PE32+ (64-bit)" || fail "$s tipo: $(file -b "$EXE" | cut -c1-60)"
+                if [[ "$FT" == *"PE32+ executable"* ]]; then pass "$s es PE32+ (64-bit)"; else fail "$s tipo: ${FT:0:60}"; fi
               fi
             else
               f="lumen-${TAG}-${s}.tar.gz"
-              tar -tzf "$f" >/dev/null 2>&1 || { fail "tar corrupto $f"; continue; }
-              tar -tzf "$f" | grep -q "/lumen$" && tar -tzf "$f" | grep -q "docs/guias/GUIA_RAPIDA_UX.md"                 && pass "$s estructura" || fail "$s estructura"
+              if ! tar -tzf "$f" > .lst 2>/dev/null; then fail "tar corrupto $f"; continue; fi
+              if grep -q "/lumen$" .lst && grep -q "docs/guias/GUIA_RAPIDA_UX.md" .lst; then pass "$s estructura"; else fail "$s estructura"; fi
               case "$s" in
                 linux-x64)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
@@ -1063,14 +1064,16 @@ jobs:
                   fi ;;
                 android-termux-arm64)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  file "$d/lumen-${TAG}-${s}/lumen" | grep -q "ELF 64-bit.*aarch64" && pass "$s es ELF aarch64" || fail "$s tipo de binario" ;;
+                  FT=$(file -b "$d/lumen-${TAG}-${s}/lumen")
+                  if [[ "$FT" == *"ELF 64-bit"* && "$FT" == *"aarch64"* ]]; then pass "$s es ELF aarch64"; else fail "$s tipo: ${FT:0:60}"; fi ;;
                 macos-*)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  file "$d/lumen-${TAG}-${s}/lumen" | grep -q "Mach-O" && pass "$s es Mach-O" || fail "$s tipo de binario" ;;
+                  FT=$(file -b "$d/lumen-${TAG}-${s}/lumen")
+                  if [[ "$FT" == *"Mach-O"* ]]; then pass "$s es Mach-O"; else fail "$s tipo: ${FT:0:60}"; fi ;;
               esac
             fi
           done
-          tar -tzf lumen-wasm-pkg.tar.gz >/dev/null 2>&1 && tar -tzf lumen-wasm-pkg.tar.gz | grep -qE 'web/|\.wasm|\.js'             && pass "wasm pkg estructura" || fail "wasm pkg estructura"
+          if tar -tzf lumen-wasm-pkg.tar.gz > .wlst 2>/dev/null && grep -qE 'web/|\.wasm|\.js' .wlst; then pass "wasm pkg estructura"; else fail "wasm pkg estructura"; fi
 
           echo "════ VERIFY: $ok OK, $bad FALLAS ════"
           test "$bad" -eq 0
