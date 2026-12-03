@@ -611,7 +611,13 @@ jobs:
           readelf -n "$BIN" | grep -iE 'x86|property' || echo "  (sin nota — tratado como baseline)"
           case "${{ matrix.cpu_level }}" in
             v3)
-              readelf -n "$BIN" | grep -q 'x86-64-v3' || { echo "❌ el paquete v3 NO declara x86-64-v3"; exit 1; } ;;
+              # El toolchain de ubuntu-24.04 no emite GNU_PROPERTY en nada; si
+              # existe la nota, exige que diga v3. Sin nota, lo verifica el smoke.
+              if readelf -n "$BIN" | grep -q 'x86 ISA needed'; then
+                readelf -n "$BIN" | grep -q 'x86-64-v3' || { echo "❌ el paquete v3 NO declara x86-64-v3"; exit 1; }
+              else
+                echo "ℹ️ sin nota GNU_PROPERTY (normal en 24.04) — el nivel lo garantizan RUSTFLAGS/CFLAGS + smoke"
+              fi ;;
             v2)
               if readelf -n "$BIN" | grep -q 'x86-64-v3'; then
                 echo "❌ el paquete v2 declara x86-64-v3 (crt1/gcc default se coló)"; exit 1
