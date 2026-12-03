@@ -1,7 +1,10 @@
 # LUMEN cargo config — seguridad + perf
 # - Seguridad: hardening para memoria segura (Rust + checks adicionales)
-# - Perf: para max velocidad local usa RUSTFLAGS=""-C target-cpu=native"" cargo build --release
-#   (el workflow CI usa portable x86-64-v3 para distribución)
+# - Perf local: RUSTFLAGS="-C target-cpu=native" cargo build --release (SOLO tu maquina, nunca para distribuir)
+# - Distribucion: el CI (.github/workflows/ci.yml, job build) fija RUSTFLAGS por matriz:
+#   linux-x64 = x86-64-v3 (AVX2/Haswell+) · linux-x64-v2 = x86-64-v2 (SSE4.2/Nehalem+)
+#   linux-x64-baseline = x86-64 (SSE2/Core2+) · idem windows-x64* y macos-x64*.
+#   ARM64 (linux/macos/termux) no tiene niveles v2/v3: un solo baseline es lo correcto.
 [build]
 rustflags = []
 
