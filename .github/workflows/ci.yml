@@ -1170,11 +1170,11 @@ jobs:
           TAG="${{ needs.autotag.outputs.tag }}"
           PKG="hp/lumen-${TAG}-linux-x64-v2"
           set +e
-          python3 scripts/ci_gate.py --lumen ./lumen-hp --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee gate_hp.log
+          python3 scripts/ci_gate.py --lumen "$PWD/lumen-hp" --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee gate_hp.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            { echo "### 🚪 Gate HP (QEMU Nehalem) — fallos"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|Gate:|===)' gate_hp.log | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-            grep -E '^(P0 BLOCKER|  [^-])' gate_hp.log | head -30 | while IFS= read -r line; do
+            { echo "### 🚪 Gate HP (QEMU Nehalem) — fallos"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):|Gate:|===)' gate_hp.log | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):)' gate_hp.log | head -30 | while IFS= read -r line; do
               echo "::error title=gate-hp::${line}"
             done
           fi
