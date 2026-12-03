@@ -979,7 +979,7 @@ jobs:
     name: 🧪 Verify release assets (16)
     needs: [autotag, release]
     if: always() && needs.autotag.result == 'success' && needs.release.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Install tools
@@ -1041,18 +1041,27 @@ jobs:
                 linux-x64-v2)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
                   BIN="$d/lumen-${TAG}-${s}/lumen"
-                  qemu-x86_64 -cpu Nehalem "$BIN" --help >/dev/null 2>&1 && qemu-x86_64 -cpu Nehalem "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" >/dev/null 2>&1                     && pass "$s corre en Nehalem (CPU vieja)" || fail "$s falla en Nehalem"
+                  E1=$(qemu-x86_64 -cpu Nehalem "$BIN" --help 2>&1 >/dev/null); RC1=$?
+                  if [ "$RC1" -ne 0 ]; then fail "$s --help rc=$RC1: ${E1:0:140}"; continue; fi
+                  E2=$(qemu-x86_64 -cpu Nehalem "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" 2>&1 >/dev/null); RC2=$?
+                  if [ "$RC2" -ne 0 ]; then fail "$s hello rc=$RC2: ${E2:0:140}"; else pass "$s corre en Nehalem (CPU vieja)"; fi
                   if qemu-x86_64 -cpu qemu64 "$BIN" --help >/dev/null 2>&1; then
                     echo "  ℹ️ $s también corrió en qemu64 (sin nota ISA aún)"
                   fi ;;
                 linux-x64-baseline)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
                   BIN="$d/lumen-${TAG}-${s}/lumen"
-                  qemu-x86_64 -cpu qemu64 "$BIN" --help >/dev/null 2>&1 && qemu-x86_64 -cpu qemu64 "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" >/dev/null 2>&1                     && pass "$s corre en qemu64 (SSE2 puro)" || fail "$s falla en qemu64" ;;
+                  E1=$(qemu-x86_64 -cpu qemu64 "$BIN" --help 2>&1 >/dev/null); RC1=$?
+                  if [ "$RC1" -ne 0 ]; then fail "$s --help rc=$RC1: ${E1:0:140}"; continue; fi
+                  E2=$(qemu-x86_64 -cpu qemu64 "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" 2>&1 >/dev/null); RC2=$?
+                  if [ "$RC2" -ne 0 ]; then fail "$s hello rc=$RC2: ${E2:0:140}"; else pass "$s corre en qemu64 (SSE2 puro)"; fi ;;
                 linux-x64-musl)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
                   BIN="$d/lumen-${TAG}-${s}/lumen"
-                  qemu-x86_64 -cpu Nehalem "$BIN" --help >/dev/null 2>&1 && qemu-x86_64 -cpu Nehalem "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" >/dev/null 2>&1                     && pass "$s (estático) corre en Nehalem" || fail "$s falla en Nehalem" ;;
+                  E1=$(qemu-x86_64 -cpu Nehalem "$BIN" --help 2>&1 >/dev/null); RC1=$?
+                  if [ "$RC1" -ne 0 ]; then fail "$s --help rc=$RC1: ${E1:0:140}"; continue; fi
+                  E2=$(qemu-x86_64 -cpu Nehalem "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" 2>&1 >/dev/null); RC2=$?
+                  if [ "$RC2" -ne 0 ]; then fail "$s hello rc=$RC2: ${E2:0:140}"; else pass "$s (estático) corre en Nehalem" ; fi ;;
                 linux-arm64)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
                   BIN="$d/lumen-${TAG}-${s}/lumen"
