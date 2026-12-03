@@ -310,7 +310,7 @@ jobs:
   bench-suite:
     name: 📊 Bench suite (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    continue-on-error: true
+    continue-on-error: ${{ matrix.allow_fail || false }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -334,8 +334,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build lumen (debug — verifica checksums)
         run: cargo build --bin lumen
-      - name: Run benchmark suite (checksums 5 lenguajes)
-        run: ${{ matrix.py }} scripts/ci_bench_suite.py || true
+      - name: Benchmark trabajo_cpu.nv (checksums bloquean)
+        run: ${{ matrix.py }} scripts/ci_bench_niveles.py --runs 3 --lumen debug=target/debug/lumen
 
   # ── 2.6 AOT SMOKE · VM vs AOT-C vs Cranelift ────────────────────────────────
   aot-smoke:
@@ -950,7 +950,9 @@ jobs:
           - \`cargo fmt --check\` · \`clippy -D warnings\` · \`cargo test\` (956 tests) — PASS
           - \`lumen check examples\` — 397/397
           - \`ci_gate.py\` (headless, 8s timeout, 4 workers) — 0 crashes, 0 fails (timeout permitido solo con \`@interactive\`)
-          - \`ci_bench_suite.py\` — sort/matmul/sieve/dict 20/20 checksums (C/C++/Rust/Python/Lúmen)
+          - \`ci_bench_niveles.py\` (bench-suite, Linux/Windows/macOS) — \`trabajo_cpu.nv\` checksums fib/primos/matmul — bloqueante
+          - \`bench-niveles\` — tiempos nativos + QEMU Nehalem (HP) publicados en el step summary del run
+          - \`gate-hp\` — los 397 ejemplos bajo QEMU -cpu Nehalem (HP de referencia del usuario)
           - \`aot-smoke\` — VM == AOT-C == Cranelift (fib, hello)
           - \`package-qa\` — manuales y guías presentes en los 14 paquetes
           - \`release-verify\` — 16 assets: sha256 + estructura + smoke en CPU vieja (QEMU) + ARM64
@@ -1101,3 +1103,79 @@ jobs:
         run: |
           chmod +x scripts/fuzz_paridad.ps1 2>/dev/null || true
           pwsh -NoProfile -File scripts/fuzz_paridad.ps1 2>&1 | tail -n 50 || true
+
+  # ═════════════════════════════════════════════════════════════════════════
+  # BENCH NIVELES · workload trabajo_cpu.nv: nativo + QEMU Nehalem (HP).
+  # Los checksums bloquean; los tiempos son informativos (step summary).
+  # ═════════════════════════════════════════════════════════════════════════
+  bench-niveles:
+    name: 📈 Bench niveles CPU (nativo + QEMU-HP)
+    needs: [autotag, release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install QEMU
+        run: sudo apt-get update && sudo apt-get install -y qemu-user
+      - name: Download assets Linux x64 (v3, v2, baseline, musl)
+        run: |
+          TAG="${{ needs.autotag.outputs.tag }}"
+          mkdir -p bn && cd bn
+          for s in linux-x64 linux-x64-v2 linux-x64-baseline linux-x64-musl; do
+            curl -fsSL -o "$s.tar.gz" "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz"
+            tar -xzf "$s.tar.gz"
+          done
+          ls -d lumen-${TAG}-*
+      - name: Benchmark nativo (7 corridas — checksums bloquean)
+        run: |
+          TAG="${{ needs.autotag.outputs.tag }}"
+          python3 scripts/ci_bench_niveles.py --runs 7 --summary \
+            --title "Nativo (runner CI)" \
+            --lumen "v3=bn/lumen-${TAG}-linux-x64/lumen" \
+            --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen" \
+            --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen"
+      - name: Benchmark QEMU Nehalem — HP de referencia (3 corridas)
+        run: |
+          TAG="${{ needs.autotag.outputs.tag }}"
+          python3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Nehalem --summary \
+            --title "QEMU -cpu Nehalem (HP de referencia)" \
+            --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen" \
+            --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen" \
+            --lumen "musl=bn/lumen-${TAG}-linux-x64-musl/lumen"
+
+  # ═════════════════════════════════════════════════════════════════════════
+  # GATE HP · los 397 ejemplos del paquete linux-x64-v2 bajo QEMU -cpu Nehalem
+  # (la máquina de referencia del usuario). Cualquier crash/fail no permitido
+  # se emite como anotación ::error:: legible vía API.
+  # ═════════════════════════════════════════════════════════════════════════
+  gate-hp:
+    name: 🚪 Gate 0 completo en QEMU Nehalem (HP)
+    needs: [autotag, release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install QEMU
+        run: sudo apt-get update && sudo apt-get install -y qemu-user
+      - name: Download paquete HP (linux-x64-v2) y crear shim QEMU
+        run: |
+          TAG="${{ needs.autotag.outputs.tag }}"
+          curl -fsSL -o pkg.tar.gz "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-linux-x64-v2.tar.gz"
+          mkdir -p hp && tar -xzf pkg.tar.gz -C hp
+          printf '#!/bin/bash\nexec qemu-x86_64 -cpu Nehalem "%s" "$@"\n' "$PWD/hp/lumen-${TAG}-linux-x64-v2/lumen" > lumen-hp
+          chmod +x lumen-hp
+          ./lumen-hp --help >/dev/null && echo "shim QEMU OK"
+      - name: Gate 0 bajo la HP (397 ejemplos vía QEMU Nehalem)
+        run: |
+          TAG="${{ needs.autotag.outputs.tag }}"
+          PKG="hp/lumen-${TAG}-linux-x64-v2"
+          set +e
+          python3 scripts/ci_gate.py --lumen ./lumen-hp --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee gate_hp.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            { echo "### 🚪 Gate HP (QEMU Nehalem) — fallos"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|Gate:|===)' gate_hp.log | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            grep -E '^(P0 BLOCKER|  [^-])' gate_hp.log | head -30 | while IFS= read -r line; do
+              echo "::error title=gate-hp::${line}"
+            done
+          fi
+          exit $rc
