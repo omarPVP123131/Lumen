@@ -72,7 +72,6 @@
     "Comptime"
   ],
   "Type": [
-    "Vacio",
     "Numero",
     "Entero",
     "Decimal",

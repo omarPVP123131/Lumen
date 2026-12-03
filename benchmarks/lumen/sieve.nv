@@ -1,0 +1,19 @@
+// sieve: primos ≤ 1e6 (π(1e6)=78498).rueda: divisores = primos conocidos;
+// guarda `es_primo &&` para salir al primer factor (Lumen no tiene break).
+lista<entero> primos = [];
+entero cuenta = 0;
+entero p = 2;
+while (p <= 1000000) {
+    booleano es_primo = true;
+    entero idx = 0;
+    while (es_primo && idx < primos.largo() && primos[idx] * primos[idx] <= p) {
+        if (p % primos[idx] == 0) { es_primo = false; }
+        idx = idx + 1;
+    }
+    if (es_primo) {
+        primos.agregar(p);
+        cuenta = cuenta + 1;
+    }
+    p = p + 1;
+}
+imprimir("sieve:" + a_texto(cuenta));

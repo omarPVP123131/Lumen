@@ -565,7 +565,6 @@ pub fn walk_expr<V: Visitor + ?Sized>(v: &mut V, node: &Expr) {
 
 pub fn walk_type<V: Visitor + ?Sized>(v: &mut V, node: &Type) {
     match node {
-        Type::Vacio => {}
         Type::Numero => {}
         Type::Entero => {}
         Type::Decimal => {}

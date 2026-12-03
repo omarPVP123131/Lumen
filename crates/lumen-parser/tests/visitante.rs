@@ -122,7 +122,7 @@ fn cada_variante_y_cada_hijo_se_visitan_sin_alterar_el_arbol() {
     .unwrap();
     let inventory = inventory();
     let tags: BTreeSet<String> = inventory.values().flatten().cloned().collect();
-    let units: BTreeSet<String> = ["Vacio", "Numero", "Entero", "Decimal", "Texto", "Booleano"]
+    let units: BTreeSet<String> = ["Numero", "Entero", "Decimal", "Texto", "Booleano"]
         .iter()
         .map(|s| s.to_string())
         .collect();

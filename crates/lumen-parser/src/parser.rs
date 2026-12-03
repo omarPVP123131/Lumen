@@ -371,6 +371,15 @@ impl Parser {
         }
         self.advance();
 
+        // Prototipo / forward-declaration: `funcion tipo nombre(...);` sin
+        // cuerpo. Se omite silenciosamente (la definición real viene después);
+        // sin esto, el E017 de parse_block rompería los self-tests compiler_*.
+        if self.check(&[TokenKind::Semicolon]) {
+            // Sin avanzar: synchronize() debe partir desde el ';' (igual que el
+            // retorno silencioso anterior de parse_block).
+            return None;
+        }
+
         // Push type params into stack for body parsing
         let saved_type_params = self.type_params_stack.clone();
         if !type_params.is_empty() {
@@ -1233,6 +1242,16 @@ impl Parser {
     fn parse_block(&mut self) -> Option<Vec<DeclOrStmt>> {
         let mut stmts = Vec::new();
         if !self.check(&[TokenKind::LeftBrace]) {
+            // Diagnóstico de control de bloques (E017): sin '{' el bloque no
+            // existe. Se emite ANTES de devolver None para que synchronize()
+            // conserve la recuperación existente (el span apunta al token
+            // donde debía estar '{', p. ej. EOF o la siguiente sentencia).
+            self.error(
+                "E017",
+                "Se esperaba '{' para iniciar el bloque",
+                self.peek().span,
+                "Agrega '{ ... }' para delimitar el bloque",
+            );
             return None;
         }
         self.advance();

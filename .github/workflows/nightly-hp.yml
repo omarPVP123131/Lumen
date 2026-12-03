@@ -1,0 +1,86 @@
+name: 🌙 Nightly HP (gate + bench sobre la última release)
+
+# Validación diaria de la máquina de referencia del usuario (QEMU -cpu Nehalem)
+# contra la ÚLTIMA release publicada: sha256 + gate completo (397 ejemplos ×
+# 3 configs) + benchmark de niveles CPU. No toca builds ni releases.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-hp
+  cancel-in-progress: true
+
+jobs:
+  hp:
+    name: 🌙 Gate + bench (última release en QEMU-HP)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install QEMU
+        run: sudo apt-get update && sudo apt-get install -y qemu-user
+
+      - name: Detectar última release
+        run: |
+          TAG=$(curl -fsSL "https://api.github.com/repos/${{ github.repository }}/releases/latest" | python3 -c "import sys,json; print(json.load(sys.stdin)['tag_name'])")
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "📦 Última release: $TAG"
+
+      - name: Download assets Linux x64 + verificar sha256
+        run: |
+          mkdir -p bn && cd bn
+          for s in linux-x64 linux-x64-v2 linux-x64-baseline linux-x64-musl; do
+            curl -fsSL -o "$s.tar.gz" "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz"
+          done
+          curl -fsSL -o SHA256SUMS.txt "https://github.com/${{ github.repository }}/releases/download/${TAG}/SHA256SUMS.txt"
+          sha256sum -c SHA256SUMS.txt --ignore-missing
+          for s in linux-x64-v2 linux-x64-baseline linux-x64-musl; do
+            tar -xzf "$s.tar.gz"
+          done
+
+      - name: Crear shims QEMU (v2@Nehalem, baseline@qemu64, musl@Nehalem)
+        run: |
+          for cfg in "v2:Nehalem:linux-x64-v2" "baseline:qemu64:linux-x64-baseline" "musl:Nehalem:linux-x64-musl"; do
+            name="${cfg%%:*}"; rest="${cfg#*:}"; cpu="${rest%%:*}"; pkg="${rest#*:}"
+            printf '#!/bin/bash\nexec qemu-x86_64 -cpu %s "%s" "$@"\n' "$cpu" "$PWD/bn/lumen-${TAG}-${pkg}/lumen" > "lumen-hp-$name"
+            chmod +x "lumen-hp-$name"
+            "./lumen-hp-$name" --help >/dev/null && echo "shim $name ($cpu) OK"
+          done
+
+      - name: Gate 0 completo ×3 configs (397 ejemplos cada una)
+        run: |
+          overall=0
+          for cfg in "v2:Nehalem:linux-x64-v2" "baseline:qemu64:linux-x64-baseline" "musl:Nehalem:linux-x64-musl"; do
+            name="${cfg%%:*}"; rest="${cfg#*:}"; cpu="${rest%%:*}"; pkg="${rest#*:}"
+            PKG="bn/lumen-${TAG}-${pkg}"
+            echo "::group::gate $name @ $cpu"
+            set +e
+            python3 scripts/ci_gate.py --lumen "$PWD/lumen-hp-$name" --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee "gate_$name.log"
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ "$rc" -ne 0 ]; then
+              overall=1
+              { echo "### 🌙 Nightly gate $name ($cpu) — fallos"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):|Gate:|===)' "gate_$name.log" | head -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):)' "gate_$name.log" | head -30 | while IFS= read -r line; do
+                echo "::error title=nightly-gate-$name::${line}"
+              done
+            fi
+            echo "::endgroup::"
+          done
+          exit $overall
+
+      - name: Bench niveles CPU (nativo + QEMU-HP)
+        run: |
+          python3 scripts/ci_bench_niveles.py --runs 5 --summary \
+            --title "🌙 Nightly nativo (runner CI)" \
+            --lumen "v3=bn/lumen-${TAG}-linux-x64/lumen" \
+            --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen" \
+            --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen"
+          python3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Nehalem --summary \
+            --title "🌙 Nightly QEMU -cpu Nehalem (HP de referencia)" \
+            --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen" \
+            --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen" \
+            --lumen "musl=bn/lumen-${TAG}-linux-x64-musl/lumen"
