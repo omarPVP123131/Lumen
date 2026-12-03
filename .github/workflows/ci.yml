@@ -417,7 +417,7 @@ jobs:
           echo "created=true" >> $GITHUB_OUTPUT
 
   # ═════════════════════════════════════════════════════════════════════════════
-  # 4. BUILD MATRIX · 8 targets + WASM — Cada paquete con docs completos
+  # 4. BUILD MATRIX · 14 paquetes (v3/v2/baseline × OS) + WASM — docs completos
   # ═════════════════════════════════════════════════════════════════════════════
   build:
     name: 🔨 Build ${{ matrix.target }}
@@ -429,51 +429,148 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # ── Windows x64: v3 (default, AVX2/Haswell+) + v2 + baseline ──
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             suffix: windows-x64
             is_zip: true
             binary_name: lumen.exe
+            rustflags: "-C target-cpu=x86-64-v3"
+            cflags: ""
+            cpu_level: v3
+            qemu_cpu: ""
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            suffix: windows-x64-v2
+            is_zip: true
+            binary_name: lumen.exe
+            rustflags: "-C target-cpu=x86-64-v2"
+            cflags: ""
+            cpu_level: v2
+            qemu_cpu: ""
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            suffix: windows-x64-baseline
+            is_zip: true
+            binary_name: lumen.exe
+            rustflags: "-C target-cpu=x86-64"
+            cflags: ""
+            cpu_level: baseline
+            qemu_cpu: ""
           - target: i686-pc-windows-msvc
             os: windows-latest
             suffix: windows-x86
             is_zip: true
             binary_name: lumen.exe
+            rustflags: ""
+            cflags: ""
+            cpu_level: baseline
+            qemu_cpu: ""
+          # ── Linux x64: v3 (default) + v2 (Nehalem+) + baseline (Core2+) ──
+          # v3 = AVX2+BMI2+FMA (Haswell 2013+) · v2 = SSE4.2+POPCNT (Nehalem 2008+)
+          # baseline = SSE2 (Core2 2006+) — el binario v3 da SIGILL (132) en CPUs v2/baseline
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             suffix: linux-x64
             is_zip: false
             binary_name: lumen
+            rustflags: "-C target-cpu=x86-64-v3"
+            cflags: "-march=x86-64-v3 -mtune=generic"
+            cpu_level: v3
+            qemu_cpu: ""
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            suffix: linux-x64-v2
+            is_zip: false
+            binary_name: lumen
+            rustflags: "-C target-cpu=x86-64-v2"
+            cflags: "-march=x86-64-v2 -mtune=generic"
+            cpu_level: v2
+            qemu_cpu: "Nehalem"
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            suffix: linux-x64-baseline
+            is_zip: false
+            binary_name: lumen
+            rustflags: "-C target-cpu=x86-64"
+            cflags: "-march=x86-64 -mtune=generic"
+            cpu_level: baseline
+            qemu_cpu: "qemu64"
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
             suffix: linux-x64-musl
             is_zip: false
             binary_name: lumen
             use_cross: true
+            rustflags: "-C target-cpu=x86-64-v2"
+            cflags: "-march=x86-64-v2 -mtune=generic"
+            cpu_level: v2
+            qemu_cpu: "Nehalem"
+          # ── ARM64: sin niveles v2/v3 (eso es solo x86). Un solo baseline arm64 es lo correcto:
+          #    Apple Silicon (M1+) y Linux ARM64 (Pi, Graviton, etc.) no tienen AVX/BMI2 que filtrar.
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             suffix: linux-arm64
             is_zip: false
             binary_name: lumen
             use_cross: true
+            rustflags: ""
+            cflags: ""
+            cpu_level: arm64
+            qemu_cpu: ""
           - target: aarch64-linux-android
             os: ubuntu-latest
             suffix: android-termux-arm64
             is_zip: false
             binary_name: lumen
             use_cross: true
+            rustflags: ""
+            cflags: ""
+            cpu_level: arm64
+            qemu_cpu: ""
           - target: aarch64-apple-darwin
             os: macos-latest
             suffix: macos-arm64
             is_zip: false
             binary_name: lumen
             allow_fail: true
+            rustflags: ""
+            cflags: ""
+            cpu_level: arm64
+            qemu_cpu: ""
+          # ── macOS Intel x64: v3 (default) + v2 + baseline (Macs viejas pre-2013) ──
+          # Nota: no hay QEMU util para binarios Mach-O en el runner Linux; el smoke nativo
+          # en macos-latest valida que corre, y el nivel lo garantiza RUSTFLAGS/CFLAGS explicitos.
           - target: x86_64-apple-darwin
             os: macos-latest
             suffix: macos-x64
             is_zip: false
             binary_name: lumen
             allow_fail: true
+            rustflags: "-C target-cpu=x86-64-v3"
+            cflags: "-march=x86-64-v3 -mtune=generic"
+            cpu_level: v3
+            qemu_cpu: ""
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            suffix: macos-x64-v2
+            is_zip: false
+            binary_name: lumen
+            allow_fail: true
+            rustflags: "-C target-cpu=x86-64-v2"
+            cflags: "-march=x86-64-v2 -mtune=generic"
+            cpu_level: v2
+            qemu_cpu: ""
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            suffix: macos-x64-baseline
+            is_zip: false
+            binary_name: lumen
+            allow_fail: true
+            rustflags: "-C target-cpu=x86-64"
+            cflags: "-march=x86-64 -mtune=generic"
+            cpu_level: baseline
+            qemu_cpu: ""
 
     continue-on-error: ${{ matrix.allow_fail || false }}
     steps:
@@ -483,7 +580,7 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: ${{ matrix.target }}
+          shared-key: ${{ matrix.target }}-${{ matrix.suffix }}
 
       - name: Install Cross (ARM/Android/Musl)
         if: matrix.use_cross
@@ -491,6 +588,10 @@ jobs:
 
       - name: Compile Binary
         shell: bash
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
+          CFLAGS: ${{ matrix.cflags }}
+          CXXFLAGS: ${{ matrix.cflags }}
         run: |
           if [ "${{ matrix.use_cross }}" = "true" ]; then
             cross build --release --target ${{ matrix.target }} --bin lumen
@@ -590,6 +691,22 @@ jobs:
             echo "ℹ️ smoke: ejecución omitida (cross-target)"
             file /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/lumen* | head -n 5 || true
           fi
+
+      - name: Verify CPU level with QEMU (no SIGILL on old CPU)
+        if: matrix.qemu_cpu != ''
+        shell: bash
+        run: |
+          set -e
+          TAG="${{ needs.autotag.outputs.tag }}"
+          PKG_NAME="lumen-${TAG}-${{ matrix.suffix }}"
+          sudo apt-get update && sudo apt-get install -y qemu-user
+          BIN="/tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/${{ matrix.binary_name }}"
+          # qemu64 = baseline x86-64 (SSE2) · Nehalem = x86-64-v2 (SSE4.2+POPCNT, sin AVX/BMI2)
+          # Si el binario trae AVX/BMI2 sin runtime-detect (ej. mimalloc), QEMU lo mata con SIGILL y el job falla.
+          echo "▶ QEMU -cpu ${{ matrix.qemu_cpu }}: $BIN --help"
+          qemu-x86_64 -cpu ${{ matrix.qemu_cpu }} "$BIN" --help
+          qemu-x86_64 -cpu ${{ matrix.qemu_cpu }} "$BIN" run "/tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/examples/hello.nv"
+          echo "✅ ${{ matrix.suffix }} (${{ matrix.cpu_level }}) corre en CPU ${{ matrix.qemu_cpu }}"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -706,15 +823,30 @@ jobs:
 
           | Sistema | Arquitectura | Paquete | Contenido |
           |---|---|---|---|
-          | 🪟 **Windows x64** | x86_64 | [\`lumen-${TAG}-windows-x64.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64.zip) | bin + stdlib + examples + docs/guias + docs/referencia |
+          | 🪟 **Windows x64** | x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-windows-x64.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64.zip) | bin + stdlib + examples + docs/guias + docs/referencia |
+          | 🪟 **Windows x64 v2** | x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-windows-x64-v2.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64-v2.zip) | bin + stdlib + examples + docs |
+          | 🪟 **Windows x64 baseline** | x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-windows-x64-baseline.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64-baseline.zip) | bin + stdlib + examples + docs |
           | 🪟 **Windows x86** | i686 | [\`lumen-${TAG}-windows-x86.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x86.zip) | bin + stdlib + examples + docs |
-          | 🐧 **Linux x64** | glibc x86_64 | [\`lumen-${TAG}-linux-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64.tar.gz) | bin + stdlib + examples + docs |
-          | 🐧 **Linux Static** | musl x86_64 | [\`lumen-${TAG}-linux-x64-musl.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-musl.tar.gz) | bin estático 0 deps + docs |
-          | 🐧 **Linux ARM64** | aarch64 | [\`lumen-${TAG}-linux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-arm64.tar.gz) | bin ARM64 + docs |
+          | 🐧 **Linux x64** | glibc x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-linux-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64.tar.gz) | bin + stdlib + examples + docs |
+          | 🐧 **Linux x64 v2** | glibc x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-linux-x64-v2.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-v2.tar.gz) | bin + stdlib + examples + docs — **recomendado para CPUs viejas** |
+          | 🐧 **Linux x64 baseline** | glibc x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-linux-x64-baseline.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-baseline.tar.gz) | bin + stdlib + examples + docs — máxima compatibilidad |
+          | 🐧 **Linux Static** | musl x86_64-v2 | [\`lumen-${TAG}-linux-x64-musl.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-musl.tar.gz) | bin estático 0 deps + docs |
+          | 🐧 **Linux ARM64** | aarch64 (baseline, sin niveles) | [\`lumen-${TAG}-linux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-arm64.tar.gz) | bin ARM64 + docs |
           | 📱 **Termux (Android)** | aarch64 | [\`lumen-${TAG}-android-termux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-android-termux-arm64.tar.gz) | bin Termux + docs (test: \`file lumen\` + \`./lumen run examples/hello.nv\`) |
-          | 🍎 **macOS Apple Silicon** | M1-M4 arm64 | [\`lumen-${TAG}-macos-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-arm64.tar.gz) | bin ARM64 + docs |
-          | 🍎 **macOS Intel** | x86_64 | [\`lumen-${TAG}-macos-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64.tar.gz) | bin x64 + docs |
+          | 🍎 **macOS Apple Silicon** | M1-M4 arm64 (baseline, sin niveles) | [\`lumen-${TAG}-macos-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-arm64.tar.gz) | bin ARM64 + docs |
+          | 🍎 **macOS Intel** | x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-macos-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64.tar.gz) | bin x64 + docs |
+          | 🍎 **macOS Intel v2** | x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-macos-x64-v2.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64-v2.tar.gz) | bin x64 + docs — Macs viejas |
+          | 🍎 **macOS Intel baseline** | x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-macos-x64-baseline.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64-baseline.tar.gz) | bin x64 + docs — máxima compatibilidad |
           | 🌐 **Playground WASM** | wasm32 | [\`lumen-wasm-pkg.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-wasm-pkg.tar.gz) | web playground offline |
+
+          ### 🧠 ¿Qué paquete descargo según mi CPU?
+          - **Haswell 2013+ / Ryzen / cualquier PC moderno** → `linux-x64` / `windows-x64` (v3, AVX2)
+          - **Nehalem 2008+ (Core i3/i5/i7 1ª gen, Xeon 3500)** → `linux-x64-v2` (SSE4.2+POPCNT, sin AVX)
+          - **Core2 2006+ / cualquier x86_64** → `linux-x64-baseline` (SSE2)
+          - **Mac Intel viejo (pre-2013)** → `macos-x64-v2` o `macos-x64-baseline` · **Mac M1/M2/M3/M4** → `macos-arm64` (único, sin niveles)
+          - **Raspberry Pi / ARM64 / Termux** → `linux-arm64` / `android-termux-arm64` (único baseline ARM, sin niveles v2/v3)
+          - ⚠️ El paquete v3 en una CPU v2/baseline muere con `Instrucción ilegal (SIGILL, exit 132)`. No es un bug de LÚMEN, es falta de AVX2/BMI2.
+          - Comprueba tu CPU: `grep -o 'avx2\|avx\|sse4_2\|popcnt' /proc/cpuinfo | sort -u` (Linux) o `lscpu | grep -i "model name"`
 
           ### 📚 Manuales incluidos en cada paquete
 
