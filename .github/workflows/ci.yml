@@ -470,7 +470,7 @@ jobs:
           # v3 = AVX2+BMI2+FMA (Haswell 2013+) · v2 = SSE4.2+POPCNT (Nehalem 2008+)
           # baseline = SSE2 (Core2 2006+) — el binario v3 da SIGILL (132) en CPUs v2/baseline
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-24.04
             suffix: linux-x64
             is_zip: false
             binary_name: lumen
@@ -479,7 +479,7 @@ jobs:
             cpu_level: v3
             qemu_cpu: ""
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-24.04
             suffix: linux-x64-v2
             is_zip: false
             binary_name: lumen
@@ -488,7 +488,7 @@ jobs:
             cpu_level: v2
             qemu_cpu: "Nehalem"
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-24.04
             suffix: linux-x64-baseline
             is_zip: false
             binary_name: lumen
@@ -599,6 +599,35 @@ jobs:
             cargo build --release --target ${{ matrix.target }} --bin lumen
           fi
           ls -lh target/${{ matrix.target }}/release/${{ matrix.binary_name }} || ls -lh target/release/${{ matrix.binary_name }} || true
+
+      - name: Verify ISA level & glibc floor (x86_64 Linux)
+        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'x86_64-unknown-linux-musl'
+        shell: bash
+        run: |
+          set -e
+          BIN="target/${{ matrix.target }}/release/${{ matrix.binary_name }}"
+          [ -f "$BIN" ] || BIN="target/release/${{ matrix.binary_name }}"
+          echo "▶ Notas GNU_PROPERTY de $BIN:"
+          readelf -n "$BIN" | grep -iE 'x86|property' || echo "  (sin nota — tratado como baseline)"
+          case "${{ matrix.cpu_level }}" in
+            v3)
+              readelf -n "$BIN" | grep -q 'x86-64-v3' || { echo "❌ el paquete v3 NO declara x86-64-v3"; exit 1; } ;;
+            v2)
+              if readelf -n "$BIN" | grep -q 'x86-64-v3'; then
+                echo "❌ el paquete v2 declara x86-64-v3 (crt1/gcc default se coló)"; exit 1
+              fi ;;
+            baseline)
+              if readelf -n "$BIN" | grep -Eq 'x86-64-v[23]'; then
+                echo "❌ el paquete baseline declara v2/v3"; exit 1
+              fi ;;
+          esac
+          # Piso glibc: en ubuntu-24.04 jamás supera 2.39; lo verificamos igual
+          # porque un runner equivocado (26.04 → GLIBC_2.43) rompe todas las distros.
+          if objdump -T "$BIN" 2>/dev/null | grep -qE 'GLIBC_2\.(4[0-9]|[5-9][0-9])'; then
+            echo "❌ requiere glibc > 2.39 — el build salió en el runner equivocado"; exit 1
+          fi
+          GLIBC_MAX=$(objdump -T "$BIN" 2>/dev/null | grep -oE 'GLIBC_2\.[0-9]+' | sort -uV | tail -1 || true)
+          echo "✅ ${{ matrix.suffix }} (${{ matrix.cpu_level }}) — glibc requerido: ${GLIBC_MAX:-n/a (estático)}"
 
       - name: Assemble Package — bin + stdlib + examples + docs + manuales
         shell: bash
@@ -845,6 +874,7 @@ jobs:
           - **Core2 2006+ / cualquier x86_64** → `linux-x64-baseline` (SSE2)
           - **Mac Intel viejo (pre-2013)** → `macos-x64-v2` o `macos-x64-baseline` · **Mac M1/M2/M3/M4** → `macos-arm64` (único, sin niveles)
           - **Raspberry Pi / ARM64 / Termux** → `linux-arm64` / `android-termux-arm64` (único baseline ARM, sin niveles v2/v3)
+          - **glibc**: los paquetes `linux-x64*` necesitan glibc ≥ 2.39 (Ubuntu 24.04+, Debian 13+). Si tu distro es más vieja o da `GLIBC_2.xx not found` → usa `linux-x64-musl` (estático, 0 dependencias).
           - ⚠️ El paquete v3 en una CPU v2/baseline muere con `Instrucción ilegal (SIGILL, exit 132)`. No es un bug de LÚMEN, es falta de AVX2/BMI2.
           - Comprueba tu CPU: `grep -o 'avx2\|avx\|sse4_2\|popcnt' /proc/cpuinfo | sort -u` (Linux) o `lscpu | grep -i "model name"`
 
