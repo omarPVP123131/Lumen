@@ -1,0 +1,21 @@
+// matmul: n=4; A[0][k] = B[k][0] = s_k con s=(721,18,1,1); suma(C) = Σs_k² = 520167.
+lista<entero> s = [721, 18, 1, 1];
+lista<entero> A = [721, 18, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+lista<entero> B = [721, 0, 0, 0, 18, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+entero total = 0;
+entero ii = 0;
+while (ii < 4) {
+    entero jj = 0;
+    while (jj < 4) {
+        entero acc = 0;
+        entero kk = 0;
+        while (kk < 4) {
+            acc = acc + A[ii * 4 + kk] * B[kk * 4 + jj];
+            kk = kk + 1;
+        }
+        total = total + acc;
+        jj = jj + 1;
+    }
+    ii = ii + 1;
+}
+imprimir("matmul:" + a_texto(total));

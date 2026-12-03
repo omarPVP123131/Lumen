@@ -1,0 +1,27 @@
+// sort: 1000 enteros (base ± i) ordenados por selección; checksum = suma.
+lista<entero> a = [];
+entero base = 333333333300;
+entero i = 1;
+while (i <= 500) {
+    a.agregar(base + i);
+    a.agregar(base - i);
+    i = i + 1;
+}
+entero n = a.largo();
+entero x = 0;
+while (x < n - 1) {
+    entero min = x;
+    entero y = x + 1;
+    while (y < n) {
+        if (a[y] < a[min]) { min = y; }
+        y = y + 1;
+    }
+    entero tmp = a[x];
+    a[x] = a[min];
+    a[min] = tmp;
+    x = x + 1;
+}
+entero total = 0;
+entero k = 0;
+while (k < n) { total = total + a[k]; k = k + 1; }
+imprimir("sort:" + a_texto(total));

@@ -18,7 +18,11 @@ fn cabeceras_v6_v7_truncadas_devuelven_error_sin_panic() {
                 "accepted truncated header {length}"
             );
         }
-        assert!(Bytecode::decode(&empty).is_ok());
+        assert!(
+            Bytecode::decode(&empty).is_ok(),
+            "err={:?}",
+            Bytecode::decode(&empty).err()
+        );
     }
 }
 

@@ -10175,12 +10175,11 @@ mod tests {
         // v3.5.17: hilos reales en Cranelift — spawn/join con argumentos,
         // resultado determinista sin importar el intercalado de hilos.
         // En Windows la cadena de hilos es flaky (pthread vs Win32) → skip si no hay toolchain estable
-        if std::process::Command::new("gcc")
+        if !std::process::Command::new("gcc")
             .arg("--version")
             .output()
             .map(|o| o.status.success())
             .unwrap_or(false)
-            == false
         {
             eprintln!("gcc no disponible, skip test_cranelift_threads");
             return;
@@ -10342,12 +10341,11 @@ mod tests {
         // v3.5.7: el LLVM IR textual compila con clang + shim _lw_* y produce
         // la misma salida que la VM (muestra: aritmética, texto, listas).
         // En Windows clang suele no estar instalado → skip en vez de FAIL
-        if std::process::Command::new("clang")
+        if !std::process::Command::new("clang")
             .arg("--version")
             .output()
             .map(|o| o.status.success())
             .unwrap_or(false)
-            == false
         {
             eprintln!("clang no disponible, skip test_llvm_ir_runtime");
             return;

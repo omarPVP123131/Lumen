@@ -980,10 +980,13 @@ dependencies = [
  "cranelift-module",
  "cranelift-native",
  "cranelift-object",
+ "lumen-codegen",
  "lumen-ir",
  "lumen-lexer",
  "lumen-parser",
  "lumen-sema",
+ "lumen-vm",
+ "proptest",
  "target-lexicon",
 ]
 
@@ -1151,6 +1154,7 @@ dependencies = [
  "lumen-parser",
  "lumen-vm",
  "serde",
+ "serde_json",
  "thiserror",
 ]
 

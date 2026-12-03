@@ -1,0 +1,14 @@
+// dict: mapa 1..29999 (clave texto → valor); suma de claves presentes = 449985000.
+numero d = __map_nuevo();
+entero i = 1;
+while (i <= 29999) {
+    d = __map_poner(d, a_texto(i), i);
+    i = i + 1;
+}
+entero total = 0;
+entero j = 1;
+while (j <= 29999) {
+    if (__map_contiene(d, a_texto(j))) { total = total + j; }
+    j = j + 1;
+}
+imprimir("dict:" + a_texto(total));

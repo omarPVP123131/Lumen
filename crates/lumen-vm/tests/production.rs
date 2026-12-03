@@ -213,6 +213,5 @@ fn test_regression_tui_no_crash_headless() {
         let out = run_source(ffi_src).unwrap();
         assert_eq!(out, vec!["tui_core_ok"]);
     }
-    // Si llegamos aquí sin abort, el fix de heap está bien
-    assert!(true);
+    // Si llegamos aquí sin abort, el fix de heap está bien.
 }
