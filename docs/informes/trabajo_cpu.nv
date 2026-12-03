@@ -1,0 +1,49 @@
+importar ingles;
+
+// Workload CPU puro para comparar niveles de CPU (v3/v2/baseline).
+// Tres tareas determinísticas: fib recursivo, primos por división, suma matmul.
+
+function integer fib(integer n) {
+    if (n <= 1) { return n; }
+    return fib(n - 1) + fib(n - 2);
+}
+
+function integer contar_primos(integer limite) {
+    integer cuenta = 0;
+    integer num = 2;
+    while (num <= limite) {
+        boolean es_primo = true;
+        integer div = 2;
+        while (div * div <= num) {
+            if (num % div == 0) { es_primo = false; }
+            div = div + 1;
+        }
+        if (es_primo) { cuenta = cuenta + 1; }
+        num = num + 1;
+    }
+    return cuenta;
+}
+
+function integer matmul_suma(integer n) {
+    integer total = 0;
+    integer i = 0;
+    while (i < n) {
+        integer j = 0;
+        while (j < n) {
+            integer k = 0;
+            integer s = 0;
+            while (k < n) {
+                s = s + ((i + k) % 97) * ((k + j) % 89);
+                k = k + 1;
+            }
+            total = total + s;
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    return total;
+}
+
+print(fib(26));
+print(contar_primos(30000));
+print(matmul_suma(90));
