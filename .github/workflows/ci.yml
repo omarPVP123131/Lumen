@@ -48,14 +48,13 @@ jobs:
   docs-check:
     name: 📚 Docs (manuales y guías)
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Verificar estructura docs/
         run: |
           set -e
           echo "=== Estructura docs/ ==="
-          ls -R docs 2>/dev/null | head -n 100 || true
+          ls -R docs 2>/dev/null | head -n 100
           test -f docs/README.md || (echo "❌ docs/README.md faltante" && exit 1)
           test -f docs/guias/GUIA_RAPIDA_UX.md || (echo "❌ GUIA_RAPIDA_UX faltante" && exit 1)
           test -f docs/guias/CURRICULUM_7_DIAS.md || (echo "❌ CURRICULUM faltante" && exit 1)
@@ -98,20 +97,20 @@ jobs:
   linux-test:
     name: 🐧 Tests (Linux x64)
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Run Workspace Tests
+        # DEUDA: suite del workspace con #[ignore] (parser/conformidad, AOT) — no bloquea aún
         run: cargo test --workspace --verbose || true
       - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples || true
+        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate 0 crashes / 0 fails (Linux)
         run: |
           cargo build --release --bin lumen
-          python scripts/ci_gate.py --lumen target/release/lumen --stdlib stdlib --examples examples --timeout 8 --workers 4 || true
+          python scripts/ci_gate.py --lumen target/release/lumen --stdlib stdlib --examples examples --timeout 8 --workers 4
 
   qa-regresion:
     name: 🧪 Regresión QA (bugs A–G)
@@ -141,7 +140,6 @@ jobs:
   windows-test:
     name: 🪟 Tests (Windows x64)
     runs-on: windows-latest
-    continue-on-error: true
     timeout-minutes: 25
     env:
       PYTHONUTF8: 1
@@ -150,30 +148,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # DEUDA: suite del workspace con #[ignore]/pendientes — se corre pero no bloquea aún
       - run: cargo test --workspace --verbose || true
       - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples || true
+        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate 0 crashes / 0 fails (Windows)
         run: |
           cargo build --release --bin lumen
-          python scripts/ci_gate.py --lumen target/release/lumen.exe --stdlib stdlib --examples examples --timeout 8 --workers 4 || true
+          python scripts/ci_gate.py --lumen target/release/lumen.exe --stdlib stdlib --examples examples --timeout 8 --workers 4
 
   macos-test:
     name: 🍎 Tests (macOS ARM64)
     runs-on: macos-latest
-    continue-on-error: true
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # DEUDA: suite del workspace con #[ignore]/pendientes — se corre pero no bloquea aún
       - run: cargo test --workspace || true
       - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples || true
+        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate smoke (macOS)
         run: |
           cargo build --release --bin lumen
-          ./target/release/lumen check -L stdlib -L stdlib/compiler examples || true
+          ./target/release/lumen check -L stdlib -L stdlib/compiler examples
 
   termux-check:
     name: 📱 Termux / Android (cross)
@@ -220,7 +219,6 @@ jobs:
   headless-check:
     name: 🖥️ Headless (LUMEN_HEADLESS=1)
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 15
     env:
       LUMEN_HEADLESS: 1
@@ -230,13 +228,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Workspace tests (headless)
+        # DEUDA: suite del workspace con #[ignore] (parser/conformidad, AOT) — no bloquea aún
         run: cargo test --workspace --verbose || true
       - name: Check 389+ examples (headless)
-        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples || true
+        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Production suite (headless)
-        run: cargo test --test production -- --nocapture || true
+        run: cargo test --test production -- --nocapture
       - name: Bench smoke (headless)
-        run: cargo bench -p lumen-bench -- --quick 2>&1 | head -n 30 || true
+        run: cargo bench -p lumen-bench -- --quick
 
   gate:
     name: 🚪 Gate 0 crashes / 0 fails (empaquetado)
@@ -336,6 +335,8 @@ jobs:
         run: cargo build --bin lumen
       - name: Benchmark trabajo_cpu.nv (checksums bloquean)
         run: ${{ matrix.py }} scripts/ci_bench_niveles.py --runs 3 --lumen debug=target/debug/lumen
+      - name: Run ci_bench_suite (5 lenguajes, 20 checksums)
+        run: ${{ matrix.py }} scripts/ci_bench_suite.py
 
   # ── 2.6 AOT SMOKE · VM vs AOT-C vs Cranelift ────────────────────────────────
   aot-smoke:
@@ -951,6 +952,7 @@ jobs:
           - \`lumen check examples\` — 397/397
           - \`ci_gate.py\` (headless, 8s timeout, 4 workers) — 0 crashes, 0 fails (timeout permitido solo con \`@interactive\`)
           - \`ci_bench_niveles.py\` (bench-suite, Linux/Windows/macOS) — \`trabajo_cpu.nv\` checksums fib/primos/matmul — bloqueante
+          - \`ci_bench_suite.py\` — sort/matmul/sieve/dict 20/20 checksums (C/C++/Rust/Python/Lúmen) — bloqueante
           - \`bench-niveles\` — tiempos nativos + QEMU Nehalem (HP) publicados en el step summary del run
           - \`gate-hp\` — los 397 ejemplos bajo QEMU -cpu Nehalem (HP de referencia del usuario)
           - \`aot-smoke\` — VM == AOT-C == Cranelift (fib, hello)
@@ -1142,6 +1144,15 @@ jobs:
             --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen" \
             --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen" \
             --lumen "musl=bn/lumen-${TAG}-linux-x64-musl/lumen"
+      - name: Benchmark QEMU Penryn (baseline) y Westmere (v2) —3 corridas
+        run: |
+          TAG="${{ needs.autotag.outputs.tag }}"
+          python3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Penryn --summary \
+            --title "QEMU -cpu Penryn (paquete baseline)" \
+            --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen"
+          python3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Westmere --summary \
+            --title "QEMU -cpu Westmere (paquete v2)" \
+            --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen"
 
   # ═════════════════════════════════════════════════════════════════════════
   # GATE HP · los 397 ejemplos del paquete linux-x64-v2 bajo QEMU -cpu Nehalem
@@ -1157,25 +1168,39 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install QEMU
         run: sudo apt-get update && sudo apt-get install -y qemu-user
-      - name: Download paquete HP (linux-x64-v2) y crear shim QEMU
+      - name: Download paquetes (v2, baseline, musl) y crear shims QEMU
         run: |
           TAG="${{ needs.autotag.outputs.tag }}"
-          curl -fsSL -o pkg.tar.gz "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-linux-x64-v2.tar.gz"
-          mkdir -p hp && tar -xzf pkg.tar.gz -C hp
-          printf '#!/bin/bash\nexec qemu-x86_64 -cpu Nehalem "%s" "$@"\n' "$PWD/hp/lumen-${TAG}-linux-x64-v2/lumen" > lumen-hp
-          chmod +x lumen-hp
-          ./lumen-hp --help >/dev/null && echo "shim QEMU OK"
-      - name: Gate 0 bajo la HP (397 ejemplos vía QEMU Nehalem)
+          mkdir -p hp
+          for s in linux-x64-v2 linux-x64-baseline linux-x64-musl; do
+            curl -fsSL -o "$s.tar.gz" "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz"
+            tar -xzf "$s.tar.gz" -C hp
+          done
+          for cfg in "v2:Nehalem:linux-x64-v2" "baseline:qemu64:linux-x64-baseline" "musl:Nehalem:linux-x64-musl"; do
+            name="${cfg%%:*}"; rest="${cfg#*:}"; cpu="${rest%%:*}"; pkg="${rest#*:}"
+            printf '#!/bin/bash\nexec qemu-x86_64 -cpu %s "%s" "$@"\n' "$cpu" "$PWD/hp/lumen-${TAG}-${pkg}/lumen" > "lumen-hp-$name"
+            chmod +x "lumen-hp-$name"
+            "./lumen-hp-$name" --help >/dev/null && echo "shim $name ($cpu) OK"
+          done
+      - name: Gate 0 bajo la HP ×3 configs (397 ejemplos cada una)
         run: |
           TAG="${{ needs.autotag.outputs.tag }}"
-          PKG="hp/lumen-${TAG}-linux-x64-v2"
-          set +e
-          python3 scripts/ci_gate.py --lumen "$PWD/lumen-hp" --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee gate_hp.log
-          rc=${PIPESTATUS[0]}
-          if [ "$rc" -ne 0 ]; then
-            { echo "### 🚪 Gate HP (QEMU Nehalem) — fallos"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):|Gate:|===)' gate_hp.log | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-            grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):)' gate_hp.log | head -30 | while IFS= read -r line; do
-              echo "::error title=gate-hp::${line}"
-            done
-          fi
-          exit $rc
+          overall=0
+          for cfg in "v2:Nehalem:linux-x64-v2" "baseline:qemu64:linux-x64-baseline" "musl:Nehalem:linux-x64-musl"; do
+            name="${cfg%%:*}"; rest="${cfg#*:}"; cpu="${rest%%:*}"; pkg="${rest#*:}"
+            PKG="hp/lumen-${TAG}-${pkg}"
+            echo "::group::gate $name @ $cpu"
+            set +e
+            python3 scripts/ci_gate.py --lumen "$PWD/lumen-hp-$name" --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee "gate_hp_$name.log"
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ "$rc" -ne 0 ]; then
+              overall=1
+              { echo "### 🚪 Gate HP $name ($cpu) — fallos"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):|Gate:|===)' "gate_hp_$name.log" | head -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):)' "gate_hp_$name.log" | head -30 | while IFS= read -r line; do
+                echo "::error title=gate-hp-$name::${line}"
+              done
+            fi
+            echo "::endgroup::"
+          done
+          exit $overall

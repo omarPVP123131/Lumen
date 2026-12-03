@@ -467,19 +467,28 @@ impl Bytecode {
             return Err("Magic number inválido".to_string());
         }
         let version = u32::from_le_bytes([data[4], data[5], data[6], data[7]]);
-        if version != 6 && version != CHUNK_VERSION {
+        // v7 = formato con defaults (solo lectura; el encoder escribe v6).
+        if version != 6 && version != 7 {
             return Err(format!(
-                "Versión {} de bytecode no soportada (esperada {} o 6)",
-                version, CHUNK_VERSION
+                "Versión {} de bytecode no soportada (esperada 6 o 7)",
+                version
             ));
         }
 
         let mut pos = 8;
         let mut warnings = Vec::new();
 
+        if pos + 4 > data.len() {
+            return Err("Datos corruptos: falta conteo de sección".to_string());
+        }
         let num_strings =
             u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]) as usize;
         pos += 4;
+        if num_strings > data.len().saturating_sub(pos) {
+            return Err(format!(
+                "Conteo de sección inválido (num_strings) en offset {pos}"
+            ));
+        }
         let mut strings = Vec::with_capacity(num_strings);
         for _ in 0..num_strings {
             if pos + 4 > data.len() {
@@ -497,9 +506,17 @@ impl Bytecode {
             pos += len;
         }
 
+        if pos + 4 > data.len() {
+            return Err("Datos corruptos: falta conteo de sección".to_string());
+        }
         let num_ints =
             u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]) as usize;
         pos += 4;
+        if num_ints > data.len().saturating_sub(pos) {
+            return Err(format!(
+                "Conteo de sección inválido (num_ints) en offset {pos}"
+            ));
+        }
         let mut ints = Vec::with_capacity(num_ints);
         for _ in 0..num_ints {
             if pos + 8 > data.len() {
@@ -519,9 +536,17 @@ impl Bytecode {
             pos += 8;
         }
 
+        if pos + 4 > data.len() {
+            return Err("Datos corruptos: falta conteo de sección".to_string());
+        }
         let num_nums =
             u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]) as usize;
         pos += 4;
+        if num_nums > data.len().saturating_sub(pos) {
+            return Err(format!(
+                "Conteo de sección inválido (num_nums) en offset {pos}"
+            ));
+        }
         let mut nums = Vec::with_capacity(num_nums);
         for _ in 0..num_nums {
             if pos + 8 > data.len() {
@@ -541,9 +566,17 @@ impl Bytecode {
             pos += 8;
         }
 
+        if pos + 4 > data.len() {
+            return Err("Datos corruptos: falta conteo de sección".to_string());
+        }
         let num_names =
             u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]) as usize;
         pos += 4;
+        if num_names > data.len().saturating_sub(pos) {
+            return Err(format!(
+                "Conteo de sección inválido (num_names) en offset {pos}"
+            ));
+        }
         let mut names = Vec::with_capacity(num_names);
         for _ in 0..num_names {
             if pos + 4 > data.len() {
@@ -560,9 +593,17 @@ impl Bytecode {
             pos += len;
         }
 
+        if pos + 4 > data.len() {
+            return Err("Datos corruptos: falta conteo de sección".to_string());
+        }
         let num_funcs =
             u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]) as usize;
         pos += 4;
+        if num_funcs > data.len().saturating_sub(pos) {
+            return Err(format!(
+                "Conteo de sección inválido (num_funcs) en offset {pos}"
+            ));
+        }
         let mut funcs = Vec::with_capacity(num_funcs);
         for _ in 0..num_funcs {
             if pos + 4 > data.len() {
@@ -584,6 +625,11 @@ impl Bytecode {
                 u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]])
                     as usize;
             pos += 4;
+            if num_params > data.len().saturating_sub(pos) {
+                return Err(format!(
+                    "Conteo de sección inválido (num_params) en offset {pos}"
+                ));
+            }
             let mut params = Vec::with_capacity(num_params);
             for _ in 0..num_params {
                 if pos + 4 > data.len() {
@@ -600,7 +646,8 @@ impl Bytecode {
                 params.push(p);
                 pos += plen;
             }
-            let defaults = if version == 7 {
+            // El encoder v6 escribe defaults SIEMPRE (symmetric decode).
+            let defaults = {
                 if pos + 4 > data.len() {
                     break;
                 }
@@ -608,6 +655,11 @@ impl Bytecode {
                     u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]])
                         as usize;
                 pos += 4;
+                if num_defaults > data.len().saturating_sub(pos) {
+                    return Err(format!(
+                        "Conteo de sección inválido (num_defaults) en offset {pos}"
+                    ));
+                }
                 let mut defs = Vec::with_capacity(num_defaults);
                 for _ in 0..num_defaults {
                     if pos >= data.len() {
@@ -681,8 +733,6 @@ impl Bytecode {
                     }
                 }
                 defs
-            } else {
-                vec![None; params.len()]
             };
             if pos + 8 > data.len() {
                 break;
@@ -706,9 +756,17 @@ impl Bytecode {
             });
         }
 
+        if pos + 4 > data.len() {
+            return Err("Datos corruptos: falta conteo de sección".to_string());
+        }
         let num_instrs =
             u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]) as usize;
         pos += 4;
+        if num_instrs > data.len().saturating_sub(pos) {
+            return Err(format!(
+                "Conteo de sección inválido (num_instrs) en offset {pos}"
+            ));
+        }
         let mut instructions = Vec::with_capacity(num_instrs);
         for _ in 0..num_instrs {
             if pos >= data.len() {

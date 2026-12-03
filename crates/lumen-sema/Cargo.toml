@@ -15,6 +15,10 @@ serde.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 lumen-ir = { path = "../lumen-ir" }
 lumen-codegen = { path = "../lumen-codegen" }
 lumen-vm = { path = "../lumen-vm", default-features = false, features = [] }
+
+[features]
+legacy = []

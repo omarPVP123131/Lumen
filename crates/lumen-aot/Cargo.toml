@@ -21,3 +21,6 @@ cranelift-jit = "0.132"
 lumen-lexer = { path = "../lumen-lexer" }
 lumen-parser = { path = "../lumen-parser" }
 lumen-sema = { path = "../lumen-sema" }
+lumen-codegen = { path = "../lumen-codegen" }
+lumen-vm = { path = "../lumen-vm" }
+proptest = "1"

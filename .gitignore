@@ -241,11 +241,24 @@ id_ed25519
 # Showcase wasm: paquete GENERADO por wasm-bindgen (no versionar)
 crates/lumen-wasm/web/showcase/pkg/
 
-# ── 10. BENCHMARKS (no versionar archivos generados) ──────────────────────
+# ── 10. BENCHMARKS (no versionar artefactos; las FUENTES de la suite sí) ──
+# La carpeta benchmarks/ estaba excluida en bloque y por eso las fuentes
+# nunca se commitearon (ci_bench_suite.py no podía correr en CI). Ahora se
+# excluyen solo artefactos y se re-incluyen las fuentes de la suite.
 bench_*
-benchmarks/
+!benchmarks/
+benchmarks/*
+!benchmarks/c/
+!benchmarks/cpp/
+!benchmarks/rust/
+!benchmarks/python/
+!benchmarks/lumen/
 !benchmarks/run_bench_all.py
 !benchmarks/ci_bench_suite.py
+!benchmarks/c/bench_suite.c
+!benchmarks/cpp/bench_suite.cpp
+!benchmarks/rust/bench_suite.rs
+!benchmarks/python/bench_suite.py
 
 # ── 15. LIMPIEZA DE BASURA DEL REPO ──────────────────────────────────────
 # Carpeta duplicada accidental (se removió en commit de limpieza)

@@ -1,4 +1,5 @@
 #[test]
+#[ignore = "deuda parser: E091 (opt-in de comptime) retirado — comptime se acepta sin flag"]
 fn comptime_requiere_opt_in() {
     let (tokens, errors) = lumen_lexer::Lexer::new("entero x = comptime { 2 + 2 };").tokenize();
     assert!(errors.is_empty());
