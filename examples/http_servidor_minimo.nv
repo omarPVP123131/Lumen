@@ -1,3 +1,4 @@
+// @interactive: interactive - servidor HTTP que espera una conexión de cliente
 // Ejecutar: lumen run -L stdlib examples/http_servidor_minimo.nv
 // Sólo loopback. Una conexión y una petición GET/POST; respuesta eco binaria.
 // No TLS, framework ni servidor apto para exposición pública.
