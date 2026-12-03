@@ -983,7 +983,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Install tools
-        run: sudo apt-get update && sudo apt-get install -y qemu-user libc6-arm64-cross p7zip-full
+        run: sudo apt-get update && sudo apt-get install -y qemu-user libc6-arm64-cross libgcc-s1-arm64-cross p7zip-full
       - name: Download & verify every asset
         shell: bash
         run: |
@@ -1017,7 +1017,12 @@ jobs:
               7z t "$f" >/dev/null 2>&1 || { fail "zip corrupto $f"; continue; }
               d=$(mktemp -d); 7z x "$f" -o"$d" >/dev/null
               test -f "$d/lumen-${TAG}-${s}/lumen.exe" && test -f "$d/lumen-${TAG}-${s}/docs/guias/GUIA_RAPIDA_UX.md"                 && pass "$s estructura" || fail "$s estructura"
-              file "$d/lumen-${TAG}-${s}/lumen.exe" | grep -q "PE32+" && pass "$s es PE32+" || fail "$s no es PE32+"
+              EXE="$d/lumen-${TAG}-${s}/lumen.exe"
+              if [[ "$s" == "windows-x86" ]]; then
+                file "$EXE" | grep -q "PE32 executable" && pass "$s es PE32 (32-bit)" || fail "$s tipo: $(file -b "$EXE" | cut -c1-60)"
+              else
+                file "$EXE" | grep -q "PE32+ executable" && pass "$s es PE32+ (64-bit)" || fail "$s tipo: $(file -b "$EXE" | cut -c1-60)"
+              fi
             else
               f="lumen-${TAG}-${s}.tar.gz"
               tar -tzf "$f" >/dev/null 2>&1 || { fail "tar corrupto $f"; continue; }
@@ -1050,7 +1055,12 @@ jobs:
                 linux-arm64)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
                   BIN="$d/lumen-${TAG}-${s}/lumen"
-                  qemu-aarch64 -L /usr/aarch64-linux-gnu "$BIN" --help >/dev/null 2>&1                     && pass "$s corre en qemu-aarch64" || fail "$s falla en qemu-aarch64" ;;
+                  ERR=$(qemu-aarch64 -L /usr/aarch64-linux-gnu "$BIN" --help 2>&1 >/dev/null)
+                  if qemu-aarch64 -L /usr/aarch64-linux-gnu "$BIN" --help >/dev/null 2>&1; then
+                    pass "$s corre en qemu-aarch64"
+                  else
+                    fail "$s falla en qemu-aarch64: ${ERR:0:140}"
+                  fi ;;
                 android-termux-arm64)
                   d=$(mktemp -d); tar -xzf "$f" -C "$d"
                   file "$d/lumen-${TAG}-${s}/lumen" | grep -q "ELF 64-bit.*aarch64" && pass "$s es ELF aarch64" || fail "$s tipo de binario" ;;
