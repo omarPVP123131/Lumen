@@ -53,6 +53,7 @@ def find_stdlib(binary):
         parent = os.path.dirname(d)
         if parent == d:
             break
+        d = parent
     return None
 
 
