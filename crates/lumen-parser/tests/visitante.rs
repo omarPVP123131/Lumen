@@ -154,7 +154,9 @@ fn cada_variante_y_cada_hijo_se_visitan_sin_alterar_el_arbol() {
 
 #[test]
 fn inventario_de_fixtures_coincide_con_los_enums_del_codigo() {
-    let source = include_str!("../src/ast.rs");
+    // En Windows el checkout es CRLF: include_str! trae \r\n y los
+    // split_once con \n no matchean — normalizamos a LF.
+    let source = include_str!("../src/ast.rs").replace("\r\n", "\n");
     for (name, expected) in inventory() {
         let prefix = format!("pub enum {name} {{\n");
         let body = source
