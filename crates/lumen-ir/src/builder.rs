@@ -236,31 +236,29 @@ impl IRBuilder {
         } else {
             None
         };
+        // NOTA: sin código en el toplevel NO se crea un ancla __main__ —
+        // el entry se ejecuta por el camino directo de VM::new (ip = start
+        // del entry). Ese camino está probado con closures/queries; en cambio
+        // el salto vía Call("__main__") rompía lambdas dentro de bucles
+        // (Stack underflow en __lambda_0 — regresión QA P_closure_captura).
+        // El código de salida se propaga igual: Ret sin frame hace push del
+        // valor de retorno y exit_from_entry lo lee de stack_top.
         if let Some(entry_name) = entry_fn {
-            if !self.program.funcs.contains_key("__main__") {
-                let anchor = Func {
-                    name: "__main__".to_string(),
-                    params: Vec::new(),
-                    defaults: Vec::new(),
-                    entry: 0,
-                    instrs: Vec::new(),
-                };
-                self.program.funcs.insert("__main__".to_string(), anchor);
-                self.fn_names.insert("__main__".to_string());
-            }
-            if let Some(main_func) = self.program.funcs.get_mut("__main__") {
-                if matches!(Self::last_significant(&main_func.instrs), Some(Instr::Halt)) {
-                    // Remove the last significant Halt (handle trailing Label/Nop)
-                    if let Some(pos) = main_func.instrs.iter().rposition(|i| {
-                        !matches!(i, Instr::Label(_) | Instr::Nop | Instr::Phi(_, _))
-                    }) {
-                        if matches!(main_func.instrs[pos], Instr::Halt) {
-                            main_func.instrs.remove(pos);
+            if self.program.funcs.contains_key("__main__") {
+                if let Some(main_func) = self.program.funcs.get_mut("__main__") {
+                    if matches!(Self::last_significant(&main_func.instrs), Some(Instr::Halt)) {
+                        // Remove the last significant Halt (handle trailing Label/Nop)
+                        if let Some(pos) = main_func.instrs.iter().rposition(|i| {
+                            !matches!(i, Instr::Label(_) | Instr::Nop | Instr::Phi(_, _))
+                        }) {
+                            if matches!(main_func.instrs[pos], Instr::Halt) {
+                                main_func.instrs.remove(pos);
+                            }
                         }
                     }
+                    main_func.instrs.push(Instr::Call(entry_name, 0));
+                    main_func.instrs.push(Instr::Halt);
                 }
-                main_func.instrs.push(Instr::Call(entry_name, 0));
-                main_func.instrs.push(Instr::Halt);
             }
         }
 
