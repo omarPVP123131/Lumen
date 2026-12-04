@@ -596,6 +596,8 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__enlazada_quitar_frente",
     "__env_list",
     "__env_listar",
+    "__env_obtener",
+    "__env_get",
     "__escribir_archivo",
     "__escribir_archivo_async",
     "__escribir_archivo_bin",
@@ -3316,6 +3318,16 @@ impl VM {
                 }
                 Err(e) => self.push(Value::Error(Box::new(Value::str(e.to_string())))),
             }
+            return Some(Ok(()));
+        }
+
+        if name == "__env_obtener" || name == "__env_get" {
+            let key = args.first().map(|v| format!("{}", v)).unwrap_or_default();
+            #[cfg(not(target_arch = "wasm32"))]
+            let val = std::env::var(&key).unwrap_or_default();
+            #[cfg(target_arch = "wasm32")]
+            let val = String::new();
+            self.push(Value::str(val));
             return Some(Ok(()));
         }
 

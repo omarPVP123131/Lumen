@@ -1806,6 +1806,10 @@ static char* _time_fmt(int64_t ts, const char* fmt) {
   strcpy(m, buf);
   return m;
 }
+static Val _env_get(const char* k) {
+  const char* v = getenv(k ? k : "");
+  return _v_str(v ? v : "");
+}
 static Val _env_list(void) {
 #if !defined(_WIN32) && !defined(__APPLE__)
   int n = 0;
