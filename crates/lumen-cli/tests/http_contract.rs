@@ -219,7 +219,8 @@ fn nativos_compilan_http_sin_libcurl() {
                     "c debe compilar HTTP sin libcurl: {}",
                     String::from_utf8_lossy(&output.stderr)
                 );
-                assert!(dir.join("caso").exists(), "binario por defecto caso");
+                let bin_caso = dir.join(if cfg!(windows) { "caso.exe" } else { "caso" });
+                assert!(bin_caso.exists(), "binario por defecto caso");
             } else {
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 assert!(

@@ -26,7 +26,34 @@ fn run(source: &str, mode: &str) -> Output {
     } else {
         command.args(["run", mode]);
     }
-    let result = command.arg(&path).output().unwrap();
+    // macOS runner: el spawn del binario falla de forma INTERMITENTE con
+    // NotFound (code 2) aunque el binario exista — reintento breve ante
+    // ese error transitorio; cualquier otro error propaga al instante.
+    let spawn = || {
+        let mut c = Command::new(PathBuf::from(env!("CARGO_BIN_EXE_lumen")));
+        if mode == "check" {
+            c.arg("check");
+        } else if mode.is_empty() {
+            c.arg("run");
+        } else {
+            c.args(["run", mode]);
+        }
+        c.arg(&path).output()
+    };
+    let mut result = None;
+    for attempt in 0..4 {
+        match spawn() {
+            Ok(o) => {
+                result = Some(o);
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && attempt < 3 => {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+            }
+            Err(e) => panic!("spawn lumen: {e}"),
+        }
+    }
+    let result = result.expect("spawn lumen tras reintentos");
     fs::remove_dir_all(dir).unwrap();
     result
 }
