@@ -8,8 +8,8 @@ funcion entero cubo(entero x) {
     retornar x * x * x;
 }
 
-funcion texto main() {
+funcion entero main() {
     imprimir(cuadrado(5));
     imprimir(cubo(3));
-    retornar "ok";
+    retornar 0;
 }

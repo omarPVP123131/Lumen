@@ -225,7 +225,29 @@ impl IRBuilder {
 
         self.finalize_func();
 
-        if has_toplevel_code && self.program.funcs.contains_key("main") {
+        // Entry point (contrato C0): `main` tiene prioridad; si no existe,
+        // `principal`. Se ejecuta SIEMPRE que exista — incluso sin código en el
+        // toplevel — creando `__main__` como ancla si hace falta, para que
+        // `lumen run` pueda propagar su código de salida.
+        let entry_fn = if self.program.funcs.contains_key("main") {
+            Some("main".to_string())
+        } else if self.program.funcs.contains_key("principal") {
+            Some("principal".to_string())
+        } else {
+            None
+        };
+        if let Some(entry_name) = entry_fn {
+            if !self.program.funcs.contains_key("__main__") {
+                let anchor = Func {
+                    name: "__main__".to_string(),
+                    params: Vec::new(),
+                    defaults: Vec::new(),
+                    entry: 0,
+                    instrs: Vec::new(),
+                };
+                self.program.funcs.insert("__main__".to_string(), anchor);
+                self.fn_names.insert("__main__".to_string());
+            }
             if let Some(main_func) = self.program.funcs.get_mut("__main__") {
                 if matches!(Self::last_significant(&main_func.instrs), Some(Instr::Halt)) {
                     // Remove the last significant Halt (handle trailing Label/Nop)
@@ -237,7 +259,7 @@ impl IRBuilder {
                         }
                     }
                 }
-                main_func.instrs.push(Instr::Call("main".to_string(), 0));
+                main_func.instrs.push(Instr::Call(entry_name, 0));
                 main_func.instrs.push(Instr::Halt);
             }
         }
@@ -1198,6 +1220,8 @@ impl IRBuilder {
                                     | "__dormir"
                                     | "__env_list"
                                     | "__env_listar"
+                                    | "__fallar"
+                                    | "__fail"
                                     | "__env_obtener"
                                     | "__env_get"
                                     | "__ffi_alloc"
