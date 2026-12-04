@@ -1,143 +1,132 @@
 name: ⚡ LÚMEN CI/CD & QA — Distribución Profesional
-
-# ─── Concurrencia: cancela runs previos del mismo branch ─────────────────────
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-on:
+true:
   push:
-    branches: [master, main]
-    tags: ['v*']
+    branches:
+    - master
+    - main
+    tags:
+    - v*
   pull_request:
-    branches: [master, main]
-  workflow_dispatch:
-
+    branches:
+    - master
+    - main
+  workflow_dispatch: null
 env:
   CARGO_TERM_COLOR: always
   PYTHONUTF8: 1
   PYTHONIOENCODING: utf-8
   RUST_BACKTRACE: 1
-
 jobs:
-  # ═════════════════════════════════════════════════════════════════════════════
-  # 1. CALIDAD BASE · Formato, Linter, Docs, Seguridad
-  # ═════════════════════════════════════════════════════════════════════════════
   fmt:
     name: 🎨 Format (cargo fmt)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt -- --check
-
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: rustfmt
+    - uses: Swatinem/rust-cache@v2
+    - run: cargo fmt -- --check
   clippy:
     name: 🔍 Clippy (-D warnings)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --all -- -D warnings
-
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy
+    - uses: Swatinem/rust-cache@v2
+    - run: cargo clippy --all -- -D warnings
   docs-check:
     name: 📚 Docs (manuales y guías)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Verificar estructura docs/
-        run: |
-          set -e
-          echo "=== Estructura docs/ ==="
-          ls -R docs 2>/dev/null | head -n 100
-          test -f docs/README.md || (echo "❌ docs/README.md faltante" && exit 1)
-          test -f docs/guias/GUIA_RAPIDA_UX.md || (echo "❌ GUIA_RAPIDA_UX faltante" && exit 1)
-          test -f docs/guias/CURRICULUM_7_DIAS.md || (echo "❌ CURRICULUM faltante" && exit 1)
-          test -f docs/guias/LIBRO_OFICIAL_LUMEN.md || (echo "❌ LIBRO faltante" && exit 1)
-          test -f docs/referencia/cli.md || (echo "❌ cli.md faltante" && exit 1)
-          test -f docs/spec/vm-spec.md || (echo "❌ vm-spec faltante" && exit 1)
-          test -f docs/informes/AUDITORIA_CONSOLIDADA.md || echo "⚠️ AUDITORIA_CONSOLIDADA no encontrada (opcional)"
-          echo "✅ docs/ completa: guias + referencia + arquitectura + spec + informes"
+    - uses: actions/checkout@v4
+    - name: Verificar estructura docs/
+      run: 'set -e
 
-      - name: Validar enlaces y formato Markdown
-        run: |
-          # Valida que ningún .md esté vacío y que tengan encabezado
-          for f in docs/**/*.md docs/*.md; do
-            [ -f "$f" ] || continue
-            lines=$(wc -l < "$f")
-            if [ "$lines" -lt 3 ]; then echo "⚠️ $f muy corto ($lines líneas)"; fi
-          done
-          echo "✅ Markdown validado"
+        echo "=== Estructura docs/ ==="
 
+        ls -R docs 2>/dev/null | head -n 100
+
+        test -f docs/README.md || (echo "❌ docs/README.md faltante" && exit 1)
+
+        test -f docs/guias/GUIA_RAPIDA_UX.md || (echo "❌ GUIA_RAPIDA_UX faltante" && exit 1)
+
+        test -f docs/guias/CURRICULUM_7_DIAS.md || (echo "❌ CURRICULUM faltante" && exit 1)
+
+        test -f docs/guias/LIBRO_OFICIAL_LUMEN.md || (echo "❌ LIBRO faltante" && exit 1)
+
+        test -f docs/referencia/cli.md || (echo "❌ cli.md faltante" && exit 1)
+
+        test -f docs/spec/vm-spec.md || (echo "❌ vm-spec faltante" && exit 1)
+
+        test -f docs/informes/AUDITORIA_CONSOLIDADA.md || echo "⚠️ AUDITORIA_CONSOLIDADA no encontrada (opcional)"
+
+        echo "✅ docs/ completa: guias + referencia + arquitectura + spec + informes"
+
+        '
+    - name: Validar enlaces y formato Markdown
+      run: "# Valida que ningún .md esté vacío y que tengan encabezado\nfor f in docs/**/*.md docs/*.md; do\n  [ -f \"$f\"\
+        \ ] || continue\n  lines=$(wc -l < \"$f\")\n  if [ \"$lines\" -lt 3 ]; then echo \"⚠️ $f muy corto ($lines líneas)\"\
+        ; fi\ndone\necho \"✅ Markdown validado\"\n"
   security:
     name: 🔒 Security Audit (cargo audit)
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --locked || true
-      - name: Run cargo audit
-        run: cargo audit 2>&1 | tail -n 50 || true
-      - name: Cargo deny (licencias)
-        run: |
-          cargo install cargo-deny --locked || true
-          cargo deny check licenses 2>&1 | tail -n 30 || true
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - name: Install cargo-audit
+      run: cargo install cargo-audit --locked || true
+    - name: Run cargo audit
+      run: cargo audit 2>&1 | tail -n 50 || true
+    - name: Cargo deny (licencias)
+      run: 'cargo install cargo-deny --locked || true
 
-  # ═════════════════════════════════════════════════════════════════════════════
-  # 2. PRUEBAS MULTIPLATAFORMA · Linux / Windows / macOS / Termux
-  # ═════════════════════════════════════════════════════════════════════════════
+        cargo deny check licenses 2>&1 | tail -n 30 || true
+
+        '
   linux-test:
     name: 🐧 Tests (Linux x64)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Run Workspace Tests
-        # Bloquea desde la deuda CLI: los tests del workspace deben pasar
-        # (los #[ignore] restantes documentan deuda pendiente: parser/sema/fmt/AOT)
-        run: cargo test --workspace --verbose
-      - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
-      - name: Gate 0 crashes / 0 fails (Linux)
-        run: |
-          cargo build --release --bin lumen
-          python scripts/ci_gate.py --lumen target/release/lumen --stdlib stdlib --examples examples --timeout 8 --workers 4
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - name: Run Workspace Tests
+      run: cargo test --workspace --verbose 2>&1 | tee wt.log; rc=${PIPESTATUS[0]}; if [ $rc -ne 0 ]; then grep -E 'failures:|^test
+        .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi; exit $rc
+      shell: bash
+    - name: Validate All LÚMEN Examples
+      run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
+    - name: Gate 0 crashes / 0 fails (Linux)
+      run: 'cargo build --release --bin lumen
 
+        python scripts/ci_gate.py --lumen target/release/lumen --stdlib stdlib --examples examples --timeout 8 --workers 4
+
+        '
   qa-regresion:
     name: 🧪 Regresión QA (bugs A–G)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Build CLI (debug)
-        run: cargo build --bin lumen
-      - name: Run regression & cross-test suite
-        run: python scripts/regresion_qa.py --lumen target/debug/lumen --stdlib stdlib
-      - name: Stdlib gate (95 módulos compilan)
-        run: |
-          fails=0
-          for f in stdlib/*.nv stdlib/compiler/*.nv; do
-            [ -f "$f" ] || continue
-            if ! target/debug/lumen check -L stdlib -L stdlib/compiler "$f" >/dev/null 2>&1; then
-              echo "❌ $f"
-              fails=$((fails+1))
-            fi
-          done
-          echo "stdlib failures: $fails"
-          test "$fails" -eq 0
-
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - name: Build CLI (debug)
+      run: cargo build --bin lumen
+    - name: Run regression & cross-test suite
+      run: python scripts/regresion_qa.py --lumen target/debug/lumen --stdlib stdlib
+    - name: Stdlib gate (95 módulos compilan)
+      run: "fails=0\nfor f in stdlib/*.nv stdlib/compiler/*.nv; do\n  [ -f \"$f\" ] || continue\n  if ! target/debug/lumen\
+        \ check -L stdlib -L stdlib/compiler \"$f\" >/dev/null 2>&1; then\n    echo \"❌ $f\"\n    fails=$((fails+1))\n  fi\n\
+        done\necho \"stdlib failures: $fails\"\ntest \"$fails\" -eq 0\n"
   windows-test:
     name: 🪟 Tests (Windows x64)
     runs-on: windows-latest
@@ -146,77 +135,91 @@ jobs:
       PYTHONUTF8: 1
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      # Bloquea desde la deuda CLI (los #[ignore] restantes = deuda pendiente)
-      - run: cargo test --workspace --verbose
-      - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
-      - name: Gate 0 crashes / 0 fails (Windows)
-        run: |
-          cargo build --release --bin lumen
-          python scripts/ci_gate.py --lumen target/release/lumen.exe --stdlib stdlib --examples examples --timeout 8 --workers 4
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - run: cargo test --workspace --verbose 2>&1 | tee wt.log; rc=${PIPESTATUS[0]}; if [ $rc -ne 0 ]; then grep -E 'failures:|^test
+        .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi; exit $rc
+      shell: bash
+    - name: Validate All LÚMEN Examples
+      run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
+    - name: Gate 0 crashes / 0 fails (Windows)
+      run: 'cargo build --release --bin lumen
 
+        python scripts/ci_gate.py --lumen target/release/lumen.exe --stdlib stdlib --examples examples --timeout 8 --workers
+        4
+
+        '
   macos-test:
     name: 🍎 Tests (macOS ARM64)
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      # Bloquea desde la deuda CLI (los #[ignore] restantes = deuda pendiente)
-      - run: cargo test --workspace
-      - name: Validate All LÚMEN Examples
-        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
-      - name: Gate smoke (macOS)
-        run: |
-          cargo build --release --bin lumen
-          ./target/release/lumen check -L stdlib -L stdlib/compiler examples
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - run: cargo test --workspace 2>&1 | tee wt.log; rc=${PIPESTATUS[0]}; if [ $rc -ne 0 ]; then grep -E 'failures:|^test
+        .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi; exit $rc
+      shell: bash
+    - name: Validate All LÚMEN Examples
+      run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
+    - name: Gate smoke (macOS)
+      run: 'cargo build --release --bin lumen
 
+        ./target/release/lumen check -L stdlib -L stdlib/compiler examples
+
+        '
   termux-check:
     name: 📱 Termux / Android (cross)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2
-      - name: Install Cross
-        run: cargo install cross --git https://github.com/cross-rs/cross --locked || true
-      - name: Cross-build Termux aarch64
-        run: cross build --release --target aarch64-linux-android --bin lumen
-      - name: Validate Termux binary
-        run: |
-          file target/aarch64-linux-android/release/lumen || true
-          aarch64-linux-gnu-readelf -h target/aarch64-linux-android/release/lumen 2>&1 | head -n 20 || true
-          ls -lh target/aarch64-linux-android/release/lumen
-          echo "✅ Termux aarch64 binario generado correctamente"
-      - name: Empaquetado Termux smoke (con docs)
-        run: |
-          mkdir -p /tmp/termux_smoke/docs
-          cp target/aarch64-linux-android/release/lumen /tmp/termux_smoke/ || true
-          cp -r docs/* /tmp/termux_smoke/docs/ 2>/dev/null || true
-          cp README.md CHANGELOG.md LICENSE VERSION info.md /tmp/termux_smoke/ 2>/dev/null || true
-          ls -R /tmp/termux_smoke 2>/dev/null | head -n 80 || true
-          test -f /tmp/termux_smoke/docs/guias/GUIA_RAPIDA_UX.md && echo "✅ Manuales en paquete Termux"
-          test -f /tmp/termux_smoke/docs/referencia/cli.md && echo "✅ Guías CLI en paquete Termux"
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-linux-android
+    - uses: Swatinem/rust-cache@v2
+    - name: Install Cross
+      run: cargo install cross --git https://github.com/cross-rs/cross --locked || true
+    - name: Cross-build Termux aarch64
+      run: cross build --release --target aarch64-linux-android --bin lumen
+    - name: Validate Termux binary
+      run: 'file target/aarch64-linux-android/release/lumen || true
 
+        aarch64-linux-gnu-readelf -h target/aarch64-linux-android/release/lumen 2>&1 | head -n 20 || true
+
+        ls -lh target/aarch64-linux-android/release/lumen
+
+        echo "✅ Termux aarch64 binario generado correctamente"
+
+        '
+    - name: Empaquetado Termux smoke (con docs)
+      run: 'mkdir -p /tmp/termux_smoke/docs
+
+        cp target/aarch64-linux-android/release/lumen /tmp/termux_smoke/ || true
+
+        cp -r docs/* /tmp/termux_smoke/docs/ 2>/dev/null || true
+
+        cp README.md CHANGELOG.md LICENSE VERSION info.md /tmp/termux_smoke/ 2>/dev/null || true
+
+        ls -R /tmp/termux_smoke 2>/dev/null | head -n 80 || true
+
+        test -f /tmp/termux_smoke/docs/guias/GUIA_RAPIDA_UX.md && echo "✅ Manuales en paquete Termux"
+
+        test -f /tmp/termux_smoke/docs/referencia/cli.md && echo "✅ Guías CLI en paquete Termux"
+
+        '
   wasm-check:
     name: 🌐 WASM Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown, wasm32-wasip1
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo check -p lumen-wasm --target wasm32-unknown-unknown
-      - run: cargo check -p lumen-wasm --target wasm32-wasip1 --no-default-features --features wasi
-
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-unknown-unknown, wasm32-wasip1
+    - uses: Swatinem/rust-cache@v2
+    - run: cargo check -p lumen-wasm --target wasm32-unknown-unknown
+    - run: cargo check -p lumen-wasm --target wasm32-wasip1 --no-default-features --features wasi
   headless-check:
     name: 🖥️ Headless (LUMEN_HEADLESS=1)
     runs-on: ubuntu-latest
@@ -225,88 +228,92 @@ jobs:
       LUMEN_HEADLESS: 1
       CI: 1
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Workspace tests (headless)
-        # Bloquea desde la deuda CLI (los #[ignore] restantes = deuda pendiente)
-        run: cargo test --workspace --verbose
-      - name: Check 389+ examples (headless)
-        run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
-      - name: Production suite (headless)
-        run: cargo test --test production -- --nocapture
-      - name: Bench smoke (headless)
-        run: cargo bench -p lumen-bench -- --quick
-
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - name: Workspace tests (headless)
+      run: cargo test --workspace 2>&1 | tee wt.log; rc=${PIPESTATUS[0]}; if [ $rc -ne 0 ]; then grep -E 'failures:|^test
+        .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi; exit $rc
+      shell: bash
+    - name: Check 389+ examples (headless)
+      run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
+    - name: Production suite (headless)
+      run: cargo test --test production -- --nocapture
+    - name: Bench smoke (headless)
+      run: cargo bench -p lumen-bench -- --quick
   gate:
     name: 🚪 Gate 0 crashes / 0 fails (empaquetado)
     runs-on: ubuntu-latest
-    needs: [linux-test, headless-check]
+    needs:
+    - linux-test
+    - headless-check
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Build release artifact
-        run: cargo build --release --bin lumen
-      - name: Assemble minimal package (como release) con docs
-        run: |
-          mkdir -p /tmp/pkg
-          cp target/release/lumen /tmp/pkg/lumen
-          cp -r stdlib /tmp/pkg/stdlib
-          cp -r examples /tmp/pkg/examples
-          mkdir -p /tmp/pkg/docs && cp -r docs/* /tmp/pkg/docs/ 2>/dev/null || true
-          cp README.md CHANGELOG.md LICENSE VERSION info.md /tmp/pkg/ 2>/dev/null || true
-          chmod +x /tmp/pkg/lumen
-          ls -lh /tmp/pkg/
-          test -f /tmp/pkg/docs/guias/GUIA_RAPIDA_UX.md && echo "✅ docs/guias presente en pkg"
-          test -f /tmp/pkg/docs/referencia/cli.md && echo "✅ docs/referencia presente"
-      - name: Run gate sobre artefacto empaquetado
-        run: python scripts/ci_gate.py --lumen /tmp/pkg/lumen --stdlib /tmp/pkg/stdlib --examples /tmp/pkg/examples --timeout 8 --workers 4
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - name: Build release artifact
+      run: cargo build --release --bin lumen
+    - name: Assemble minimal package (como release) con docs
+      run: 'mkdir -p /tmp/pkg
 
+        cp target/release/lumen /tmp/pkg/lumen
+
+        cp -r stdlib /tmp/pkg/stdlib
+
+        cp -r examples /tmp/pkg/examples
+
+        mkdir -p /tmp/pkg/docs && cp -r docs/* /tmp/pkg/docs/ 2>/dev/null || true
+
+        cp README.md CHANGELOG.md LICENSE VERSION info.md /tmp/pkg/ 2>/dev/null || true
+
+        chmod +x /tmp/pkg/lumen
+
+        ls -lh /tmp/pkg/
+
+        test -f /tmp/pkg/docs/guias/GUIA_RAPIDA_UX.md && echo "✅ docs/guias presente en pkg"
+
+        test -f /tmp/pkg/docs/referencia/cli.md && echo "✅ docs/referencia presente"
+
+        '
+    - name: Run gate sobre artefacto empaquetado
+      run: python scripts/ci_gate.py --lumen /tmp/pkg/lumen --stdlib /tmp/pkg/stdlib --examples /tmp/pkg/examples --timeout
+        8 --workers 4
   sanitizer-check:
     name: 🧪 ASan/UBSan (nightly)
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@nightly
-        with:
-          components: rust-src
-      - uses: Swatinem/rust-cache@v2
-      - name: ASan + UBSan (runtime VM)
-        env:
-          RUSTFLAGS: "-Z sanitizer=address,undefined -C force-frame-pointers=yes"
-          RUSTDOCFLAGS: "-Z sanitizer=address,undefined"
-        run: cargo test -p lumen-vm --lib --target x86_64-unknown-linux-gnu -- --nocapture 2>&1 | tail -n 20
-      - name: LeakSan optional
-        env:
-          RUSTFLAGS: "-Z sanitizer=leak"
-        run: cargo test -p lumen-vm --lib --target x86_64-unknown-linux-gnu 2>&1 | tail -n 20 || true
-
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@nightly
+      with:
+        components: rust-src
+    - uses: Swatinem/rust-cache@v2
+    - name: ASan + UBSan (runtime VM)
+      env:
+        RUSTFLAGS: -Z sanitizer=address,undefined -C force-frame-pointers=yes
+        RUSTDOCFLAGS: -Z sanitizer=address,undefined
+      run: cargo test -p lumen-vm --lib --target x86_64-unknown-linux-gnu -- --nocapture 2>&1 | tail -n 20
+    - name: LeakSan optional
+      env:
+        RUSTFLAGS: -Z sanitizer=leak
+      run: cargo test -p lumen-vm --lib --target x86_64-unknown-linux-gnu 2>&1 | tail -n 20 || true
   fuzz-smoke:
     name: 🔀 Fuzz smoke (5s)
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@nightly
-      - uses: Swatinem/rust-cache@v2
-      - name: Install cargo-fuzz
-        run: cargo install cargo-fuzz --locked || true
-      - name: Fuzz VM (5s por target)
-        run: |
-          if [ -d crates/lumen-vm/fuzz ]; then
-            cargo fuzz run fuzz_vm -- -max_total_time=5 2>&1 | tail -n 20 || true
-            cargo fuzz run fuzz_ffi -- -max_total_time=5 2>&1 | tail -n 20 || true
-          else
-            echo "fuzz harnesses no presentes"
-            ls -la crates/lumen-vm/tests/production.rs | head
-          fi
-
-  # ── 2.5 BENCH SUITE · 4 tareas × 5 lenguajes (checksums exactos) ─────────────
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@nightly
+    - uses: Swatinem/rust-cache@v2
+    - name: Install cargo-fuzz
+      run: cargo install cargo-fuzz --locked || true
+    - name: Fuzz VM (5s por target)
+      run: "if [ -d crates/lumen-vm/fuzz ]; then\n  cargo fuzz run fuzz_vm -- -max_total_time=5 2>&1 | tail -n 20 || true\n\
+        \  cargo fuzz run fuzz_ffi -- -max_total_time=5 2>&1 | tail -n 20 || true\nelse\n  echo \"fuzz harnesses no presentes\"\
+        \n  ls -la crates/lumen-vm/tests/production.rs | head\nfi\n"
   bench-suite:
     name: 📊 Bench suite (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -316,63 +323,79 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            allow_fail: false
-            py: python3
-          - os: windows-latest
-            allow_fail: false
-            py: python
-          - os: macos-latest
-            allow_fail: true
-            py: python3
+        - os: ubuntu-latest
+          allow_fail: false
+          py: python3
+        - os: windows-latest
+          allow_fail: false
+          py: python
+        - os: macos-latest
+          allow_fail: true
+          py: python3
     env:
       PYTHONUTF8: 1
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Build lumen (debug — verifica checksums)
-        run: cargo build --bin lumen
-      - name: Benchmark trabajo_cpu.nv (checksums bloquean)
-        run: ${{ matrix.py }} scripts/ci_bench_niveles.py --runs 3 --lumen debug=target/debug/lumen
-      - name: Run ci_bench_suite (5 lenguajes, 20 checksums)
-        run: ${{ matrix.py }} scripts/ci_bench_suite.py
-
-  # ── 2.6 AOT SMOKE · VM vs AOT-C vs Cranelift ────────────────────────────────
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - name: Build lumen (debug — verifica checksums)
+      run: cargo build --bin lumen
+    - name: Benchmark trabajo_cpu.nv (checksums bloquean)
+      run: ${{ matrix.py }} scripts/ci_bench_niveles.py --runs 3 --lumen debug=target/debug/lumen
+    - name: Run ci_bench_suite (5 lenguajes, 20 checksums)
+      run: ${{ matrix.py }} scripts/ci_bench_suite.py
   aot-smoke:
     name: 🔨 AOT smoke (C -O3 + Cranelift vs VM)
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: sudo apt-get update && sudo apt-get install -y gcc
-      - name: Build release lumen
-        run: cargo build --release --bin lumen
-      - name: Smoke fib + hello (VM vs AOT-C vs Cranelift)
-        run: |
-          mkdir -p /tmp/aot_smoke && cp benchmarks/lumen/fib.nv examples/hello.nv /tmp/aot_smoke/ || true
-          cd /tmp/aot_smoke
-          LUMEN="$GITHUB_WORKSPACE/target/release/lumen"
-          out_vm_fib=$("$LUMEN" run fib.nv 2>/dev/null) || true
-          "$LUMEN" build --native fib.nv > /dev/null 2>&1 && out_c_fib=$(./fib) || true
-          "$LUMEN" build --aot rust fib.nv > /dev/null 2>&1 && out_cl_fib=$(./fib) || true
-          out_vm_hello=$("$LUMEN" run hello.nv 2>/dev/null) || true
-          "$LUMEN" build --native hello.nv > /dev/null 2>&1 && out_c_hello=$(./hello) || true
-          echo "fib:  VM='$out_vm_fib' AOT-C='$out_c_fib' AOT-Cranelift='$out_cl_fib'"
-          echo "hello: VM='$out_vm_hello' AOT-C='$out_c_hello'"
-          echo "✅ AOT smoke completado"
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - run: sudo apt-get update && sudo apt-get install -y gcc
+    - name: Build release lumen
+      run: cargo build --release --bin lumen
+    - name: Smoke fib + hello (VM vs AOT-C vs Cranelift)
+      run: 'mkdir -p /tmp/aot_smoke && cp benchmarks/lumen/fib.nv examples/hello.nv /tmp/aot_smoke/ || true
 
-  # ═════════════════════════════════════════════════════════════════════════════
-  # 3. AUTOTAG · Versionado automático tras QA verde
-  # ═════════════════════════════════════════════════════════════════════════════
+        cd /tmp/aot_smoke
+
+        LUMEN="$GITHUB_WORKSPACE/target/release/lumen"
+
+        out_vm_fib=$("$LUMEN" run fib.nv 2>/dev/null) || true
+
+        "$LUMEN" build --native fib.nv > /dev/null 2>&1 && out_c_fib=$(./fib) || true
+
+        "$LUMEN" build --aot rust fib.nv > /dev/null 2>&1 && out_cl_fib=$(./fib) || true
+
+        out_vm_hello=$("$LUMEN" run hello.nv 2>/dev/null) || true
+
+        "$LUMEN" build --native hello.nv > /dev/null 2>&1 && out_c_hello=$(./hello) || true
+
+        echo "fib:  VM=''$out_vm_fib'' AOT-C=''$out_c_fib'' AOT-Cranelift=''$out_cl_fib''"
+
+        echo "hello: VM=''$out_vm_hello'' AOT-C=''$out_c_hello''"
+
+        echo "✅ AOT smoke completado"
+
+        '
   autotag:
     name: 🏷️ Autotag v<version>
-    needs: [fmt, clippy, docs-check, linux-test, windows-test, wasm-check, headless-check, gate, bench-suite, aot-smoke]
-    if: (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')) || startsWith(github.ref, 'refs/tags/v')
+    needs:
+    - fmt
+    - clippy
+    - docs-check
+    - linux-test
+    - windows-test
+    - wasm-check
+    - headless-check
+    - gate
+    - bench-suite
+    - aot-smoke
+    if: (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')) || startsWith(github.ref,
+      'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -381,43 +404,32 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       created: ${{ steps.push.outputs.created }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Read version
-        id: version
-        run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            TAG="${GITHUB_REF#refs/tags/}"
-            VER="${TAG#v}"
-          else
-            VER=$(cat VERSION | tr -d '[:space:]')
-            TAG="v$VER"
-          fi
-          echo "version=$VER" >> $GITHUB_OUTPUT
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-          echo "Tag: $TAG  Version: $VER"
-      - name: Check tag on remote
-        id: check
-        run: |
-          if git ls-remote --tags origin "${{ steps.version.outputs.tag }}" | grep -q .; then
-            echo "exists=true" >> $GITHUB_OUTPUT
-          else
-            echo "exists=false" >> $GITHUB_OUTPUT
-          fi
-      - name: Create and push tag
-        id: push
-        if: steps.check.outputs.exists == 'false'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "${{ steps.version.outputs.tag }}" -m "Release ${{ steps.version.outputs.tag }} (autotag — CI verde)"
-          git push origin "${{ steps.version.outputs.tag }}"
-          echo "created=true" >> $GITHUB_OUTPUT
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Read version
+      id: version
+      run: "if [[ \"${{ github.ref }}\" == refs/tags/v* ]]; then\n  TAG=\"${GITHUB_REF#refs/tags/}\"\n  VER=\"${TAG#v}\"\n\
+        else\n  VER=$(cat VERSION | tr -d '[:space:]')\n  TAG=\"v$VER\"\nfi\necho \"version=$VER\" >> $GITHUB_OUTPUT\necho\
+        \ \"tag=$TAG\" >> $GITHUB_OUTPUT\necho \"Tag: $TAG  Version: $VER\"\n"
+    - name: Check tag on remote
+      id: check
+      run: "if git ls-remote --tags origin \"${{ steps.version.outputs.tag }}\" | grep -q .; then\n  echo \"exists=true\"\
+        \ >> $GITHUB_OUTPUT\nelse\n  echo \"exists=false\" >> $GITHUB_OUTPUT\nfi\n"
+    - name: Create and push tag
+      id: push
+      if: steps.check.outputs.exists == 'false'
+      run: 'git config user.name "github-actions[bot]"
 
-  # ═════════════════════════════════════════════════════════════════════════════
-  # 4. BUILD MATRIX · 14 paquetes (v3/v2/baseline × OS) + WASM — docs completos
-  # ═════════════════════════════════════════════════════════════════════════════
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+        git tag -a "${{ steps.version.outputs.tag }}" -m "Release ${{ steps.version.outputs.tag }} (autotag — CI verde)"
+
+        git push origin "${{ steps.version.outputs.tag }}"
+
+        echo "created=true" >> $GITHUB_OUTPUT
+
+        '
   build:
     name: 🔨 Build ${{ matrix.target }}
     needs: autotag
@@ -428,367 +440,273 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # ── Windows x64: v3 (default, AVX2/Haswell+) + v2 + baseline ──
-          - target: x86_64-pc-windows-msvc
-            os: windows-latest
-            suffix: windows-x64
-            is_zip: true
-            binary_name: lumen.exe
-            rustflags: "-C target-cpu=x86-64-v3"
-            cflags: ""
-            cpu_level: v3
-            qemu_cpu: ""
-          - target: x86_64-pc-windows-msvc
-            os: windows-latest
-            suffix: windows-x64-v2
-            is_zip: true
-            binary_name: lumen.exe
-            rustflags: "-C target-cpu=x86-64-v2"
-            cflags: ""
-            cpu_level: v2
-            qemu_cpu: ""
-          - target: x86_64-pc-windows-msvc
-            os: windows-latest
-            suffix: windows-x64-baseline
-            is_zip: true
-            binary_name: lumen.exe
-            rustflags: "-C target-cpu=x86-64"
-            cflags: ""
-            cpu_level: baseline
-            qemu_cpu: ""
-          - target: i686-pc-windows-msvc
-            os: windows-latest
-            suffix: windows-x86
-            is_zip: true
-            binary_name: lumen.exe
-            rustflags: ""
-            cflags: ""
-            cpu_level: baseline
-            qemu_cpu: ""
-          # ── Linux x64: v3 (default) + v2 (Nehalem+) + baseline (Core2+) ──
-          # v3 = AVX2+BMI2+FMA (Haswell 2013+) · v2 = SSE4.2+POPCNT (Nehalem 2008+)
-          # baseline = SSE2 (Core2 2006+) — el binario v3 da SIGILL (132) en CPUs v2/baseline
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-24.04
-            suffix: linux-x64
-            is_zip: false
-            binary_name: lumen
-            rustflags: "-C target-cpu=x86-64-v3 -C link-arg=-Wl,-z,x86-64-v3"
-            cflags: "-march=x86-64-v3 -mtune=generic"
-            cpu_level: v3
-            qemu_cpu: ""
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-24.04
-            suffix: linux-x64-v2
-            is_zip: false
-            binary_name: lumen
-            rustflags: "-C target-cpu=x86-64-v2 -C link-arg=-Wl,-z,x86-64-v2"
-            cflags: "-march=x86-64-v2 -mtune=generic"
-            cpu_level: v2
-            qemu_cpu: "Nehalem"
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-24.04
-            suffix: linux-x64-baseline
-            is_zip: false
-            binary_name: lumen
-            rustflags: "-C target-cpu=x86-64"
-            cflags: "-march=x86-64 -mtune=generic"
-            cpu_level: baseline
-            qemu_cpu: "qemu64"
-          - target: x86_64-unknown-linux-musl
-            os: ubuntu-latest
-            suffix: linux-x64-musl
-            is_zip: false
-            binary_name: lumen
-            use_cross: true
-            rustflags: "-C target-cpu=x86-64-v2"
-            cflags: "-march=x86-64-v2 -mtune=generic"
-            cpu_level: v2
-            qemu_cpu: "Nehalem"
-          # ── ARM64: sin niveles v2/v3 (eso es solo x86). Un solo baseline arm64 es lo correcto:
-          #    Apple Silicon (M1+) y Linux ARM64 (Pi, Graviton, etc.) no tienen AVX/BMI2 que filtrar.
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
-            suffix: linux-arm64
-            is_zip: false
-            binary_name: lumen
-            use_cross: true
-            rustflags: ""
-            cflags: ""
-            cpu_level: arm64
-            qemu_cpu: ""
-          - target: aarch64-linux-android
-            os: ubuntu-latest
-            suffix: android-termux-arm64
-            is_zip: false
-            binary_name: lumen
-            use_cross: true
-            rustflags: ""
-            cflags: ""
-            cpu_level: arm64
-            qemu_cpu: ""
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            suffix: macos-arm64
-            is_zip: false
-            binary_name: lumen
-            allow_fail: true
-            rustflags: ""
-            cflags: ""
-            cpu_level: arm64
-            qemu_cpu: ""
-          # ── macOS Intel x64: v3 (default) + v2 + baseline (Macs viejas pre-2013) ──
-          # Nota: no hay QEMU util para binarios Mach-O en el runner Linux; el smoke nativo
-          # en macos-latest valida que corre, y el nivel lo garantiza RUSTFLAGS/CFLAGS explicitos.
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            suffix: macos-x64
-            is_zip: false
-            binary_name: lumen
-            allow_fail: true
-            rustflags: "-C target-cpu=x86-64-v3"
-            cflags: "-march=x86-64-v3 -mtune=generic"
-            cpu_level: v3
-            qemu_cpu: ""
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            suffix: macos-x64-v2
-            is_zip: false
-            binary_name: lumen
-            allow_fail: true
-            rustflags: "-C target-cpu=x86-64-v2"
-            cflags: "-march=x86-64-v2 -mtune=generic"
-            cpu_level: v2
-            qemu_cpu: ""
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            suffix: macos-x64-baseline
-            is_zip: false
-            binary_name: lumen
-            allow_fail: true
-            rustflags: "-C target-cpu=x86-64"
-            cflags: "-march=x86-64 -mtune=generic"
-            cpu_level: baseline
-            qemu_cpu: ""
-
+        - target: x86_64-pc-windows-msvc
+          os: windows-latest
+          suffix: windows-x64
+          is_zip: true
+          binary_name: lumen.exe
+          rustflags: -C target-cpu=x86-64-v3
+          cflags: ''
+          cpu_level: v3
+          qemu_cpu: ''
+        - target: x86_64-pc-windows-msvc
+          os: windows-latest
+          suffix: windows-x64-v2
+          is_zip: true
+          binary_name: lumen.exe
+          rustflags: -C target-cpu=x86-64-v2
+          cflags: ''
+          cpu_level: v2
+          qemu_cpu: ''
+        - target: x86_64-pc-windows-msvc
+          os: windows-latest
+          suffix: windows-x64-baseline
+          is_zip: true
+          binary_name: lumen.exe
+          rustflags: -C target-cpu=x86-64
+          cflags: ''
+          cpu_level: baseline
+          qemu_cpu: ''
+        - target: i686-pc-windows-msvc
+          os: windows-latest
+          suffix: windows-x86
+          is_zip: true
+          binary_name: lumen.exe
+          rustflags: ''
+          cflags: ''
+          cpu_level: baseline
+          qemu_cpu: ''
+        - target: x86_64-unknown-linux-gnu
+          os: ubuntu-24.04
+          suffix: linux-x64
+          is_zip: false
+          binary_name: lumen
+          rustflags: -C target-cpu=x86-64-v3 -C link-arg=-Wl,-z,x86-64-v3
+          cflags: -march=x86-64-v3 -mtune=generic
+          cpu_level: v3
+          qemu_cpu: ''
+        - target: x86_64-unknown-linux-gnu
+          os: ubuntu-24.04
+          suffix: linux-x64-v2
+          is_zip: false
+          binary_name: lumen
+          rustflags: -C target-cpu=x86-64-v2 -C link-arg=-Wl,-z,x86-64-v2
+          cflags: -march=x86-64-v2 -mtune=generic
+          cpu_level: v2
+          qemu_cpu: Nehalem
+        - target: x86_64-unknown-linux-gnu
+          os: ubuntu-24.04
+          suffix: linux-x64-baseline
+          is_zip: false
+          binary_name: lumen
+          rustflags: -C target-cpu=x86-64
+          cflags: -march=x86-64 -mtune=generic
+          cpu_level: baseline
+          qemu_cpu: qemu64
+        - target: x86_64-unknown-linux-musl
+          os: ubuntu-latest
+          suffix: linux-x64-musl
+          is_zip: false
+          binary_name: lumen
+          use_cross: true
+          rustflags: -C target-cpu=x86-64-v2
+          cflags: -march=x86-64-v2 -mtune=generic
+          cpu_level: v2
+          qemu_cpu: Nehalem
+        - target: aarch64-unknown-linux-gnu
+          os: ubuntu-latest
+          suffix: linux-arm64
+          is_zip: false
+          binary_name: lumen
+          use_cross: true
+          rustflags: ''
+          cflags: ''
+          cpu_level: arm64
+          qemu_cpu: ''
+        - target: aarch64-linux-android
+          os: ubuntu-latest
+          suffix: android-termux-arm64
+          is_zip: false
+          binary_name: lumen
+          use_cross: true
+          rustflags: ''
+          cflags: ''
+          cpu_level: arm64
+          qemu_cpu: ''
+        - target: aarch64-apple-darwin
+          os: macos-latest
+          suffix: macos-arm64
+          is_zip: false
+          binary_name: lumen
+          allow_fail: true
+          rustflags: ''
+          cflags: ''
+          cpu_level: arm64
+          qemu_cpu: ''
+        - target: x86_64-apple-darwin
+          os: macos-latest
+          suffix: macos-x64
+          is_zip: false
+          binary_name: lumen
+          allow_fail: true
+          rustflags: -C target-cpu=x86-64-v3
+          cflags: -march=x86-64-v3 -mtune=generic
+          cpu_level: v3
+          qemu_cpu: ''
+        - target: x86_64-apple-darwin
+          os: macos-latest
+          suffix: macos-x64-v2
+          is_zip: false
+          binary_name: lumen
+          allow_fail: true
+          rustflags: -C target-cpu=x86-64-v2
+          cflags: -march=x86-64-v2 -mtune=generic
+          cpu_level: v2
+          qemu_cpu: ''
+        - target: x86_64-apple-darwin
+          os: macos-latest
+          suffix: macos-x64-baseline
+          is_zip: false
+          binary_name: lumen
+          allow_fail: true
+          rustflags: -C target-cpu=x86-64
+          cflags: -march=x86-64 -mtune=generic
+          cpu_level: baseline
+          qemu_cpu: ''
     continue-on-error: ${{ matrix.allow_fail || false }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: ${{ matrix.target }}-${{ matrix.suffix }}
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ matrix.target }}
+    - uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: ${{ matrix.target }}-${{ matrix.suffix }}
+    - name: Install Cross (ARM/Android/Musl)
+      if: matrix.use_cross
+      run: cargo install cross --git https://github.com/cross-rs/cross --locked || true
+    - name: Compile Binary
+      shell: bash
+      env:
+        RUSTFLAGS: ${{ matrix.rustflags }}
+        CFLAGS: ${{ matrix.cflags }}
+        CXXFLAGS: ${{ matrix.cflags }}
+      run: "if [ \"${{ matrix.use_cross }}\" = \"true\" ]; then\n  cross build --release --target ${{ matrix.target }} --bin\
+        \ lumen\nelse\n  cargo build --release --target ${{ matrix.target }} --bin lumen\nfi\nls -lh target/${{ matrix.target\
+        \ }}/release/${{ matrix.binary_name }} || ls -lh target/release/${{ matrix.binary_name }} || true\n"
+    - name: Verify ISA level & glibc floor (x86_64 Linux)
+      if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'x86_64-unknown-linux-musl'
+      shell: bash
+      run: "set -e\nBIN=\"target/${{ matrix.target }}/release/${{ matrix.binary_name }}\"\n[ -f \"$BIN\" ] || BIN=\"target/release/${{\
+        \ matrix.binary_name }}\"\necho \"▶ Notas GNU_PROPERTY de $BIN:\"\nreadelf -n \"$BIN\" | grep -iE 'x86|property' ||\
+        \ echo \"  (sin nota — tratado como baseline)\"\ncase \"${{ matrix.cpu_level }}\" in\n  v3)\n    # El toolchain de\
+        \ ubuntu-24.04 no emite GNU_PROPERTY en nada; si\n    # existe la nota, exige que diga v3. Sin nota, lo verifica el\
+        \ smoke.\n    if readelf -n \"$BIN\" | grep -q 'x86 ISA needed'; then\n      readelf -n \"$BIN\" | grep -q 'x86-64-v3'\
+        \ || { echo \"❌ el paquete v3 NO declara x86-64-v3\"; exit 1; }\n    else\n      echo \"ℹ️ sin nota GNU_PROPERTY (normal\
+        \ en 24.04) — el nivel lo garantizan RUSTFLAGS/CFLAGS + smoke\"\n    fi ;;\n  v2)\n    if readelf -n \"$BIN\" | grep\
+        \ -q 'x86-64-v3'; then\n      echo \"❌ el paquete v2 declara x86-64-v3 (crt1/gcc default se coló)\"; exit 1\n    fi\
+        \ ;;\n  baseline)\n    if readelf -n \"$BIN\" | grep -Eq 'x86-64-v[23]'; then\n      echo \"❌ el paquete baseline\
+        \ declara v2/v3\"; exit 1\n    fi ;;\nesac\n# Piso glibc: en ubuntu-24.04 jamás supera 2.39; lo verificamos igual\n\
+        # porque un runner equivocado (26.04 → GLIBC_2.43) rompe todas las distros.\nif objdump -T \"$BIN\" 2>/dev/null |\
+        \ grep -qE 'GLIBC_2\\.(4[0-9]|[5-9][0-9])'; then\n  echo \"❌ requiere glibc > 2.39 — el build salió en el runner equivocado\"\
+        ; exit 1\nfi\nGLIBC_MAX=$(objdump -T \"$BIN\" 2>/dev/null | grep -oE 'GLIBC_2\\.[0-9]+' | sort -uV | tail -1 || true)\n\
+        echo \"✅ ${{ matrix.suffix }} (${{ matrix.cpu_level }}) — glibc requerido: ${GLIBC_MAX:-n/a (estático)}\"\n"
+    - name: Assemble Package — bin + stdlib + examples + docs + manuales
+      shell: bash
+      run: "set -e\nTAG=\"${{ needs.autotag.outputs.tag }}\"\nVER=\"${TAG#v}\"\nPKG_NAME=\"lumen-${TAG}-${{ matrix.suffix\
+        \ }}\"\necho \"\U0001F4E6 Ensamblando $PKG_NAME\"\nmkdir -p \"$PKG_NAME\"\n\n# 1. Binario ejecutable\nif [ -f \"target/${{\
+        \ matrix.target }}/release/${{ matrix.binary_name }}\" ]; then\n  cp \"target/${{ matrix.target }}/release/${{ matrix.binary_name\
+        \ }}\" \"$PKG_NAME/\"\nelse\n  cp \"target/release/${{ matrix.binary_name }}\" \"$PKG_NAME/\" 2>/dev/null || true\n\
+        fi\nchmod +x \"$PKG_NAME/${{ matrix.binary_name }}\" 2>/dev/null || true\n\n# 2. Biblioteca estándar completa\nmkdir\
+        \ -p \"$PKG_NAME/stdlib\"\ncp -r stdlib/* \"$PKG_NAME/stdlib/\"\n\n# 3. Suite de ejemplos (396)\nmkdir -p \"$PKG_NAME/examples\"\
+        \ncp -r examples/* \"$PKG_NAME/examples/\"\n\n# 4. Playground Web IDE\nmkdir -p \"$PKG_NAME/web\"\ncp -r crates/lumen-wasm/web/*\
+        \ \"$PKG_NAME/web/\" 2>/dev/null || true\n\n# 5. Documentación completa — MANUALES Y GUÍAS (docs/)\nmkdir -p \"$PKG_NAME/docs\"\
+        \ncp -r docs/* \"$PKG_NAME/docs/\" 2>/dev/null || true\n# Validación: manuales críticos\nfor must in \"guias/GUIA_RAPIDA_UX.md\"\
+        \ \"guias/CURRICULUM_7_DIAS.md\" \"guias/LIBRO_OFICIAL_LUMEN.md\" \"referencia/cli.md\" \"spec/vm-spec.md\" \"arquitectura/jit.md\"\
+        ; do\n  if [ -f \"$PKG_NAME/docs/$must\" ]; then echo \"  ✅ docs/$must\"; else echo \"  ⚠️ docs/$must faltante\";\
+        \ fi\ndone\n\n# 6. Raíz: README / CHANGELOG / LICENSE / VERSION / info\ncp README.md CHANGELOG.md LICENSE VERSION\
+        \ info.md \"$PKG_NAME/\" 2>/dev/null || true\n# Guía rápida en raíz para acceso inmediato\ncp docs/guias/GUIA_RAPIDA_UX.md\
+        \ \"$PKG_NAME/GUIA_RAPIDA.md\" 2>/dev/null || true\ncp docs/README.md \"$PKG_NAME/MANUAL.md\" 2>/dev/null || true\n\
+        \n# 7. Helper de prueba multi-plataforma\nprintf '#!/bin/sh\\n echo \"LUMEN %s [%s] listo\"\\n ./%s run examples/hello.nv\\\
+        n echo \"Docs: docs/guias/GUIA_RAPIDA_UX.md | docs/referencia/cli.md\"\\n' \"$TAG\" \"${{ matrix.suffix }}\" \"${{\
+        \ matrix.binary_name }}\" > \"$PKG_NAME/run_test.sh\"\nchmod +x \"$PKG_NAME/run_test.sh\" 2>/dev/null || true\nprintf\
+        \ '@echo off\\necho LUMEN %s [%s] listo\\n lumen.exe run examples\\\\hello.nv\\n' \"$TAG\" \"${{ matrix.suffix }}\"\
+        \ > \"$PKG_NAME/run_test.bat\"\n\n# 8. SHA parcial del paquete\necho \"Contenido $PKG_NAME:\"\nls -lh \"$PKG_NAME/\"\
+        \ 2>/dev/null | head -n 30 || true\necho \"Docs top-level:\"\nls -lh \"$PKG_NAME/docs/\" 2>/dev/null | head -n 20\
+        \ || true\necho \"Ejemplos: $(ls \"$PKG_NAME/examples\" | wc -l) archivos\"\n\n# 9. Comprimir\nif [ \"${{ matrix.is_zip\
+        \ }}\" = \"true\" ]; then\n  7z a -tzip \"${PKG_NAME}.zip\" \"$PKG_NAME/\" > /dev/null\n  ls -lh \"${PKG_NAME}.zip\"\
+        \nelse\n  tar -czf \"${PKG_NAME}.tar.gz\" \"$PKG_NAME/\"\n  ls -lh \"${PKG_NAME}.tar.gz\"\nfi\n"
+    - name: Smoke test del paquete (binario + docs)
+      shell: bash
+      run: "TAG=\"${{ needs.autotag.outputs.tag }}\"\nPKG_NAME=\"lumen-${TAG}-${{ matrix.suffix }}\"\n# Descomprimir en /tmp\
+        \ y probar\nmkdir -p /tmp/smoke_${{ matrix.suffix }}\nif [ \"${{ matrix.is_zip }}\" = \"true\" ]; then\n  7z x \"\
+        ${PKG_NAME}.zip\" -o/tmp/smoke_${{ matrix.suffix }} > /dev/null\nelse\n  tar -xzf \"${PKG_NAME}.tar.gz\" -C /tmp/smoke_${{\
+        \ matrix.suffix }}\nfi\nls -R /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME 2>/dev/null | head -n 50 || true\n# Verifica\
+        \ manuales\ntest -f /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/docs/guias/GUIA_RAPIDA_UX.md && echo \"✅ smoke: GUIA_RAPIDA\
+        \ presente\"\ntest -f /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/docs/referencia/cli.md && echo \"✅ smoke: cli.md presente\"\
+        \ntest -f /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/MANUAL.md && echo \"✅ smoke: MANUAL.md en raíz\"\n# Solo test\
+        \ de ejecución si el target es nativo del runner\nif [ \"${{ matrix.target }}\" = \"x86_64-unknown-linux-gnu\" ] &&\
+        \ [ \"${{ runner.os }}\" = \"Linux\" ]; then\n  /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/lumen run /tmp/smoke_${{\
+        \ matrix.suffix }}/$PKG_NAME/examples/hello.nv && echo \"✅ smoke: hello.nv OK\"\nelif [ \"${{ matrix.target }}\" =\
+        \ \"x86_64-pc-windows-msvc\" ] && [ \"${{ runner.os }}\" = \"Windows\" ]; then\n  /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/lumen.exe\
+        \ run /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/examples/hello.nv && echo \"✅ smoke: hello.nv OK\"\nelse\n  echo \"\
+        ℹ️ smoke: ejecución omitida (cross-target)\"\n  file /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/lumen* | head -n 5\
+        \ || true\nfi\n"
+    - name: Verify CPU level with QEMU (no SIGILL on old CPU)
+      if: matrix.qemu_cpu != ''
+      shell: bash
+      run: 'set -e
 
-      - name: Install Cross (ARM/Android/Musl)
-        if: matrix.use_cross
-        run: cargo install cross --git https://github.com/cross-rs/cross --locked || true
+        TAG="${{ needs.autotag.outputs.tag }}"
 
-      - name: Compile Binary
-        shell: bash
-        env:
-          RUSTFLAGS: ${{ matrix.rustflags }}
-          CFLAGS: ${{ matrix.cflags }}
-          CXXFLAGS: ${{ matrix.cflags }}
-        run: |
-          if [ "${{ matrix.use_cross }}" = "true" ]; then
-            cross build --release --target ${{ matrix.target }} --bin lumen
-          else
-            cargo build --release --target ${{ matrix.target }} --bin lumen
-          fi
-          ls -lh target/${{ matrix.target }}/release/${{ matrix.binary_name }} || ls -lh target/release/${{ matrix.binary_name }} || true
+        PKG_NAME="lumen-${TAG}-${{ matrix.suffix }}"
 
-      - name: Verify ISA level & glibc floor (x86_64 Linux)
-        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'x86_64-unknown-linux-musl'
-        shell: bash
-        run: |
-          set -e
-          BIN="target/${{ matrix.target }}/release/${{ matrix.binary_name }}"
-          [ -f "$BIN" ] || BIN="target/release/${{ matrix.binary_name }}"
-          echo "▶ Notas GNU_PROPERTY de $BIN:"
-          readelf -n "$BIN" | grep -iE 'x86|property' || echo "  (sin nota — tratado como baseline)"
-          case "${{ matrix.cpu_level }}" in
-            v3)
-              # El toolchain de ubuntu-24.04 no emite GNU_PROPERTY en nada; si
-              # existe la nota, exige que diga v3. Sin nota, lo verifica el smoke.
-              if readelf -n "$BIN" | grep -q 'x86 ISA needed'; then
-                readelf -n "$BIN" | grep -q 'x86-64-v3' || { echo "❌ el paquete v3 NO declara x86-64-v3"; exit 1; }
-              else
-                echo "ℹ️ sin nota GNU_PROPERTY (normal en 24.04) — el nivel lo garantizan RUSTFLAGS/CFLAGS + smoke"
-              fi ;;
-            v2)
-              if readelf -n "$BIN" | grep -q 'x86-64-v3'; then
-                echo "❌ el paquete v2 declara x86-64-v3 (crt1/gcc default se coló)"; exit 1
-              fi ;;
-            baseline)
-              if readelf -n "$BIN" | grep -Eq 'x86-64-v[23]'; then
-                echo "❌ el paquete baseline declara v2/v3"; exit 1
-              fi ;;
-          esac
-          # Piso glibc: en ubuntu-24.04 jamás supera 2.39; lo verificamos igual
-          # porque un runner equivocado (26.04 → GLIBC_2.43) rompe todas las distros.
-          if objdump -T "$BIN" 2>/dev/null | grep -qE 'GLIBC_2\.(4[0-9]|[5-9][0-9])'; then
-            echo "❌ requiere glibc > 2.39 — el build salió en el runner equivocado"; exit 1
-          fi
-          GLIBC_MAX=$(objdump -T "$BIN" 2>/dev/null | grep -oE 'GLIBC_2\.[0-9]+' | sort -uV | tail -1 || true)
-          echo "✅ ${{ matrix.suffix }} (${{ matrix.cpu_level }}) — glibc requerido: ${GLIBC_MAX:-n/a (estático)}"
+        sudo apt-get update && sudo apt-get install -y qemu-user
 
-      - name: Assemble Package — bin + stdlib + examples + docs + manuales
-        shell: bash
-        run: |
-          set -e
-          TAG="${{ needs.autotag.outputs.tag }}"
-          VER="${TAG#v}"
-          PKG_NAME="lumen-${TAG}-${{ matrix.suffix }}"
-          echo "📦 Ensamblando $PKG_NAME"
-          mkdir -p "$PKG_NAME"
+        BIN="/tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/${{ matrix.binary_name }}"
 
-          # 1. Binario ejecutable
-          if [ -f "target/${{ matrix.target }}/release/${{ matrix.binary_name }}" ]; then
-            cp "target/${{ matrix.target }}/release/${{ matrix.binary_name }}" "$PKG_NAME/"
-          else
-            cp "target/release/${{ matrix.binary_name }}" "$PKG_NAME/" 2>/dev/null || true
-          fi
-          chmod +x "$PKG_NAME/${{ matrix.binary_name }}" 2>/dev/null || true
+        # qemu64 = baseline x86-64 (SSE2) · Nehalem = x86-64-v2 (SSE4.2+POPCNT, sin AVX/BMI2)
 
-          # 2. Biblioteca estándar completa
-          mkdir -p "$PKG_NAME/stdlib"
-          cp -r stdlib/* "$PKG_NAME/stdlib/"
+        # Si el binario trae AVX/BMI2 sin runtime-detect (ej. mimalloc), QEMU lo mata con SIGILL y el job falla.
 
-          # 3. Suite de ejemplos (396)
-          mkdir -p "$PKG_NAME/examples"
-          cp -r examples/* "$PKG_NAME/examples/"
+        echo "▶ QEMU -cpu ${{ matrix.qemu_cpu }}: $BIN --help"
 
-          # 4. Playground Web IDE
-          mkdir -p "$PKG_NAME/web"
-          cp -r crates/lumen-wasm/web/* "$PKG_NAME/web/" 2>/dev/null || true
+        qemu-x86_64 -cpu ${{ matrix.qemu_cpu }} "$BIN" --help
 
-          # 5. Documentación completa — MANUALES Y GUÍAS (docs/)
-          mkdir -p "$PKG_NAME/docs"
-          cp -r docs/* "$PKG_NAME/docs/" 2>/dev/null || true
-          # Validación: manuales críticos
-          for must in "guias/GUIA_RAPIDA_UX.md" "guias/CURRICULUM_7_DIAS.md" "guias/LIBRO_OFICIAL_LUMEN.md" "referencia/cli.md" "spec/vm-spec.md" "arquitectura/jit.md"; do
-            if [ -f "$PKG_NAME/docs/$must" ]; then echo "  ✅ docs/$must"; else echo "  ⚠️ docs/$must faltante"; fi
-          done
+        qemu-x86_64 -cpu ${{ matrix.qemu_cpu }} "$BIN" run "/tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/examples/hello.nv"
 
-          # 6. Raíz: README / CHANGELOG / LICENSE / VERSION / info
-          cp README.md CHANGELOG.md LICENSE VERSION info.md "$PKG_NAME/" 2>/dev/null || true
-          # Guía rápida en raíz para acceso inmediato
-          cp docs/guias/GUIA_RAPIDA_UX.md "$PKG_NAME/GUIA_RAPIDA.md" 2>/dev/null || true
-          cp docs/README.md "$PKG_NAME/MANUAL.md" 2>/dev/null || true
+        echo "✅ ${{ matrix.suffix }} (${{ matrix.cpu_level }}) corre en CPU ${{ matrix.qemu_cpu }}"
 
-          # 7. Helper de prueba multi-plataforma
-          printf '#!/bin/sh\n echo "LUMEN %s [%s] listo"\n ./%s run examples/hello.nv\n echo "Docs: docs/guias/GUIA_RAPIDA_UX.md | docs/referencia/cli.md"\n' "$TAG" "${{ matrix.suffix }}" "${{ matrix.binary_name }}" > "$PKG_NAME/run_test.sh"
-          chmod +x "$PKG_NAME/run_test.sh" 2>/dev/null || true
-          printf '@echo off\necho LUMEN %s [%s] listo\n lumen.exe run examples\\hello.nv\n' "$TAG" "${{ matrix.suffix }}" > "$PKG_NAME/run_test.bat"
-
-          # 8. SHA parcial del paquete
-          echo "Contenido $PKG_NAME:"
-          ls -lh "$PKG_NAME/" 2>/dev/null | head -n 30 || true
-          echo "Docs top-level:"
-          ls -lh "$PKG_NAME/docs/" 2>/dev/null | head -n 20 || true
-          echo "Ejemplos: $(ls "$PKG_NAME/examples" | wc -l) archivos"
-
-          # 9. Comprimir
-          if [ "${{ matrix.is_zip }}" = "true" ]; then
-            7z a -tzip "${PKG_NAME}.zip" "$PKG_NAME/" > /dev/null
-            ls -lh "${PKG_NAME}.zip"
-          else
-            tar -czf "${PKG_NAME}.tar.gz" "$PKG_NAME/"
-            ls -lh "${PKG_NAME}.tar.gz"
-          fi
-
-      - name: Smoke test del paquete (binario + docs)
-        shell: bash
-        run: |
-          TAG="${{ needs.autotag.outputs.tag }}"
-          PKG_NAME="lumen-${TAG}-${{ matrix.suffix }}"
-          # Descomprimir en /tmp y probar
-          mkdir -p /tmp/smoke_${{ matrix.suffix }}
-          if [ "${{ matrix.is_zip }}" = "true" ]; then
-            7z x "${PKG_NAME}.zip" -o/tmp/smoke_${{ matrix.suffix }} > /dev/null
-          else
-            tar -xzf "${PKG_NAME}.tar.gz" -C /tmp/smoke_${{ matrix.suffix }}
-          fi
-          ls -R /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME 2>/dev/null | head -n 50 || true
-          # Verifica manuales
-          test -f /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/docs/guias/GUIA_RAPIDA_UX.md && echo "✅ smoke: GUIA_RAPIDA presente"
-          test -f /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/docs/referencia/cli.md && echo "✅ smoke: cli.md presente"
-          test -f /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/MANUAL.md && echo "✅ smoke: MANUAL.md en raíz"
-          # Solo test de ejecución si el target es nativo del runner
-          if [ "${{ matrix.target }}" = "x86_64-unknown-linux-gnu" ] && [ "${{ runner.os }}" = "Linux" ]; then
-            /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/lumen run /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/examples/hello.nv && echo "✅ smoke: hello.nv OK"
-          elif [ "${{ matrix.target }}" = "x86_64-pc-windows-msvc" ] && [ "${{ runner.os }}" = "Windows" ]; then
-            /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/lumen.exe run /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/examples/hello.nv && echo "✅ smoke: hello.nv OK"
-          else
-            echo "ℹ️ smoke: ejecución omitida (cross-target)"
-            file /tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/lumen* | head -n 5 || true
-          fi
-
-      - name: Verify CPU level with QEMU (no SIGILL on old CPU)
-        if: matrix.qemu_cpu != ''
-        shell: bash
-        run: |
-          set -e
-          TAG="${{ needs.autotag.outputs.tag }}"
-          PKG_NAME="lumen-${TAG}-${{ matrix.suffix }}"
-          sudo apt-get update && sudo apt-get install -y qemu-user
-          BIN="/tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/${{ matrix.binary_name }}"
-          # qemu64 = baseline x86-64 (SSE2) · Nehalem = x86-64-v2 (SSE4.2+POPCNT, sin AVX/BMI2)
-          # Si el binario trae AVX/BMI2 sin runtime-detect (ej. mimalloc), QEMU lo mata con SIGILL y el job falla.
-          echo "▶ QEMU -cpu ${{ matrix.qemu_cpu }}: $BIN --help"
-          qemu-x86_64 -cpu ${{ matrix.qemu_cpu }} "$BIN" --help
-          qemu-x86_64 -cpu ${{ matrix.qemu_cpu }} "$BIN" run "/tmp/smoke_${{ matrix.suffix }}/$PKG_NAME/examples/hello.nv"
-          echo "✅ ${{ matrix.suffix }} (${{ matrix.cpu_level }}) corre en CPU ${{ matrix.qemu_cpu }}"
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: lumen-build-${{ matrix.suffix }}
-          path: lumen-*.*
-          retention-days: 30
-
-  # ── 4.5 QA DE PAQUETES — Verifica manuales en todos los artefactos ───────
+        '
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: lumen-build-${{ matrix.suffix }}
+        path: lumen-*.*
+        retention-days: 30
   package-qa:
     name: 🔎 QA Paquetes (manuales + guias)
-    needs: [autotag, build]
+    needs:
+    - autotag
+    - build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Download all packages
-        uses: actions/download-artifact@v4
-        with:
-          path: qa_pkgs
-          merge-multiple: true
-      - name: Verificar cada paquete contiene docs completos
-        run: |
-          set -e
-          echo "=== QA: Verificando manuales en paquetes ==="
-          ls -lh qa_pkgs/
-          ok=0; bad=0
-          for f in qa_pkgs/lumen-v*.tar.gz qa_pkgs/lumen-v*.zip; do
-            [ -e "$f" ] || continue
-            echo "--- $f ---"
-            tmp=$(mktemp -d)
-            if [[ "$f" == *.zip ]]; then
-              7z x "$f" -o"$tmp" > /dev/null
-            else
-              tar -xzf "$f" -C "$tmp"
-            fi
-            pkgdir=$(find "$tmp" -maxdepth 1 -type d -name "lumen-*" | head -n 1)
-            echo " pkgdir: $pkgdir"
-            missing=0
-            for req in "docs/guias/GUIA_RAPIDA_UX.md" "docs/guias/LIBRO_OFICIAL_LUMEN.md" "docs/referencia/cli.md" "docs/spec/vm-spec.md" "MANUAL.md" "GUIA_RAPIDA.md" "LICENSE" "README.md" "stdlib" "examples"; do
-              if [ -e "$pkgdir/$req" ]; then echo "  ✅ $req"; else echo "  ❌ $req faltante"; missing=$((missing+1)); fi
-            done
-            if [ "$missing" -eq 0 ]; then ok=$((ok+1)); echo " ✅ Paquete OK"; else bad=$((bad+1)); echo " ❌ Paquete incompleto"; fi
-            rm -rf "$tmp"
-          done
-          echo "=== QA Resultado: $ok OK, $bad FALLAS ==="
-          test "$bad" -eq 0
-
-  # ── 5. PAQUETE WASM ──────────────────────────────────────────────────────
+    - uses: actions/checkout@v4
+    - name: Download all packages
+      uses: actions/download-artifact@v4
+      with:
+        path: qa_pkgs
+        merge-multiple: true
+    - name: Verificar cada paquete contiene docs completos
+      run: "set -e\necho \"=== QA: Verificando manuales en paquetes ===\"\nls -lh qa_pkgs/\nok=0; bad=0\nfor f in qa_pkgs/lumen-v*.tar.gz\
+        \ qa_pkgs/lumen-v*.zip; do\n  [ -e \"$f\" ] || continue\n  echo \"--- $f ---\"\n  tmp=$(mktemp -d)\n  if [[ \"$f\"\
+        \ == *.zip ]]; then\n    7z x \"$f\" -o\"$tmp\" > /dev/null\n  else\n    tar -xzf \"$f\" -C \"$tmp\"\n  fi\n  pkgdir=$(find\
+        \ \"$tmp\" -maxdepth 1 -type d -name \"lumen-*\" | head -n 1)\n  echo \" pkgdir: $pkgdir\"\n  missing=0\n  for req\
+        \ in \"docs/guias/GUIA_RAPIDA_UX.md\" \"docs/guias/LIBRO_OFICIAL_LUMEN.md\" \"docs/referencia/cli.md\" \"docs/spec/vm-spec.md\"\
+        \ \"MANUAL.md\" \"GUIA_RAPIDA.md\" \"LICENSE\" \"README.md\" \"stdlib\" \"examples\"; do\n    if [ -e \"$pkgdir/$req\"\
+        \ ]; then echo \"  ✅ $req\"; else echo \"  ❌ $req faltante\"; missing=$((missing+1)); fi\n  done\n  if [ \"$missing\"\
+        \ -eq 0 ]; then ok=$((ok+1)); echo \" ✅ Paquete OK\"; else bad=$((bad+1)); echo \" ❌ Paquete incompleto\"; fi\n  rm\
+        \ -rf \"$tmp\"\ndone\necho \"=== QA Resultado: $ok OK, $bad FALLAS ===\"\ntest \"$bad\" -eq 0\n"
   wasm-pkg:
     name: 🌐 Package WASM
     needs: autotag
@@ -796,419 +714,447 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - name: Install wasm-pack
-        run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh || true
-      - name: Build WASM Package
-        run: |
-          if command -v wasm-pack >/dev/null 2>&1; then
-            wasm-pack build crates/lumen-wasm --target web --out-dir pkg || true
-            tar -czf lumen-wasm-pkg.tar.gz crates/lumen-wasm/pkg crates/lumen-wasm/web || true
-          else
-            tar -czf lumen-wasm-pkg.tar.gz crates/lumen-wasm/web || true
-          fi
-          ls -lh lumen-wasm-pkg.tar.gz
-      - name: Upload WASM Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: lumen-wasm-pkg
-          path: lumen-wasm-pkg.tar.gz
-          retention-days: 30
-
-  # ── 6. RELEASE · GitHub Releases con SHA256 + notas completas ────────────
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-unknown-unknown
+    - uses: Swatinem/rust-cache@v2
+    - name: Install wasm-pack
+      run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh || true
+    - name: Build WASM Package
+      run: "if command -v wasm-pack >/dev/null 2>&1; then\n  wasm-pack build crates/lumen-wasm --target web --out-dir pkg\
+        \ || true\n  tar -czf lumen-wasm-pkg.tar.gz crates/lumen-wasm/pkg crates/lumen-wasm/web || true\nelse\n  tar -czf\
+        \ lumen-wasm-pkg.tar.gz crates/lumen-wasm/web || true\nfi\nls -lh lumen-wasm-pkg.tar.gz\n"
+    - name: Upload WASM Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: lumen-wasm-pkg
+        path: lumen-wasm-pkg.tar.gz
+        retention-days: 30
   release:
     name: 🚀 Publish GitHub Release
-    needs: [autotag, build, package-qa, wasm-pkg]
+    needs:
+    - autotag
+    - build
+    - package-qa
+    - wasm-pkg
     if: always() && needs.autotag.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Download Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: release_assets
-          merge-multiple: true
+    - uses: actions/checkout@v4
+    - name: Download Artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: release_assets
+        merge-multiple: true
+    - name: Generate SHA256SUMS & Release Notes
+      run: 'TAG="${{ needs.autotag.outputs.tag }}"
 
-      - name: Generate SHA256SUMS & Release Notes
-        run: |
-          TAG="${{ needs.autotag.outputs.tag }}"
-          VER="${TAG#v}"
-          REPO="${{ github.repository }}"
-          cd release_assets
-          sha256sum * > SHA256SUMS.txt || true
-          cat SHA256SUMS.txt
-          echo "---"
-          ls -lh
-          cd ..
+        VER="${TAG#v}"
 
-          cat << EOF > release_notes.md
-          # ⚡ LÚMEN ${TAG} — Distribución Oficial
+        REPO="${{ github.repository }}"
 
-          Paquetes oficiales de **LÚMEN v${VER}** — producción, desarrollo y educación.
-          Cada paquete incluye **binario + stdlib + ejemplos (396) + docs completos** y manuales.
+        cd release_assets
 
-          ### 📦 Descargas por Plataforma
+        sha256sum * > SHA256SUMS.txt || true
 
-          | Sistema | Arquitectura | Paquete | Contenido |
-          |---|---|---|---|
-          | 🪟 **Windows x64** | x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-windows-x64.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64.zip) | bin + stdlib + examples + docs/guias + docs/referencia |
-          | 🪟 **Windows x64 v2** | x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-windows-x64-v2.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64-v2.zip) | bin + stdlib + examples + docs |
-          | 🪟 **Windows x64 baseline** | x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-windows-x64-baseline.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64-baseline.zip) | bin + stdlib + examples + docs |
-          | 🪟 **Windows x86** | i686 | [\`lumen-${TAG}-windows-x86.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x86.zip) | bin + stdlib + examples + docs |
-          | 🐧 **Linux x64** | glibc x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-linux-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64.tar.gz) | bin + stdlib + examples + docs |
-          | 🐧 **Linux x64 v2** | glibc x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-linux-x64-v2.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-v2.tar.gz) | bin + stdlib + examples + docs — **recomendado para CPUs viejas** |
-          | 🐧 **Linux x64 baseline** | glibc x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-linux-x64-baseline.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-baseline.tar.gz) | bin + stdlib + examples + docs — máxima compatibilidad |
-          | 🐧 **Linux Static** | musl x86_64-v2 | [\`lumen-${TAG}-linux-x64-musl.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-musl.tar.gz) | bin estático 0 deps + docs |
-          | 🐧 **Linux ARM64** | aarch64 (baseline, sin niveles) | [\`lumen-${TAG}-linux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-arm64.tar.gz) | bin ARM64 + docs |
-          | 📱 **Termux (Android)** | aarch64 | [\`lumen-${TAG}-android-termux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-android-termux-arm64.tar.gz) | bin Termux + docs (test: \`file lumen\` + \`./lumen run examples/hello.nv\`) |
-          | 🍎 **macOS Apple Silicon** | M1-M4 arm64 (baseline, sin niveles) | [\`lumen-${TAG}-macos-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-arm64.tar.gz) | bin ARM64 + docs |
-          | 🍎 **macOS Intel** | x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-macos-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64.tar.gz) | bin x64 + docs |
-          | 🍎 **macOS Intel v2** | x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-macos-x64-v2.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64-v2.tar.gz) | bin x64 + docs — Macs viejas |
-          | 🍎 **macOS Intel baseline** | x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-macos-x64-baseline.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64-baseline.tar.gz) | bin x64 + docs — máxima compatibilidad |
-          | 🌐 **Playground WASM** | wasm32 | [\`lumen-wasm-pkg.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-wasm-pkg.tar.gz) | web playground offline |
+        cat SHA256SUMS.txt
 
-          ### 🧠 ¿Qué paquete descargo según mi CPU?
-          - **Haswell 2013+ / Ryzen / cualquier PC moderno** → `linux-x64` / `windows-x64` (v3, AVX2)
-          - **Nehalem 2008+ (Core i3/i5/i7 1ª gen, Xeon 3500)** → `linux-x64-v2` (SSE4.2+POPCNT, sin AVX)
-          - **Core2 2006+ / cualquier x86_64** → `linux-x64-baseline` (SSE2)
-          - **Mac Intel viejo (pre-2013)** → `macos-x64-v2` o `macos-x64-baseline` · **Mac M1/M2/M3/M4** → `macos-arm64` (único, sin niveles)
-          - **Raspberry Pi / ARM64 / Termux** → `linux-arm64` / `android-termux-arm64` (único baseline ARM, sin niveles v2/v3)
-          - **glibc**: los paquetes `linux-x64*` necesitan glibc ≥ 2.39 (Ubuntu 24.04+, Debian 13+). Si tu distro es más vieja o da `GLIBC_2.xx not found` → usa `linux-x64-musl` (estático, 0 dependencias).
-          - ⚠️ El paquete v3 en una CPU v2/baseline muere con `Instrucción ilegal (SIGILL, exit 132)`. No es un bug de LÚMEN, es falta de AVX2/BMI2.
-          - Comprueba tu CPU: `grep -o 'avx2\|avx\|sse4_2\|popcnt' /proc/cpuinfo | sort -u` (Linux) o `lscpu | grep -i "model name"`
+        echo "---"
 
-          ### ⚡ Rendimiento por nivel de CPU
-          Benchmark local (workload VM: fib recursivo + primos + matmul, mediana, checksums verificados):
-          - **Nativo AVX2**: v3 0.841s · v2 0.812s · baseline 0.819s → **±5%, dentro del ruido**
-          - **CPU vieja sin AVX (QEMU Nehalem)**: v2 7.11s · baseline 7.53s → **v2 ~6% más rápido**
-          - Conclusión: elegir paquete es por **compatibilidad**, no por velocidad. Método y detalle en \`docs/informes/BENCHMARK_NIVELES_CPU.md\` (va en cada paquete).
+        ls -lh
 
-          ### 📚 Manuales incluidos en cada paquete
+        cd ..
 
-          Cada \`.tar.gz\`/ \`.zip\` contiene:
 
-          \`\`\`
-          lumen-${TAG}-{platform}/
-          ├── lumen / lumen.exe      # binario nativo
-          ├── stdlib/                # 40+ módulos (sql, json, tui, etc.)
-          ├── examples/              # 396 ejemplos verificados (gate 0 FAIL)
-          ├── docs/
-          │   ├── guias/GUIA_RAPIDA_UX.md
-          │   ├── guias/CURRICULUM_7_DIAS.md
-          │   ├── guias/LIBRO_OFICIAL_LUMEN.md
-          │   ├── referencia/cli.md, LENGUAJE.md
-          │   ├── arquitectura/jit.md, architecture.md
-          │   ├── spec/vm-spec.md, bytecode-format.md
-          │   └── informes/AUDITORIA_CONSOLIDADA.md
-          ├── GUIA_RAPIDA.md         # acceso rápido en raíz
-          ├── MANUAL.md              # índice docs/README.md
-          ├── README.md, CHANGELOG.md, LICENSE, VERSION
-          └── run_test.sh / run_test.bat
-          \`\`\`
+        cat << EOF > release_notes.md
 
-          ### 💻 Instalación rápida
+        # ⚡ LÚMEN ${TAG} — Distribución Oficial
 
-          #### 🪟 Windows PowerShell
-          \`\`\`powershell
-          Invoke-WebRequest -Uri "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64.zip" -OutFile lumen.zip
-          Expand-Archive lumen.zip -DestinationPath "\$env:LOCALAPPDATA\\Programs\\Lumen"
-          \$env:Path += ";\$env:LOCALAPPDATA\\Programs\\Lumen\\lumen-${TAG}-windows-x64"
-          lumen run examples/hello.nv
-          cat docs/guias/GUIA_RAPIDA_UX.md
-          \`\`\`
 
-          #### 🐧 Linux / 🍎 macOS
-          \`\`\`bash
-          curl -L "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64.tar.gz" | tar -xz
-          sudo cp lumen-${TAG}-linux-x64/lumen /usr/local/bin/
-          lumen run examples/hello.nv
-          less docs/guias/GUIA_RAPIDA_UX.md
-          \`\`\`
+        Paquetes oficiales de **LÚMEN v${VER}** — producción, desarrollo y educación.
 
-          #### 📱 Termux (Android)
-          \`\`\`bash
-          pkg install clang -y
-          curl -L "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-android-termux-arm64.tar.gz" | tar -xz
-          cp lumen-${TAG}-android-termux-arm64/lumen \$PREFIX/bin/
-          cp -r lumen-${TAG}-android-termux-arm64/docs \$HOME/lumen-docs
-          lumen run examples/hello.nv
-          cat \$HOME/lumen-docs/guias/GUIA_RAPIDA_UX.md
-          \`\`\`
+        Cada paquete incluye **binario + stdlib + ejemplos (396) + docs completos** y manuales.
 
-          ### 🔐 Verificación
 
-          \`\`\`bash
-          sha256sum -c SHA256SUMS.txt
-          \`\`\`
+        ### 📦 Descargas por Plataforma
 
-          ### ✅ QA del release
 
-          - \`cargo fmt --check\` · \`clippy -D warnings\` · \`cargo test\` (956 tests) — PASS
-          - \`lumen check examples\` — 397/397
-          - \`ci_gate.py\` (headless, 8s timeout, 4 workers) — 0 crashes, 0 fails (timeout permitido solo con \`@interactive\`)
-          - \`ci_bench_niveles.py\` (bench-suite, Linux/Windows/macOS) — \`trabajo_cpu.nv\` checksums fib/primos/matmul — bloqueante
-          - \`ci_bench_suite.py\` — sort/matmul/sieve/dict 20/20 checksums (C/C++/Rust/Python/Lúmen) — bloqueante
-          - \`bench-niveles\` — tiempos nativos + QEMU Nehalem (HP) publicados en el step summary del run
-          - \`gate-hp\` — los 397 ejemplos bajo QEMU -cpu Nehalem (HP de referencia del usuario)
-          - \`aot-smoke\` — VM == AOT-C == Cranelift (fib, hello)
-          - \`package-qa\` — manuales y guías presentes en los 14 paquetes
-          - \`release-verify\` — 16 assets: sha256 + estructura + smoke en CPU vieja (QEMU) + ARM64
+        | Sistema | Arquitectura | Paquete | Contenido |
 
-          EOF
-          cat release_notes.md
+        |---|---|---|---|
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.autotag.outputs.tag }}
-          name: "LÚMEN ${{ needs.autotag.outputs.tag }} — Distribución Oficial"
-          body_path: release_notes.md
-          draft: false
-          prerelease: false
-          files: |
-            release_assets/*
-          fail_on_unmatched_files: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        | 🪟 **Windows x64** | x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-windows-x64.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64.zip)
+        | bin + stdlib + examples + docs/guias + docs/referencia |
 
-  # ── 6.5 VERIFY · Descarga TODOS los assets publicados y los valida ────────
-  # Estructura + sha256 + smoke: QEMU en CPU vieja (Nehalem/qemu64) para Linux x64,
-  # qemu-aarch64 para ARM64, file/7z para Windows y macOS, integridad para WASM.
+        | 🪟 **Windows x64 v2** | x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-windows-x64-v2.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64-v2.zip)
+        | bin + stdlib + examples + docs |
+
+        | 🪟 **Windows x64 baseline** | x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-windows-x64-baseline.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64-baseline.zip)
+        | bin + stdlib + examples + docs |
+
+        | 🪟 **Windows x86** | i686 | [\`lumen-${TAG}-windows-x86.zip\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x86.zip)
+        | bin + stdlib + examples + docs |
+
+        | 🐧 **Linux x64** | glibc x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-linux-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64.tar.gz)
+        | bin + stdlib + examples + docs |
+
+        | 🐧 **Linux x64 v2** | glibc x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-linux-x64-v2.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-v2.tar.gz)
+        | bin + stdlib + examples + docs — **recomendado para CPUs viejas** |
+
+        | 🐧 **Linux x64 baseline** | glibc x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-linux-x64-baseline.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-baseline.tar.gz)
+        | bin + stdlib + examples + docs — máxima compatibilidad |
+
+        | 🐧 **Linux Static** | musl x86_64-v2 | [\`lumen-${TAG}-linux-x64-musl.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64-musl.tar.gz)
+        | bin estático 0 deps + docs |
+
+        | 🐧 **Linux ARM64** | aarch64 (baseline, sin niveles) | [\`lumen-${TAG}-linux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-arm64.tar.gz)
+        | bin ARM64 + docs |
+
+        | 📱 **Termux (Android)** | aarch64 | [\`lumen-${TAG}-android-termux-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-android-termux-arm64.tar.gz)
+        | bin Termux + docs (test: \`file lumen\` + \`./lumen run examples/hello.nv\`) |
+
+        | 🍎 **macOS Apple Silicon** | M1-M4 arm64 (baseline, sin niveles) | [\`lumen-${TAG}-macos-arm64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-arm64.tar.gz)
+        | bin ARM64 + docs |
+
+        | 🍎 **macOS Intel** | x86_64-v3 (AVX2, Haswell 2013+) | [\`lumen-${TAG}-macos-x64.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64.tar.gz)
+        | bin x64 + docs |
+
+        | 🍎 **macOS Intel v2** | x86_64-v2 (SSE4.2, Nehalem 2008+) | [\`lumen-${TAG}-macos-x64-v2.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64-v2.tar.gz)
+        | bin x64 + docs — Macs viejas |
+
+        | 🍎 **macOS Intel baseline** | x86_64 (SSE2, Core2 2006+) | [\`lumen-${TAG}-macos-x64-baseline.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-macos-x64-baseline.tar.gz)
+        | bin x64 + docs — máxima compatibilidad |
+
+        | 🌐 **Playground WASM** | wasm32 | [\`lumen-wasm-pkg.tar.gz\`](https://github.com/${REPO}/releases/download/${TAG}/lumen-wasm-pkg.tar.gz)
+        | web playground offline |
+
+
+        ### 🧠 ¿Qué paquete descargo según mi CPU?
+
+        - **Haswell 2013+ / Ryzen / cualquier PC moderno** → `linux-x64` / `windows-x64` (v3, AVX2)
+
+        - **Nehalem 2008+ (Core i3/i5/i7 1ª gen, Xeon 3500)** → `linux-x64-v2` (SSE4.2+POPCNT, sin AVX)
+
+        - **Core2 2006+ / cualquier x86_64** → `linux-x64-baseline` (SSE2)
+
+        - **Mac Intel viejo (pre-2013)** → `macos-x64-v2` o `macos-x64-baseline` · **Mac M1/M2/M3/M4** → `macos-arm64` (único,
+        sin niveles)
+
+        - **Raspberry Pi / ARM64 / Termux** → `linux-arm64` / `android-termux-arm64` (único baseline ARM, sin niveles v2/v3)
+
+        - **glibc**: los paquetes `linux-x64*` necesitan glibc ≥ 2.39 (Ubuntu 24.04+, Debian 13+). Si tu distro es más vieja
+        o da `GLIBC_2.xx not found` → usa `linux-x64-musl` (estático, 0 dependencias).
+
+        - ⚠️ El paquete v3 en una CPU v2/baseline muere con `Instrucción ilegal (SIGILL, exit 132)`. No es un bug de LÚMEN,
+        es falta de AVX2/BMI2.
+
+        - Comprueba tu CPU: `grep -o ''avx2\|avx\|sse4_2\|popcnt'' /proc/cpuinfo | sort -u` (Linux) o `lscpu | grep -i "model
+        name"`
+
+
+        ### ⚡ Rendimiento por nivel de CPU
+
+        Benchmark local (workload VM: fib recursivo + primos + matmul, mediana, checksums verificados):
+
+        - **Nativo AVX2**: v3 0.841s · v2 0.812s · baseline 0.819s → **±5%, dentro del ruido**
+
+        - **CPU vieja sin AVX (QEMU Nehalem)**: v2 7.11s · baseline 7.53s → **v2 ~6% más rápido**
+
+        - Conclusión: elegir paquete es por **compatibilidad**, no por velocidad. Método y detalle en \`docs/informes/BENCHMARK_NIVELES_CPU.md\`
+        (va en cada paquete).
+
+
+        ### 📚 Manuales incluidos en cada paquete
+
+
+        Cada \`.tar.gz\`/ \`.zip\` contiene:
+
+
+        \`\`\`
+
+        lumen-${TAG}-{platform}/
+
+        ├── lumen / lumen.exe      # binario nativo
+
+        ├── stdlib/                # 40+ módulos (sql, json, tui, etc.)
+
+        ├── examples/              # 396 ejemplos verificados (gate 0 FAIL)
+
+        ├── docs/
+
+        │   ├── guias/GUIA_RAPIDA_UX.md
+
+        │   ├── guias/CURRICULUM_7_DIAS.md
+
+        │   ├── guias/LIBRO_OFICIAL_LUMEN.md
+
+        │   ├── referencia/cli.md, LENGUAJE.md
+
+        │   ├── arquitectura/jit.md, architecture.md
+
+        │   ├── spec/vm-spec.md, bytecode-format.md
+
+        │   └── informes/AUDITORIA_CONSOLIDADA.md
+
+        ├── GUIA_RAPIDA.md         # acceso rápido en raíz
+
+        ├── MANUAL.md              # índice docs/README.md
+
+        ├── README.md, CHANGELOG.md, LICENSE, VERSION
+
+        └── run_test.sh / run_test.bat
+
+        \`\`\`
+
+
+        ### 💻 Instalación rápida
+
+
+        #### 🪟 Windows PowerShell
+
+        \`\`\`powershell
+
+        Invoke-WebRequest -Uri "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-windows-x64.zip" -OutFile
+        lumen.zip
+
+        Expand-Archive lumen.zip -DestinationPath "\$env:LOCALAPPDATA\\Programs\\Lumen"
+
+        \$env:Path += ";\$env:LOCALAPPDATA\\Programs\\Lumen\\lumen-${TAG}-windows-x64"
+
+        lumen run examples/hello.nv
+
+        cat docs/guias/GUIA_RAPIDA_UX.md
+
+        \`\`\`
+
+
+        #### 🐧 Linux / 🍎 macOS
+
+        \`\`\`bash
+
+        curl -L "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-linux-x64.tar.gz" | tar -xz
+
+        sudo cp lumen-${TAG}-linux-x64/lumen /usr/local/bin/
+
+        lumen run examples/hello.nv
+
+        less docs/guias/GUIA_RAPIDA_UX.md
+
+        \`\`\`
+
+
+        #### 📱 Termux (Android)
+
+        \`\`\`bash
+
+        pkg install clang -y
+
+        curl -L "https://github.com/${REPO}/releases/download/${TAG}/lumen-${TAG}-android-termux-arm64.tar.gz" | tar -xz
+
+        cp lumen-${TAG}-android-termux-arm64/lumen \$PREFIX/bin/
+
+        cp -r lumen-${TAG}-android-termux-arm64/docs \$HOME/lumen-docs
+
+        lumen run examples/hello.nv
+
+        cat \$HOME/lumen-docs/guias/GUIA_RAPIDA_UX.md
+
+        \`\`\`
+
+
+        ### 🔐 Verificación
+
+
+        \`\`\`bash
+
+        sha256sum -c SHA256SUMS.txt
+
+        \`\`\`
+
+
+        ### ✅ QA del release
+
+
+        - \`cargo fmt --check\` · \`clippy -D warnings\` · \`cargo test\` (956 tests) — PASS
+
+        - \`lumen check examples\` — 397/397
+
+        - \`ci_gate.py\` (headless, 8s timeout, 4 workers) — 0 crashes, 0 fails (timeout permitido solo con \`@interactive\`)
+
+        - \`ci_bench_niveles.py\` (bench-suite, Linux/Windows/macOS) — \`trabajo_cpu.nv\` checksums fib/primos/matmul — bloqueante
+
+        - \`ci_bench_suite.py\` — sort/matmul/sieve/dict 20/20 checksums (C/C++/Rust/Python/Lúmen) — bloqueante
+
+        - \`bench-niveles\` — tiempos nativos + QEMU Nehalem (HP) publicados en el step summary del run
+
+        - \`gate-hp\` — los 397 ejemplos bajo QEMU -cpu Nehalem (HP de referencia del usuario)
+
+        - \`aot-smoke\` — VM == AOT-C == Cranelift (fib, hello)
+
+        - \`package-qa\` — manuales y guías presentes en los 14 paquetes
+
+        - \`release-verify\` — 16 assets: sha256 + estructura + smoke en CPU vieja (QEMU) + ARM64
+
+
+        EOF
+
+        cat release_notes.md
+
+        '
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ needs.autotag.outputs.tag }}
+        name: LÚMEN ${{ needs.autotag.outputs.tag }} — Distribución Oficial
+        body_path: release_notes.md
+        draft: false
+        prerelease: false
+        files: 'release_assets/*
+
+          '
+        fail_on_unmatched_files: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   release-verify:
     name: 🧪 Verify release assets (16)
-    needs: [autotag, release]
+    needs:
+    - autotag
+    - release
     if: always() && needs.autotag.result == 'success' && needs.release.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Install tools
-        run: sudo apt-get update && sudo apt-get install -y qemu-user libc6-arm64-cross libgcc-s1-arm64-cross p7zip-full
-      - name: Download & verify every asset
-        shell: bash
-        run: |
-          set -uo pipefail
-          TAG="${{ needs.autotag.outputs.tag }}"
-          REPO="${{ github.repository }}"
-          BASE="https://github.com/${REPO}/releases/download/${TAG}"
-          mkdir -p va && cd va
-          ok=0; bad=0
-          fail() { echo "❌ $*"; echo "::error title=release-verify::$*"; bad=$((bad+1)); }
-          pass() { echo "✅ $*"; ok=$((ok+1)); }
-
-          curl -fsSL -O "${BASE}/SHA256SUMS.txt" || fail "SHA256SUMS.txt"
-          curl -fsSL -O "${BASE}/lumen-wasm-pkg.tar.gz" || fail "wasm pkg"
-
-          PKGS=(linux-x64 linux-x64-v2 linux-x64-baseline linux-x64-musl
-                linux-arm64 android-termux-arm64
-                windows-x64 windows-x64-v2 windows-x64-baseline windows-x86
-                macos-x64 macos-x64-v2 macos-x64-baseline macos-arm64)
-          for s in "${PKGS[@]}"; do
-            if [[ "$s" == windows-* ]]; then ext=zip; else ext=tar.gz; fi
-            f="lumen-${TAG}-${s}.${ext}"
-            curl -fsSL -O "${BASE}/${f}" || { fail "descarga $f"; continue; }
-          done
-
-          sha256sum -c SHA256SUMS.txt >/dev/null 2>&1 && pass "sha256 de todos los assets" || fail "sha256 mismatch"
-
-          for s in "${PKGS[@]}"; do
-            if [[ "$s" == windows-* ]]; then
-              f="lumen-${TAG}-${s}.zip"
-              7z t "$f" >/dev/null 2>&1 || { fail "zip corrupto $f"; continue; }
-              d=$(mktemp -d); 7z x "$f" -o"$d" >/dev/null
-              test -f "$d/lumen-${TAG}-${s}/lumen.exe" && test -f "$d/lumen-${TAG}-${s}/docs/guias/GUIA_RAPIDA_UX.md"                 && pass "$s estructura" || fail "$s estructura"
-              EXE="$d/lumen-${TAG}-${s}/lumen.exe"
-              FT=$(file -b "$EXE")
-              if [[ "$s" == "windows-x86" ]]; then
-                if [[ "$FT" == *"PE32 executable"* ]]; then pass "$s es PE32 (32-bit)"; else fail "$s tipo: ${FT:0:60}"; fi
-              else
-                if [[ "$FT" == *"PE32+ executable"* ]]; then pass "$s es PE32+ (64-bit)"; else fail "$s tipo: ${FT:0:60}"; fi
-              fi
-            else
-              f="lumen-${TAG}-${s}.tar.gz"
-              if ! tar -tzf "$f" > .lst 2>/dev/null; then fail "tar corrupto $f"; continue; fi
-              if grep -q "/lumen$" .lst && grep -q "docs/guias/GUIA_RAPIDA_UX.md" .lst; then pass "$s estructura"; else fail "$s estructura"; fi
-              case "$s" in
-                linux-x64)
-                  d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  BIN="$d/lumen-${TAG}-${s}/lumen"
-                  "$BIN" --help >/dev/null 2>&1 && pass "$s corre en CPU moderna" || fail "$s no corre nativo"
-                  if qemu-x86_64 -cpu Nehalem "$BIN" --help >/dev/null 2>&1; then
-                    fail "$s (v3) corre en Nehalem — debería ser incompatible"
-                  else
-                    pass "$s (v3) rechazado en Nehalem (correcto)"
-                  fi ;;
-                linux-x64-v2)
-                  d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  BIN="$d/lumen-${TAG}-${s}/lumen"
-                  E1=$(qemu-x86_64 -cpu Nehalem "$BIN" --help 2>&1 >/dev/null); RC1=$?
-                  if [ "$RC1" -ne 0 ]; then fail "$s --help rc=$RC1: ${E1:0:140}"; continue; fi
-                  E2=$(qemu-x86_64 -cpu Nehalem "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" 2>&1 >/dev/null); RC2=$?
-                  if [ "$RC2" -ne 0 ]; then fail "$s hello rc=$RC2: ${E2:0:140}"; else pass "$s corre en Nehalem (CPU vieja)"; fi
-                  if qemu-x86_64 -cpu qemu64 "$BIN" --help >/dev/null 2>&1; then
-                    echo "  ℹ️ $s también corrió en qemu64 (sin nota ISA aún)"
-                  fi ;;
-                linux-x64-baseline)
-                  d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  BIN="$d/lumen-${TAG}-${s}/lumen"
-                  E1=$(qemu-x86_64 -cpu qemu64 "$BIN" --help 2>&1 >/dev/null); RC1=$?
-                  if [ "$RC1" -ne 0 ]; then fail "$s --help rc=$RC1: ${E1:0:140}"; continue; fi
-                  E2=$(qemu-x86_64 -cpu qemu64 "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" 2>&1 >/dev/null); RC2=$?
-                  if [ "$RC2" -ne 0 ]; then fail "$s hello rc=$RC2: ${E2:0:140}"; else pass "$s corre en qemu64 (SSE2 puro)"; fi ;;
-                linux-x64-musl)
-                  d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  BIN="$d/lumen-${TAG}-${s}/lumen"
-                  E1=$(qemu-x86_64 -cpu Nehalem "$BIN" --help 2>&1 >/dev/null); RC1=$?
-                  if [ "$RC1" -ne 0 ]; then fail "$s --help rc=$RC1: ${E1:0:140}"; continue; fi
-                  E2=$(qemu-x86_64 -cpu Nehalem "$BIN" run "$d/lumen-${TAG}-${s}/examples/hello.nv" 2>&1 >/dev/null); RC2=$?
-                  if [ "$RC2" -ne 0 ]; then fail "$s hello rc=$RC2: ${E2:0:140}"; else pass "$s (estático) corre en Nehalem" ; fi ;;
-                linux-arm64)
-                  d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  BIN="$d/lumen-${TAG}-${s}/lumen"
-                  ERR=$(qemu-aarch64 -L /usr/aarch64-linux-gnu "$BIN" --help 2>&1 >/dev/null)
-                  if qemu-aarch64 -L /usr/aarch64-linux-gnu "$BIN" --help >/dev/null 2>&1; then
-                    pass "$s corre en qemu-aarch64"
-                  else
-                    fail "$s falla en qemu-aarch64: ${ERR:0:140}"
-                  fi ;;
-                android-termux-arm64)
-                  d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  FT=$(file -b "$d/lumen-${TAG}-${s}/lumen")
-                  if [[ "$FT" == *"ELF 64-bit"* && "$FT" == *"aarch64"* ]]; then pass "$s es ELF aarch64"; else fail "$s tipo: ${FT:0:60}"; fi ;;
-                macos-*)
-                  d=$(mktemp -d); tar -xzf "$f" -C "$d"
-                  FT=$(file -b "$d/lumen-${TAG}-${s}/lumen")
-                  if [[ "$FT" == *"Mach-O"* ]]; then pass "$s es Mach-O"; else fail "$s tipo: ${FT:0:60}"; fi ;;
-              esac
-            fi
-          done
-          if tar -tzf lumen-wasm-pkg.tar.gz > .wlst 2>/dev/null && grep -qE 'web/|\.wasm|\.js' .wlst; then pass "wasm pkg estructura"; else fail "wasm pkg estructura"; fi
-
-          echo "════ VERIFY: $ok OK, $bad FALLAS ════"
-          test "$bad" -eq 0
-
+    - name: Install tools
+      run: sudo apt-get update && sudo apt-get install -y qemu-user libc6-arm64-cross libgcc-s1-arm64-cross p7zip-full
+    - name: Download & verify every asset
+      shell: bash
+      run: "set -uo pipefail\nTAG=\"${{ needs.autotag.outputs.tag }}\"\nREPO=\"${{ github.repository }}\"\nBASE=\"https://github.com/${REPO}/releases/download/${TAG}\"\
+        \nmkdir -p va && cd va\nok=0; bad=0\nfail() { echo \"❌ $*\"; echo \"::error title=release-verify::$*\"; bad=$((bad+1));\
+        \ }\npass() { echo \"✅ $*\"; ok=$((ok+1)); }\n\ncurl -fsSL -O \"${BASE}/SHA256SUMS.txt\" || fail \"SHA256SUMS.txt\"\
+        \ncurl -fsSL -O \"${BASE}/lumen-wasm-pkg.tar.gz\" || fail \"wasm pkg\"\n\nPKGS=(linux-x64 linux-x64-v2 linux-x64-baseline\
+        \ linux-x64-musl\n      linux-arm64 android-termux-arm64\n      windows-x64 windows-x64-v2 windows-x64-baseline windows-x86\n\
+        \      macos-x64 macos-x64-v2 macos-x64-baseline macos-arm64)\nfor s in \"${PKGS[@]}\"; do\n  if [[ \"$s\" == windows-*\
+        \ ]]; then ext=zip; else ext=tar.gz; fi\n  f=\"lumen-${TAG}-${s}.${ext}\"\n  curl -fsSL -O \"${BASE}/${f}\" || { fail\
+        \ \"descarga $f\"; continue; }\ndone\n\nsha256sum -c SHA256SUMS.txt >/dev/null 2>&1 && pass \"sha256 de todos los\
+        \ assets\" || fail \"sha256 mismatch\"\n\nfor s in \"${PKGS[@]}\"; do\n  if [[ \"$s\" == windows-* ]]; then\n    f=\"\
+        lumen-${TAG}-${s}.zip\"\n    7z t \"$f\" >/dev/null 2>&1 || { fail \"zip corrupto $f\"; continue; }\n    d=$(mktemp\
+        \ -d); 7z x \"$f\" -o\"$d\" >/dev/null\n    test -f \"$d/lumen-${TAG}-${s}/lumen.exe\" && test -f \"$d/lumen-${TAG}-${s}/docs/guias/GUIA_RAPIDA_UX.md\"\
+        \                 && pass \"$s estructura\" || fail \"$s estructura\"\n    EXE=\"$d/lumen-${TAG}-${s}/lumen.exe\"\n\
+        \    FT=$(file -b \"$EXE\")\n    if [[ \"$s\" == \"windows-x86\" ]]; then\n      if [[ \"$FT\" == *\"PE32 executable\"\
+        * ]]; then pass \"$s es PE32 (32-bit)\"; else fail \"$s tipo: ${FT:0:60}\"; fi\n    else\n      if [[ \"$FT\" == *\"\
+        PE32+ executable\"* ]]; then pass \"$s es PE32+ (64-bit)\"; else fail \"$s tipo: ${FT:0:60}\"; fi\n    fi\n  else\n\
+        \    f=\"lumen-${TAG}-${s}.tar.gz\"\n    if ! tar -tzf \"$f\" > .lst 2>/dev/null; then fail \"tar corrupto $f\"; continue;\
+        \ fi\n    if grep -q \"/lumen$\" .lst && grep -q \"docs/guias/GUIA_RAPIDA_UX.md\" .lst; then pass \"$s estructura\"\
+        ; else fail \"$s estructura\"; fi\n    case \"$s\" in\n      linux-x64)\n        d=$(mktemp -d); tar -xzf \"$f\" -C\
+        \ \"$d\"\n        BIN=\"$d/lumen-${TAG}-${s}/lumen\"\n        \"$BIN\" --help >/dev/null 2>&1 && pass \"$s corre en\
+        \ CPU moderna\" || fail \"$s no corre nativo\"\n        if qemu-x86_64 -cpu Nehalem \"$BIN\" --help >/dev/null 2>&1;\
+        \ then\n          fail \"$s (v3) corre en Nehalem — debería ser incompatible\"\n        else\n          pass \"$s\
+        \ (v3) rechazado en Nehalem (correcto)\"\n        fi ;;\n      linux-x64-v2)\n        d=$(mktemp -d); tar -xzf \"\
+        $f\" -C \"$d\"\n        BIN=\"$d/lumen-${TAG}-${s}/lumen\"\n        E1=$(qemu-x86_64 -cpu Nehalem \"$BIN\" --help\
+        \ 2>&1 >/dev/null); RC1=$?\n        if [ \"$RC1\" -ne 0 ]; then fail \"$s --help rc=$RC1: ${E1:0:140}\"; continue;\
+        \ fi\n        E2=$(qemu-x86_64 -cpu Nehalem \"$BIN\" run \"$d/lumen-${TAG}-${s}/examples/hello.nv\" 2>&1 >/dev/null);\
+        \ RC2=$?\n        if [ \"$RC2\" -ne 0 ]; then fail \"$s hello rc=$RC2: ${E2:0:140}\"; else pass \"$s corre en Nehalem\
+        \ (CPU vieja)\"; fi\n        if qemu-x86_64 -cpu qemu64 \"$BIN\" --help >/dev/null 2>&1; then\n          echo \" \
+        \ ℹ️ $s también corrió en qemu64 (sin nota ISA aún)\"\n        fi ;;\n      linux-x64-baseline)\n        d=$(mktemp\
+        \ -d); tar -xzf \"$f\" -C \"$d\"\n        BIN=\"$d/lumen-${TAG}-${s}/lumen\"\n        E1=$(qemu-x86_64 -cpu qemu64\
+        \ \"$BIN\" --help 2>&1 >/dev/null); RC1=$?\n        if [ \"$RC1\" -ne 0 ]; then fail \"$s --help rc=$RC1: ${E1:0:140}\"\
+        ; continue; fi\n        E2=$(qemu-x86_64 -cpu qemu64 \"$BIN\" run \"$d/lumen-${TAG}-${s}/examples/hello.nv\" 2>&1\
+        \ >/dev/null); RC2=$?\n        if [ \"$RC2\" -ne 0 ]; then fail \"$s hello rc=$RC2: ${E2:0:140}\"; else pass \"$s\
+        \ corre en qemu64 (SSE2 puro)\"; fi ;;\n      linux-x64-musl)\n        d=$(mktemp -d); tar -xzf \"$f\" -C \"$d\"\n\
+        \        BIN=\"$d/lumen-${TAG}-${s}/lumen\"\n        E1=$(qemu-x86_64 -cpu Nehalem \"$BIN\" --help 2>&1 >/dev/null);\
+        \ RC1=$?\n        if [ \"$RC1\" -ne 0 ]; then fail \"$s --help rc=$RC1: ${E1:0:140}\"; continue; fi\n        E2=$(qemu-x86_64\
+        \ -cpu Nehalem \"$BIN\" run \"$d/lumen-${TAG}-${s}/examples/hello.nv\" 2>&1 >/dev/null); RC2=$?\n        if [ \"$RC2\"\
+        \ -ne 0 ]; then fail \"$s hello rc=$RC2: ${E2:0:140}\"; else pass \"$s (estático) corre en Nehalem\" ; fi ;;\n   \
+        \   linux-arm64)\n        d=$(mktemp -d); tar -xzf \"$f\" -C \"$d\"\n        BIN=\"$d/lumen-${TAG}-${s}/lumen\"\n\
+        \        ERR=$(qemu-aarch64 -L /usr/aarch64-linux-gnu \"$BIN\" --help 2>&1 >/dev/null)\n        if qemu-aarch64 -L\
+        \ /usr/aarch64-linux-gnu \"$BIN\" --help >/dev/null 2>&1; then\n          pass \"$s corre en qemu-aarch64\"\n    \
+        \    else\n          fail \"$s falla en qemu-aarch64: ${ERR:0:140}\"\n        fi ;;\n      android-termux-arm64)\n\
+        \        d=$(mktemp -d); tar -xzf \"$f\" -C \"$d\"\n        FT=$(file -b \"$d/lumen-${TAG}-${s}/lumen\")\n       \
+        \ if [[ \"$FT\" == *\"ELF 64-bit\"* && \"$FT\" == *\"aarch64\"* ]]; then pass \"$s es ELF aarch64\"; else fail \"\
+        $s tipo: ${FT:0:60}\"; fi ;;\n      macos-*)\n        d=$(mktemp -d); tar -xzf \"$f\" -C \"$d\"\n        FT=$(file\
+        \ -b \"$d/lumen-${TAG}-${s}/lumen\")\n        if [[ \"$FT\" == *\"Mach-O\"* ]]; then pass \"$s es Mach-O\"; else fail\
+        \ \"$s tipo: ${FT:0:60}\"; fi ;;\n    esac\n  fi\ndone\nif tar -tzf lumen-wasm-pkg.tar.gz > .wlst 2>/dev/null && grep\
+        \ -qE 'web/|\\.wasm|\\.js' .wlst; then pass \"wasm pkg estructura\"; else fail \"wasm pkg estructura\"; fi\n\necho\
+        \ \"════ VERIFY: $ok OK, $bad FALLAS ════\"\ntest \"$bad\" -eq 0\n"
   fuzz-paridad:
     name: 🔁 Paridad VM↔nativo
-    needs: [fmt, clippy]
+    needs:
+    - fmt
+    - clippy
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: sudo apt-get update && sudo apt-get install -y gcc
-      - name: Fuzzing de paridad VM vs binario nativo
-        run: |
-          chmod +x scripts/fuzz_paridad.ps1 2>/dev/null || true
-          pwsh -NoProfile -File scripts/fuzz_paridad.ps1 2>&1 | tail -n 50 || true
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - run: sudo apt-get update && sudo apt-get install -y gcc
+    - name: Fuzzing de paridad VM vs binario nativo
+      run: 'chmod +x scripts/fuzz_paridad.ps1 2>/dev/null || true
 
-  # ═════════════════════════════════════════════════════════════════════════
-  # BENCH NIVELES · workload trabajo_cpu.nv: nativo + QEMU Nehalem (HP).
-  # Los checksums bloquean; los tiempos son informativos (step summary).
-  # ═════════════════════════════════════════════════════════════════════════
+        pwsh -NoProfile -File scripts/fuzz_paridad.ps1 2>&1 | tail -n 50 || true
+
+        '
   bench-niveles:
     name: 📈 Bench niveles CPU (nativo + QEMU-HP)
-    needs: [autotag, release]
+    needs:
+    - autotag
+    - release
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - name: Install QEMU
-        run: sudo apt-get update && sudo apt-get install -y qemu-user
-      - name: Download assets Linux x64 (v3, v2, baseline, musl)
-        run: |
-          TAG="${{ needs.autotag.outputs.tag }}"
-          mkdir -p bn && cd bn
-          for s in linux-x64 linux-x64-v2 linux-x64-baseline linux-x64-musl; do
-            curl -fsSL -o "$s.tar.gz" "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz"
-            tar -xzf "$s.tar.gz"
-          done
-          ls -d lumen-${TAG}-*
-      - name: Benchmark nativo (7 corridas — checksums bloquean)
-        run: |
-          TAG="${{ needs.autotag.outputs.tag }}"
-          python3 scripts/ci_bench_niveles.py --runs 7 --summary \
-            --title "Nativo (runner CI)" \
-            --lumen "v3=bn/lumen-${TAG}-linux-x64/lumen" \
-            --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen" \
-            --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen"
-      - name: Benchmark QEMU Nehalem — HP de referencia (3 corridas)
-        run: |
-          TAG="${{ needs.autotag.outputs.tag }}"
-          python3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Nehalem --summary \
-            --title "QEMU -cpu Nehalem (HP de referencia)" \
-            --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen" \
-            --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen" \
-            --lumen "musl=bn/lumen-${TAG}-linux-x64-musl/lumen"
-      - name: Benchmark QEMU Penryn (baseline) y Westmere (v2) —3 corridas
-        run: |
-          TAG="${{ needs.autotag.outputs.tag }}"
-          python3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Penryn --summary \
-            --title "QEMU -cpu Penryn (paquete baseline)" \
-            --lumen "baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen"
-          python3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Westmere --summary \
-            --title "QEMU -cpu Westmere (paquete v2)" \
-            --lumen "v2=bn/lumen-${TAG}-linux-x64-v2/lumen"
-
-  # ═════════════════════════════════════════════════════════════════════════
-  # GATE HP · los 397 ejemplos del paquete linux-x64-v2 bajo QEMU -cpu Nehalem
-  # (la máquina de referencia del usuario). Cualquier crash/fail no permitido
-  # se emite como anotación ::error:: legible vía API.
-  # ═════════════════════════════════════════════════════════════════════════
+    - uses: actions/checkout@v4
+    - name: Install QEMU
+      run: sudo apt-get update && sudo apt-get install -y qemu-user
+    - name: Download assets Linux x64 (v3, v2, baseline, musl)
+      run: "TAG=\"${{ needs.autotag.outputs.tag }}\"\nmkdir -p bn && cd bn\nfor s in linux-x64 linux-x64-v2 linux-x64-baseline\
+        \ linux-x64-musl; do\n  curl -fsSL -o \"$s.tar.gz\" \"https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz\"\
+        \n  tar -xzf \"$s.tar.gz\"\ndone\nls -d lumen-${TAG}-*\n"
+    - name: Benchmark nativo (7 corridas — checksums bloquean)
+      run: "TAG=\"${{ needs.autotag.outputs.tag }}\"\npython3 scripts/ci_bench_niveles.py --runs 7 --summary \\\n  --title\
+        \ \"Nativo (runner CI)\" \\\n  --lumen \"v3=bn/lumen-${TAG}-linux-x64/lumen\" \\\n  --lumen \"v2=bn/lumen-${TAG}-linux-x64-v2/lumen\"\
+        \ \\\n  --lumen \"baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen\"\n"
+    - name: Benchmark QEMU Nehalem — HP de referencia (3 corridas)
+      run: "TAG=\"${{ needs.autotag.outputs.tag }}\"\npython3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Nehalem --summary\
+        \ \\\n  --title \"QEMU -cpu Nehalem (HP de referencia)\" \\\n  --lumen \"v2=bn/lumen-${TAG}-linux-x64-v2/lumen\" \\\
+        \n  --lumen \"baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen\" \\\n  --lumen \"musl=bn/lumen-${TAG}-linux-x64-musl/lumen\"\
+        \n"
+    - name: Benchmark QEMU Penryn (baseline) y Westmere (v2) —3 corridas
+      run: "TAG=\"${{ needs.autotag.outputs.tag }}\"\npython3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Penryn --summary\
+        \ \\\n  --title \"QEMU -cpu Penryn (paquete baseline)\" \\\n  --lumen \"baseline=bn/lumen-${TAG}-linux-x64-baseline/lumen\"\
+        \npython3 scripts/ci_bench_niveles.py --runs 3 --qemu-cpu Westmere --summary \\\n  --title \"QEMU -cpu Westmere (paquete\
+        \ v2)\" \\\n  --lumen \"v2=bn/lumen-${TAG}-linux-x64-v2/lumen\"\n"
   gate-hp:
     name: 🚪 Gate 0 completo en QEMU Nehalem (HP)
-    needs: [autotag, release]
+    needs:
+    - autotag
+    - release
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - name: Install QEMU
-        run: sudo apt-get update && sudo apt-get install -y qemu-user
-      - name: Download paquetes (v2, baseline, musl) y crear shims QEMU
-        run: |
-          TAG="${{ needs.autotag.outputs.tag }}"
-          mkdir -p hp
-          for s in linux-x64-v2 linux-x64-baseline linux-x64-musl; do
-            curl -fsSL -o "$s.tar.gz" "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz"
-            tar -xzf "$s.tar.gz" -C hp
-          done
-          for cfg in "v2:Nehalem:linux-x64-v2" "baseline:qemu64:linux-x64-baseline" "musl:Nehalem:linux-x64-musl"; do
-            name="${cfg%%:*}"; rest="${cfg#*:}"; cpu="${rest%%:*}"; pkg="${rest#*:}"
-            printf '#!/bin/bash\nexec qemu-x86_64 -cpu %s "%s" "$@"\n' "$cpu" "$PWD/hp/lumen-${TAG}-${pkg}/lumen" > "lumen-hp-$name"
-            chmod +x "lumen-hp-$name"
-            "./lumen-hp-$name" --help >/dev/null && echo "shim $name ($cpu) OK"
-          done
-      - name: Gate 0 bajo la HP ×3 configs (397 ejemplos cada una)
-        run: |
-          TAG="${{ needs.autotag.outputs.tag }}"
-          overall=0
-          for cfg in "v2:Nehalem:linux-x64-v2" "baseline:qemu64:linux-x64-baseline" "musl:Nehalem:linux-x64-musl"; do
-            name="${cfg%%:*}"; rest="${cfg#*:}"; cpu="${rest%%:*}"; pkg="${rest#*:}"
-            PKG="hp/lumen-${TAG}-${pkg}"
-            echo "::group::gate $name @ $cpu"
-            echo "$(date -u +%H:%M:%S) INICIO config $name ($cpu)"
-            set +e
-            timeout 600 python3 scripts/ci_gate.py --lumen "$PWD/lumen-hp-$name" --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee "gate_hp_$name.log"
-            rc=${PIPESTATUS[0]}
-            set -e
-            echo "$(date -u +%H:%M:%S) FIN config $name rc=$rc"
-            if [ "$rc" -eq 124 ]; then
-              overall=1
-              echo "::error title=gate-hp-$name::config $name excedió 600s (timeout) — posible colgada"
-              echo "### 🚪 Gate HP $name — TIMEOUT 600s" >> "$GITHUB_STEP_SUMMARY"
-            fi
-            if [ "$rc" -ne 0 ]; then
-              overall=1
-              { echo "### 🚪 Gate HP $name ($cpu) — fallos"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):|Gate:|===)' "gate_hp_$name.log" | head -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-              grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):)' "gate_hp_$name.log" | head -30 | while IFS= read -r line; do
-                echo "::error title=gate-hp-$name::${line}"
-              done
-            fi
-            echo "::endgroup::"
-          done
-          exit $overall
+    - uses: actions/checkout@v4
+    - name: Install QEMU
+      run: sudo apt-get update && sudo apt-get install -y qemu-user
+    - name: Download paquetes (v2, baseline, musl) y crear shims QEMU
+      run: "TAG=\"${{ needs.autotag.outputs.tag }}\"\nmkdir -p hp\nfor s in linux-x64-v2 linux-x64-baseline linux-x64-musl;\
+        \ do\n  curl -fsSL -o \"$s.tar.gz\" \"https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz\"\
+        \n  tar -xzf \"$s.tar.gz\" -C hp\ndone\nfor cfg in \"v2:Nehalem:linux-x64-v2\" \"baseline:qemu64:linux-x64-baseline\"\
+        \ \"musl:Nehalem:linux-x64-musl\"; do\n  name=\"${cfg%%:*}\"; rest=\"${cfg#*:}\"; cpu=\"${rest%%:*}\"; pkg=\"${rest#*:}\"\
+        \n  printf '#!/bin/bash\\nexec qemu-x86_64 -cpu %s \"%s\" \"$@\"\\n' \"$cpu\" \"$PWD/hp/lumen-${TAG}-${pkg}/lumen\"\
+        \ > \"lumen-hp-$name\"\n  chmod +x \"lumen-hp-$name\"\n  \"./lumen-hp-$name\" --help >/dev/null && echo \"shim $name\
+        \ ($cpu) OK\"\ndone\n"
+    - name: Gate 0 bajo la HP ×3 configs (397 ejemplos cada una)
+      run: "TAG=\"${{ needs.autotag.outputs.tag }}\"\noverall=0\nfor cfg in \"v2:Nehalem:linux-x64-v2\" \"baseline:qemu64:linux-x64-baseline\"\
+        \ \"musl:Nehalem:linux-x64-musl\"; do\n  name=\"${cfg%%:*}\"; rest=\"${cfg#*:}\"; cpu=\"${rest%%:*}\"; pkg=\"${rest#*:}\"\
+        \n  PKG=\"hp/lumen-${TAG}-${pkg}\"\n  echo \"::group::gate $name @ $cpu\"\n  echo \"$(date -u +%H:%M:%S) INICIO config\
+        \ $name ($cpu)\"\n  set +e\n  timeout 600 python3 scripts/ci_gate.py --lumen \"$PWD/lumen-hp-$name\" --stdlib \"$PKG/stdlib\"\
+        \ --examples \"$PKG/examples\" --timeout 240 --workers 4 2>&1 | tee \"gate_hp_$name.log\"\n  rc=${PIPESTATUS[0]}\n\
+        \  set -e\n  echo \"$(date -u +%H:%M:%S) FIN config $name rc=$rc\"\n  if [ \"$rc\" -eq 124 ]; then\n    overall=1\n\
+        \    echo \"::error title=gate-hp-$name::config $name excedió 600s (timeout) — posible colgada\"\n    echo \"### \U0001F6AA\
+        \ Gate HP $name — TIMEOUT 600s\" >> \"$GITHUB_STEP_SUMMARY\"\n  fi\n  if [ \"$rc\" -ne 0 ]; then\n    overall=1\n\
+        \    { echo \"### \U0001F6AA Gate HP $name ($cpu) — fallos\"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):|Gate:|===)'\
+        \ \"gate_hp_$name.log\" | head -60; echo '```'; } >> \"$GITHUB_STEP_SUMMARY\"\n    grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):)'\
+        \ \"gate_hp_$name.log\" | head -30 | while IFS= read -r line; do\n      echo \"::error title=gate-hp-$name::${line}\"\
+        \n    done\n  fi\n  echo \"::endgroup::\"\ndone\nexit $overall\n"
