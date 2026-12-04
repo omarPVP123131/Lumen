@@ -173,7 +173,7 @@ fn test_build_output_override_bytecode_and_native_and_honest_cross_target() {
 
     // Native: solo con compilador C disponible (en Windows CI no lo está)
     if cc_available() {
-        let default_bin = dir.join("hola");
+        let default_bin = dir.join(if cfg!(windows) { "hola.exe" } else { "hola" });
         let nat_build = Command::new(lumen_bin())
             .current_dir(&dir)
             .args(["build", "--native", "hola.nv"])
