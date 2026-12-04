@@ -4,7 +4,7 @@ funcion vacio editar_memoria(prestado mut entero p, prestado mut entero q) {
     p=p+10; imprimir(estado_memoria); q=q+p; imprimir(p);
 }
 funcion vacio delegar_memoria() {editar_memoria(estado_memoria,estado_memoria);}
-funcion funcion(entero)->entero capturar_memoria(prestado mut entero p) {
+funcion cualquiera capturar_memoria(prestado mut entero p) {
     sea f=funcion(entero n) {p=p+n; retornar p;}; p=50; retornar f;
 }
 funcion vacio fallar_memoria(prestado mut lista<entero> a, prestado mut lista<entero> b) {

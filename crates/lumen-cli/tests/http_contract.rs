@@ -349,7 +349,7 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
                 }
             }
             // Sin -o (retirado): salida por defecto <stem> junto a la fuente.
-            let exe = dir.join("caso");
+            let exe = dir.join(if cfg!(windows) { "caso.exe" } else { "caso" });
             let mut command = Command::new(env!("CARGO_BIN_EXE_lumen"));
             command.env("PKG_CONFIG", dir.join("no_existe"));
             command.current_dir(&dir);
@@ -368,7 +368,24 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
             let out = if mode == "vm" {
                 out
             } else {
-                Command::new(&exe).output().unwrap()
+                // Spawn del binario recién creado: en los runners Windows
+                // el antivirus puede bloquear el archivo un instante
+                // (NotFound/accidental) — reintento breve (patrón
+                // entrypoint.rs/visitante.rs).
+                let mut res = None;
+                for attempt in 0..4 {
+                    match Command::new(&exe).output() {
+                        Ok(o) => {
+                            res = Some(o);
+                            break;
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound && attempt < 3 => {
+                            std::thread::sleep(std::time::Duration::from_millis(300));
+                        }
+                        Err(e) => panic!("spawn {}: {e}", exe.display()),
+                    }
+                }
+                res.unwrap_or_else(|| panic!("spawn {} tras reintentos", exe.display()))
             };
             assert!(out.status.success());
             let expected = if mode == "vm" { expected_vm } else { expected_native };
