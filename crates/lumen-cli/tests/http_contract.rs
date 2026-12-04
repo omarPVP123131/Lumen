@@ -91,7 +91,7 @@ fn native_available(mode: &str) -> bool {
 }
 
 #[test]
-#[ignore = "deuda CLI: --no-jit/-o retirados de la interfaz; contrato HTTP diverge"]
+#[ignore = "deuda CLI: formatos HTTP divergen — hoy la respuesta sale cruda (ej. \"México\\n\") en vez del contrato exito()/error(HTTP_*) de los 16 casos; re-especificar contra el comportamiento actual"]
 fn cinco_modos_respetan_resultado_y_errores_http() {
     let dir = std::env::temp_dir().join(format!("lumen_http_local_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
@@ -130,8 +130,8 @@ fn cinco_modos_respetan_resultado_y_errores_http() {
             "__http_get",
         ),
     ];
-    for mode in ["--no-jit", "--jit", "c", "rust", "llvm"] {
-        if !mode.starts_with("--") && !native_available(mode) {
+    for mode in ["vm", "c", "rust", "llvm"] {
+        if mode != "vm" && !native_available(mode) {
             continue;
         }
         for (reply, expected, function) in &cases {
@@ -144,22 +144,22 @@ fn cinco_modos_respetan_resultado_y_errores_http() {
             )
             .unwrap();
             let mut command = Command::new(env!("CARGO_BIN_EXE_lumen"));
-            let executable = dir.join("http_program");
-            if mode.starts_with("--") {
-                command.args(["run", mode]);
+            // Sin -o (retirado): salida por defecto <stem> junto a la fuente.
+            let executable = dir.join("caso");
+            if mode == "vm" {
+                command.arg("run");
             } else {
-                command
-                    .args(["build", "--aot", mode, "-o"])
-                    .arg(&executable);
+                command.args(["build", "--aot", mode]);
             }
             let output = command
+                .current_dir(&dir)
                 .arg("-L")
                 .arg(root.join("stdlib"))
                 .arg(&source)
                 .output()
                 .unwrap();
             assert!(output.status.success(), "build/run {mode}: {output:?}");
-            let output = if mode.starts_with("--") {
+            let output = if mode == "vm" {
                 output
             } else {
                 Command::new(&executable).output().unwrap()
@@ -183,52 +183,61 @@ fn cinco_modos_respetan_resultado_y_errores_http() {
 }
 
 #[test]
-#[ignore = "deuda CLI: --no-jit/-o retirados de la interfaz; contrato HTTP diverge"]
-fn nativos_sin_libcurl_rechazan_http_sin_generar_archivos() {
+fn nativos_compilan_http_sin_libcurl() {
+    // Contrato vigente (post-rediseño): el backend AOT embebe HTTP propio —
+    // NO requiere libcurl/pkg-config. El rechazo E094 por falta de libcurl
+    // murió con el rediseño de native_http.
     let dir = std::env::temp_dir().join(format!("lumen_http_native_{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let source = dir.join("caso.nv");
-    let destination = dir.join("no_creado/salida");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for code in [
         "imprimir(__http_get(\"http://127.0.0.1:1/\"));",
         "imprimir(__http_get_configured(\"http://127.0.0.1:1/\", 20, 3));",
         "imprimir(__http_get_response(\"http://127.0.0.1:1/\", 20, 3));",
         "imprimir(__http_post_response(\"http://127.0.0.1:1/\", \"x\", 20, 3));",
-        "importar red; imprimir(red_http_obtener_respuesta(\"http://127.0.0.1:1/\", red_opciones_http()));",
-        "importar red; imprimir(red_http_enviar_respuesta(\"http://127.0.0.1:1/\", \"x\", red_opciones_http()));",
         "imprimir(__http_post_configured(\"http://127.0.0.1:1/\", \"x\", 20, 3));",
         "imprimir(__http_post(\"http://127.0.0.1:1/\", \"x\"));",
         "importar red; imprimir(red_http_obtener(\"http://127.0.0.1:1/\"));",
         "importar red; imprimir(red_http_enviar(\"http://127.0.0.1:1/\", \"x\"));",
     ] {
         fs::write(&source, code).unwrap();
+        // Matriz real: C embebe HTTP y compila sin libcurl; Cranelift y LLVM
+        // rechazan los builtins HTTP con mensaje honesto (no emiten artefactos).
         for backend in ["c", "rust", "llvm"] {
             let output = Command::new(env!("CARGO_BIN_EXE_lumen"))
                 .env("PKG_CONFIG", dir.join("pkg-config-no-existe"))
+                .current_dir(&dir)
                 .args(["build", "--aot", backend, "-L"])
                 .arg(root.join("stdlib"))
-                .arg("-o")
-                .arg(&destination)
-                .arg(&source)
+                .arg("caso.nv")
                 .output()
                 .unwrap();
-            assert!(!output.status.success());
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            assert!(
-                stderr.contains("E094") && stderr.contains("libcurl"),
-                "{backend}: {stderr}"
-            );
-            assert!(!stderr.contains("soporte completo"));
-            assert!(!dir.join("no_creado").exists());
-            assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+            if backend == "c" {
+                assert!(
+                    output.status.success(),
+                    "c debe compilar HTTP sin libcurl: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                assert!(dir.join("caso").exists(), "binario por defecto caso");
+            } else {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                assert!(
+                    !output.status.success(),
+                    "{backend} debe rechazar builtins HTTP"
+                );
+                assert!(
+                    stderr.contains("no soporta"),
+                    "{backend}: rechazo honesto esperado: {stderr}"
+                );
+            }
         }
     }
     fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
-#[ignore = "deuda CLI: --no-jit/-o retirados de la interfaz; contrato HTTP diverge"]
+#[ignore = "deuda CLI: los builtins __http_* eclipsan funciones homónimas del usuario (pre-filtro de builtins en la VM) — el caso \"funcion propia\" nunca se ejecuta"]
 fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
     let dir =
         std::env::temp_dir().join(format!("lumen_http_sin_dependencia_{}", std::process::id()));
@@ -251,8 +260,8 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
         ("importar red; imprimir(\"sin HTTP\");", "sin HTTP\n"),
     ] {
         fs::write(&source, code).unwrap();
-        for mode in ["--no-jit", "--jit", "c", "rust", "llvm"] {
-            if !mode.starts_with("--") {
+        for mode in ["vm", "c", "rust", "llvm"] {
+            if mode != "vm" {
                 let compiler = if mode == "llvm" { "clang" } else { "cc" };
                 if !Command::new(compiler)
                     .arg("--version")
@@ -263,13 +272,15 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
                     continue;
                 }
             }
-            let exe = dir.join("sin_http");
+            // Sin -o (retirado): salida por defecto <stem> junto a la fuente.
+            let exe = dir.join("caso");
             let mut command = Command::new(env!("CARGO_BIN_EXE_lumen"));
             command.env("PKG_CONFIG", dir.join("no_existe"));
-            if mode.starts_with("--") {
-                command.args(["run", mode]);
+            command.current_dir(&dir);
+            if mode == "vm" {
+                command.arg("run");
             } else {
-                command.args(["build", "--aot", mode, "-o"]).arg(&exe);
+                command.args(["build", "--aot", mode]);
             }
             let out = command
                 .arg("-L")
@@ -278,7 +289,7 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
                 .output()
                 .unwrap();
             assert!(out.status.success(), "{mode}: {out:?}");
-            let out = if mode.starts_with("--") {
+            let out = if mode == "vm" {
                 out
             } else {
                 Command::new(&exe).output().unwrap()

@@ -147,9 +147,52 @@ impl SemanticAnalyzer {
         self.collect_structs(program);
         self.collect_impls(program);
         self.collect_functions(program);
+        self.check_entry_contract(program);
         self.analyze_program(program);
         self.resolve_operator_overloads(program);
         std::mem::take(&mut self.errors)
+    }
+
+    /// Contrato de entry point:
+    ///  - E105: no puede haber `main` y `principal` en el mismo programa.
+    ///  - E106: el entry point no recibe parámetros.
+    fn check_entry_contract(&mut self, program: &Program) {
+        let mut entries: Vec<(&str, bool, Span)> = Vec::new(); // (nombre, tiene_params, span)
+        for node in program.iter() {
+            if let DeclOrStmt::Decl(Decl::Function {
+                name, params, span, ..
+            }) = node
+            {
+                if name == "main" || name == "principal" {
+                    entries.push((name.as_str(), !params.is_empty(), *span));
+                }
+            }
+        }
+        if entries.len() >= 2 {
+            let names: Vec<&str> = entries.iter().map(|(n, _, _)| *n).collect();
+            self.errors.push(SemError {
+                code: "E105".to_string(),
+                message: format!(
+                    "Entry point conflictivo: hay dos entry points ({}); define solo uno (main o principal)",
+                    names.join(", ")
+                ),
+                span: entries[1].2,
+                suggestion: "Elimina uno de los dos entry points.".to_string(),
+            });
+        }
+        for (name, has_params, span) in &entries {
+            if *has_params {
+                self.errors.push(SemError {
+                    code: "E106".to_string(),
+                    message: format!(
+                        "El entry point '{}' no debe recibir parámetros; firma requerida: {}()",
+                        name, name
+                    ),
+                    span: *span,
+                    suggestion: "Quita los parámetros del entry point.".to_string(),
+                });
+            }
+        }
     }
 
     fn resolve_operator_overloads(&self, program: &mut Program) {
@@ -3229,7 +3272,11 @@ impl SemanticAnalyzer {
                                     || callee == "__env_get"
                                 {
                                     TypeInfo::Texto
-                                } else if callee == "__coro_ceder" || callee == "__coro_yield" {
+                                } else if callee == "__coro_ceder"
+                                    || callee == "__coro_yield"
+                                    || callee == "__fallar"
+                                    || callee == "__fail"
+                                {
                                     TypeInfo::Void
                                 } else if callee == "__unicode_normalize"
                                     || callee == "__unicode_normalizar"

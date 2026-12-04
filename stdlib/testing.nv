@@ -6,7 +6,7 @@ funcion booleano afirmar_verdadero<T>(T val) {
     si val == verdadero {
         retornar verdadero;
     } sino {
-        imprimir("ERROR: afirmar_verdadero fallo - el valor no es verdadero");
+        __fallar("afirmar_verdadero fallo - el valor no es verdadero");
         retornar falso;
     }
 }
@@ -16,7 +16,7 @@ funcion booleano afirmar_falso<T>(T val) {
     si val == falso {
         retornar verdadero;
     } sino {
-        imprimir("ERROR: afirmar_falso fallo - el valor no es falso");
+        __fallar("afirmar_falso fallo - el valor no es falso");
         retornar falso;
     }
 }
@@ -26,7 +26,7 @@ funcion booleano afirmar_igual<T>(T a, T b) {
     si a == b {
         retornar verdadero;
     } sino {
-        imprimir("ERROR: afirmar_igual fallo - ", a, " != ", b);
+        __fallar("afirmar_igual fallo");
         retornar falso;
     }
 }
@@ -36,7 +36,7 @@ funcion booleano afirmar_distinto<T>(T a, T b) {
     si a != b {
         retornar verdadero;
     } sino {
-        imprimir("ERROR: afirmar_distinto fallo - ", a, " == ", b);
+        __fallar("afirmar_distinto fallo");
         retornar falso;
     }
 }

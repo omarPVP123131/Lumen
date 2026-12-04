@@ -596,6 +596,8 @@ pub(crate) const BUILTIN_NAMES: &[&str] = &[
     "__enlazada_quitar_frente",
     "__env_list",
     "__env_listar",
+    "__fallar",
+    "__fail",
     "__env_obtener",
     "__env_get",
     "__escribir_archivo",
@@ -3329,6 +3331,11 @@ impl VM {
             let val = String::new();
             self.push(Value::str(val));
             return Some(Ok(()));
+        }
+
+        if name == "__fallar" || name == "__fail" {
+            let msg = args.first().map(|v| format!("{}", v)).unwrap_or_default();
+            return Some(Err(VmError::Runtime(msg)));
         }
 
         if name == "__env_listar" || name == "__env_list" {

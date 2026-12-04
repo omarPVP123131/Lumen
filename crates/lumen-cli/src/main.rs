@@ -1820,6 +1820,10 @@ fn compile_source(path: &str, lib_dirs: &[PathBuf]) -> Bytecode {
 
 fn run_source(path: &str, lib_dirs: &[PathBuf]) {
     let bytecode = compile_source(path, lib_dirs);
+    let has_entry = bytecode
+        .funcs
+        .iter()
+        .any(|f| f.name == "main" || f.name == "principal");
     let t = prof_start();
     let mut vm = VM::new(bytecode);
     vm.set_echo_stdout(true); // salida EN VIVO (3.5.9)
@@ -1828,6 +1832,30 @@ fn run_source(path: &str, lib_dirs: &[PathBuf]) {
         process::exit(1);
     }
     prof_time("vm.run", &t);
+    exit_from_entry(&vm, has_entry);
+}
+
+/// Contrato C0 del entry point: propagar el retorno de `main`/`principal`
+/// como código de salida. Void → 0; entero 0..=255 → ese código; cualquier
+/// otro valor (fuera de rango, no entero) → E107 y exit 1.
+fn exit_from_entry(vm: &VM, has_entry: bool) {
+    if !has_entry {
+        return; // sin entry: éxito (rc0), como hasta ahora
+    }
+    match vm.stack_top() {
+        None => process::exit(0),
+        Some(lumen_vm::Value::Void) => process::exit(0),
+        Some(lumen_vm::Value::Int(v)) if (0..=255).contains(v) => {
+            process::exit(*v as i32);
+        }
+        Some(other) => {
+            eprintln!(
+                "[E107] El entry point debe retornar un entero entre 0 y 255; se obtuvo: {}",
+                other
+            );
+            process::exit(1);
+        }
+    }
 }
 
 fn run_bytecode(path: &str) {
@@ -1848,6 +1876,10 @@ fn run_bytecode(path: &str) {
             }
             prof_time("decode", &t);
             let t = prof_start();
+            let has_entry = bc
+                .funcs
+                .iter()
+                .any(|f| f.name == "main" || f.name == "principal");
             let mut vm = VM::new(bc);
             vm.set_echo_stdout(true); // salida EN VIVO (3.5.9)
             if let Err(e) = vm.run() {
@@ -1855,6 +1887,7 @@ fn run_bytecode(path: &str) {
                 process::exit(1);
             }
             prof_time("vm.run", &t);
+            exit_from_entry(&vm, has_entry);
         }
         Err(e) => {
             eprintln!("Error al decodificar bytecode: {}", e);
@@ -2092,17 +2125,15 @@ fn run_tests(path: &str, lib_dirs: &[PathBuf]) {
     println!("  ═════════════════════════════════════════════════════════════");
     for fm in &bytecode.funcs {
         if fm.name.starts_with("test_") {
-            let test_bc = lumen_codegen::bytecode::Bytecode {
-                instructions: bytecode.instructions.clone(),
-                strings: bytecode.strings.clone(),
-                ints: bytecode.ints.clone(),
-                nums: bytecode.nums.clone(),
-                names: bytecode.names.clone(),
-                funcs: vec![fm.clone()],
-            };
-            let mut vm = VM::new(test_bc);
-            match vm.run() {
-                Ok(()) => {
+            // v3.130.5: ejecutar la función de prueba EXPLÍCITAMENTE con
+            // run_function. Antes se hacía vm.run() sobre el bytecode completo:
+            // si el archivo no tenía main/principal/__main__, VM::new dejaba
+            // ip = usize::MAX y el runner reportaba OK sin ejecutar nada
+            // (falso verde — deuda CLI "runner diverge").
+            let mut vm = VM::new(bytecode.clone());
+            vm.set_echo_stdout(true);
+            match vm.run_function(&fm.name, Vec::new()) {
+                Ok(_) => {
                     passed += 1;
                     println!("  ✓ {} ... OK", fm.name);
                 }
@@ -2163,16 +2194,23 @@ fn run_bench(path: &str, lib_dirs: &[PathBuf]) {
     let compile_time_ms = t_compile_start.elapsed().as_secs_f64() * 1000.0;
     println!("  • Compilación a Bytecode : {:>8.2} ms", compile_time_ms);
 
-    // Warmup
+    // Warmup — un programa que falla CANCELA el benchmark (honestidad):
+    // antes se ignoraba el error y se reportaba "completado con éxito".
     let mut warmup_vm = VM::new(bytecode.clone());
-    let _ = warmup_vm.run();
+    if let Err(e) = warmup_vm.run() {
+        eprintln!("  ✗ Benchmark cancelado: el programa falló: {}", e);
+        process::exit(1);
+    }
 
     let iterations = 10;
     let mut times_ms = Vec::with_capacity(iterations);
     for _ in 0..iterations {
         let mut vm = VM::new(bytecode.clone());
         let t_start = std::time::Instant::now();
-        let _ = vm.run();
+        if let Err(e) = vm.run() {
+            eprintln!("  ✗ Benchmark cancelado: el programa falló: {}", e);
+            process::exit(1);
+        }
         let elapsed_ms = t_start.elapsed().as_secs_f64() * 1000.0;
         times_ms.push(elapsed_ms);
     }
@@ -2396,6 +2434,19 @@ fn build_native(
         }
         println!("  • Optimización : AOT Industrial (-O3 + LTO)");
         println!("  • Generando binario multi-target...");
+        // Honestidad de cross-target: los backends AOT actuales (C/Clang/
+        // Cranelift) generan código del HOST — si la arquitectura del objetivo
+        // no coincide, NO existe soporte real: rechazar en vez de emitir un
+        // binario con arquitectura equivocada renombrado a .so/.exe.
+        let host_arch = std::env::consts::ARCH;
+        let target_arch = target.split('-').next().unwrap_or("");
+        if target_arch != host_arch {
+            eprintln!(
+                "✗ Cross-target no soportado: '{target}' (arquitectura {target_arch}) no puede generar desde host {host_arch}."
+            );
+            eprintln!("  Sugerencia: compila en una máquina {target_arch} o quita --target.");
+            process::exit(1);
+        }
     }
 
     let out_name = Path::new(path).with_extension("");

@@ -103,8 +103,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Run Workspace Tests
-        # DEUDA: suite del workspace con #[ignore] (parser/conformidad, AOT) — no bloquea aún
-        run: cargo test --workspace --verbose || true
+        # Bloquea desde la deuda CLI: los tests del workspace deben pasar
+        # (los #[ignore] restantes documentan deuda pendiente: parser/sema/fmt/AOT)
+        run: cargo test --workspace --verbose
       - name: Validate All LÚMEN Examples
         run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate 0 crashes / 0 fails (Linux)
@@ -148,8 +149,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      # DEUDA: suite del workspace con #[ignore]/pendientes — se corre pero no bloquea aún
-      - run: cargo test --workspace --verbose || true
+      # Bloquea desde la deuda CLI (los #[ignore] restantes = deuda pendiente)
+      - run: cargo test --workspace --verbose
       - name: Validate All LÚMEN Examples
         run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate 0 crashes / 0 fails (Windows)
@@ -165,8 +166,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      # DEUDA: suite del workspace con #[ignore]/pendientes — se corre pero no bloquea aún
-      - run: cargo test --workspace || true
+      # Bloquea desde la deuda CLI (los #[ignore] restantes = deuda pendiente)
+      - run: cargo test --workspace
       - name: Validate All LÚMEN Examples
         run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Gate smoke (macOS)
@@ -228,8 +229,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Workspace tests (headless)
-        # DEUDA: suite del workspace con #[ignore] (parser/conformidad, AOT) — no bloquea aún
-        run: cargo test --workspace --verbose || true
+        # Bloquea desde la deuda CLI (los #[ignore] restantes = deuda pendiente)
+        run: cargo test --workspace --verbose
       - name: Check 389+ examples (headless)
         run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
       - name: Production suite (headless)
