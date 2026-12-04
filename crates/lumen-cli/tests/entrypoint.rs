@@ -7,13 +7,19 @@ use std::{
 };
 
 fn run(source: &str, mode: &str) -> Output {
+    // Contador atómico: en macOS el reloj del sistema tiene granularidad
+    // gruesa y dos tests paralelos del MISMO proceso generaban el mismo
+    // nanos → mismo dir → se pisaban los archivos (leíamos el `.nv` de
+    // otro test y fallábamos con E105 ajeno).
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let dir = std::env::temp_dir().join(format!(
-        "lumen-entry-{}-{}",
+        "lumen-entry-{}-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
+            .as_nanos(),
+        SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join("entrada con espacios.nv");

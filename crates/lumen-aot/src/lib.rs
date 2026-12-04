@@ -940,9 +940,20 @@ impl AotCompiler {
             sig.params.push(AbiParam::new(types::I64));
         }
         sig.returns.push(AbiParam::new(types::I64));
+        // v3.130.6 (deuda paridad): el `main` del usuario se declara con
+        // un símbolo INTERNO — el `main` exportado del binario es SIEMPRE
+        // el wrapper que retorna 0. Antes se exportaba el cuerpo directo y
+        // el proceso salía con el byte bajo del handle de retorno (p. ej.
+        // exit 224) aunque la salida fuera correcta. Las llamadas internas
+        // resuelven por FuncId, no por símbolo — no se ven afectadas.
+        let sym = if name == "main" {
+            "__lumen_user_main"
+        } else {
+            name
+        };
         let id = self
             .module
-            .declare_function(name, Linkage::Local, &sig)
+            .declare_function(sym, Linkage::Local, &sig)
             .unwrap();
         self.funcs.insert(name.to_string(), FuncInfo { id, sig });
     }
@@ -3359,29 +3370,13 @@ impl AotCompiler {
         // a ejecutar `main` directamente: usar el path especial para no
         // definir un wrapper "main" que colisiona con el símbolo del usuario
         // (DuplicateDefinition).
-        let main_trivial = target == "__main__"
-            && program.funcs.get("__main__").is_some_and(|f| {
-                f.instrs.iter().all(|i| {
-                    matches!(
-                        i,
-                        Instr::Call(n, _) if n == "main"
-                    ) || matches!(i, Instr::Halt | Instr::Label(_) | Instr::Nop)
-                })
-            });
-        if target == "main" || (main_trivial && self.funcs.contains_key("main")) {
-            // La función main del usuario ES el entry point: re-declararla
-            // como Export (declare() la registró Local). Firma idéntica, la
-            // declaración previa se fusiona sin duplicar definición.
-            if let Some(info) = self.funcs.get("main") {
-                let _ = self
-                    .module
-                    .declare_function("main", Linkage::Export, &info.sig);
-            }
-            return;
-        }
+        // v3.130.6 (deuda paridad): NUNCA se exporta el cuerpo del usuario
+        // como `main` del proceso — siempre se emite el wrapper que lo
+        // invoca y retorna 0 (el export directo devolvía un handle basura
+        // como exit code). El símbolo del usuario es `__lumen_user_main`
+        // (ver declare()), así que no hay colisión.
 
-        // Wrapper "main" que llama al objetivo (no existe función del usuario
-        // llamada "main", así que no hay colisión de símbolo).
+        // Wrapper "main" que llama al objetivo y retorna 0.
         let mut sig = self.module.make_signature();
         sig.returns.push(AbiParam::new(types::I64));
         let main_id = self

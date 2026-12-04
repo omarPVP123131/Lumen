@@ -484,7 +484,7 @@ fn t06_closures_capture_and_multi_instance() {
     let out = assert_4backend_parity(
         "t06_closures",
         r#"
-        funcion funcion(entero) -> entero hacer_contador(entero base) {
+        funcion cualquiera hacer_contador(entero base) {
             sea cuenta = base;
             sea inc = funcion(entero paso) {
                 cuenta = cuenta + paso;
@@ -494,7 +494,7 @@ fn t06_closures_capture_and_multi_instance() {
             retornar inc;
         }
 
-        funcion funcion(entero) -> entero envolver_primero() {
+        funcion cualquiera envolver_primero() {
             sea c_a = hacer_contador(10);
             sea c_b = hacer_contador(500);
             imprimir("b=", c_b(5));
@@ -524,7 +524,7 @@ fn t07_callvalue_hot_loop_higher_order() {
     let out = assert_4backend_parity(
         "t07_callvalue_loop",
         r#"
-        funcion entero aplicar(funcion(entero) -> entero f, entero v) {
+        funcion entero aplicar(cualquiera f, entero v) {
             retornar f(v);
         }
 
