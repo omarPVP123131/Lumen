@@ -4818,6 +4818,44 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         out.push_str("}\n\n");
     }
 
+    // v3.5.17 (paridad con Cranelift `thread_trampolines`): un trampolín
+    // `__lumen_ft_<fn>` por función del programa. El shim C de link
+    // (`lw_shim_source_for`) arma la tabla `_lft_ptrs` con `extern` de estos
+    // símbolos; sin definirlos en el .ll, clang falla con
+    // "undefined reference to `__lumen_ft_...`" al linkear (regresión
+    // differential_parity en CI, donde sí hay clang — local se omitía
+    // antes por `has_working_cc("clang")` falso).
+    let mut ft_names: Vec<&String> = program.funcs.keys().collect();
+    ft_names.sort();
+    if !ft_names.is_empty() {
+        out.push_str("declare i64 @_lw_thr_arg_handle(i64)\n\n");
+    }
+    for name in ft_names {
+        let func = &program.funcs[name];
+        let m = mangle(name);
+        out.push_str(&format!("define i64 @__lumen_ft_{}() {{\nentry:\n", m));
+        let mut hargs: Vec<String> = Vec::with_capacity(func.params.len());
+        for k in 0..func.params.len() {
+            let vh = format!("%ht{}", k);
+            if k < 8 {
+                out.push_str(&format!(
+                    "  {} = call i64 @_lw_thr_arg_handle(i64 {})\n",
+                    vh, k
+                ));
+            } else {
+                out.push_str(&format!("  {} = call i64 @_lw_void()\n", vh));
+            }
+            hargs.push(vh);
+        }
+        let args = hargs
+            .iter()
+            .map(|a| format!("i64 {}", a))
+            .collect::<Vec<_>>()
+            .join(", ");
+        out.push_str(&format!("  %tr = call i64 @lum_{}({})\n", m, args));
+        out.push_str("  ret i64 %tr\n}\n\n");
+    }
+
     // Entry point C: main() → entrada del programa (paridad backend Cranelift)
     let entry = if program.funcs.contains_key(&program.entry) {
         program.entry.clone()
