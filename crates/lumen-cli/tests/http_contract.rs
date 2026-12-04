@@ -372,7 +372,10 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
             };
             assert!(out.status.success());
             let expected = if mode == "vm" { expected_vm } else { expected_native };
-            assert_eq!(String::from_utf8_lossy(&out.stdout), expected, "{mode}");
+            // Los binarios nativos en Windows imprimen CRLF (texto) —
+            // se normaliza antes de comparar (lección de visitante.rs).
+            let stdout = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+            assert_eq!(stdout, expected, "{mode}");
         }
     }
     fs::remove_dir_all(dir).unwrap();
