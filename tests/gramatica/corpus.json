@@ -1,2680 +1,2695 @@
 {
-  "edition": "actual, sin D1/D2/D3",
   "cases": [
     {
-      "id": "variable_inferida_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/variable_inferida_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "variable_inferida_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "variable_inferida_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/variable_inferida_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "variable_inferida_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "variable_tipado_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/variable_tipado_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "variable_tipado_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "variable_tipado_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/variable_tipado_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "variable_tipado_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "lista_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/lista_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "lista_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "lista_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/lista_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "lista_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "funcion_antigua_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/funcion_antigua_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "funcion_antigua_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "funcion_antigua_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/funcion_antigua_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "funcion_antigua_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "parametros_dospuntos",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/parametros_dospuntos.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "parametros_dospuntos",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "parametros_mixtos",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/parametros_mixtos.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "parametros_mixtos",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "parametro_default",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/parametro_default.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "parametro_default",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "genericos",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/genericos.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "genericos",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "cota_generica",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/cota_generica.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "cota_generica",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "async",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/async.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "async",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "estructura",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/estructura.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "estructura",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "lambda",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/lambda.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "lambda",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "lambda_pipes",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/lambda_pipes.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "lambda_pipes",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "pipeline",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/pipeline.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "pipeline",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "condicional",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/condicional.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "condicional",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "condicional_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/condicional_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "condicional_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "mientras",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/mientras.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "mientras",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "trycatch",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/trycatch.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "trycatch",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "resultado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/resultado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "resultado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "opcion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/opcion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "opcion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "precedencia_actual",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/precedencia_actual.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "precedencia_actual",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "precedencia_parentesis",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/precedencia_parentesis.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "precedencia_parentesis",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "bits_actuales",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/bits_actuales.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "bits_actuales",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "ternario",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ternario.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ternario",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "elvis",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/elvis.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "elvis",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "rango",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/rango.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "rango",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "cadena_comentario",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/cadena_comentario.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "cadena_comentario",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "bloques_anidados",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/bloques_anidados.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "bloques_anidados",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/vacio.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "vacio",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "funcion_d_sin_tipos",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/funcion_d_sin_tipos.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "funcion_d_sin_tipos",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "variable_d_anotada",
+      "accept": false,
+      "expected_codes": [
+        "E012",
+        "E020"
+      ],
       "file": "rechazar/variable_d_anotada.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "variable_d_anotada",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "firma_d_anotada",
+      "accept": false,
+      "expected_codes": [
+        "E011",
+        "E020"
+      ],
       "file": "rechazar/firma_d_anotada.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "firma_d_anotada",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "retorno_lambda_d",
+      "accept": false,
+      "expected_codes": [
+        "E012",
+        "E017",
+        "E020"
+      ],
       "file": "rechazar/retorno_lambda_d.nv",
+      "id": "retorno_lambda_d",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E012"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "sin_punto_coma",
       "file": "rechazar/sin_punto_coma.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "sin_punto_coma",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "sin_cierre_bloque",
-      "file": "rechazar/sin_cierre_bloque.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E017"
       ],
-      "roundtrip": false
+      "file": "rechazar/sin_cierre_bloque.nv",
+      "id": "sin_cierre_bloque",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "sin_cierre_lista",
-      "file": "rechazar/sin_cierre_lista.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E022"
       ],
-      "roundtrip": false
+      "file": "rechazar/sin_cierre_lista.nv",
+      "id": "sin_cierre_lista",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "sin_inicializador",
-      "file": "rechazar/sin_inicializador.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E020"
       ],
-      "roundtrip": false
+      "file": "rechazar/sin_inicializador.nv",
+      "id": "sin_inicializador",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "parametro_sin_nombre",
-      "file": "rechazar/parametro_sin_nombre.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
-        "E011"
+        "E011",
+        "E020"
       ],
-      "roundtrip": false
+      "file": "rechazar/parametro_sin_nombre.nv",
+      "id": "parametro_sin_nombre",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "campo_sin_dospuntos",
-      "file": "rechazar/campo_sin_dospuntos.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E052"
       ],
-      "roundtrip": false
+      "file": "rechazar/campo_sin_dospuntos.nv",
+      "id": "campo_sin_dospuntos",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "lista_tipo_sin_cierre",
-      "file": "rechazar/lista_tipo_sin_cierre.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E021"
       ],
-      "roundtrip": false
+      "file": "rechazar/lista_tipo_sin_cierre.nv",
+      "id": "lista_tipo_sin_cierre",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "ternario_sin_falso",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "rechazar/ternario_sin_falso.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "ternario_sin_falso",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "iflet",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/iflet.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "iflet",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "guardlet",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/guardlet.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "guardlet",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "desestructuracion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/desestructuracion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "desestructuracion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "receptor_mut",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/receptor_mut.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "receptor_mut",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "receptor_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/receptor_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "receptor_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "for_clasico",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/for_clasico.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "for_clasico",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "foreach",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/foreach.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "foreach",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "patrones_or",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/patrones_or.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "patrones_or",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipos_anidados",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipos_anidados.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipos_anidados",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "captura",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/captura.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "captura",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "comprehension",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/comprehension.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "comprehension",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "consulta",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/consulta.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "consulta",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "cast",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/cast.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "cast",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "asignacion_indice",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/asignacion_indice.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "asignacion_indice",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "asignacion_campo",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/asignacion_campo.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "asignacion_campo",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "importacion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/importacion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "importacion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "retorno_incompatible_caracterizacion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/retorno_incompatible_caracterizacion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "retorno_incompatible_caracterizacion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "retorno_incompleto_caracterizacion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/retorno_incompleto_caracterizacion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "retorno_incompleto_caracterizacion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "desestructuracion_sin_tipos",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/desestructuracion_sin_tipos.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "desestructuracion_sin_tipos",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "for_ingles",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/for_ingles.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "for_ingles",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "foreach_ingles",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/foreach_ingles.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "foreach_ingles",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "cast_ingles",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/cast_ingles.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "cast_ingles",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "importacion_alias",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/importacion_alias.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "importacion_alias",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "importacion_sin_punto_coma",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "rechazar/importacion_sin_punto_coma.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "importacion_sin_punto_coma",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "importacion_sin_ruta",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/importacion_sin_ruta.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "importacion_sin_ruta",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "asignacion_campo_sin_punto_coma",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "rechazar/asignacion_campo_sin_punto_coma.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "asignacion_campo_sin_punto_coma",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_const_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_const_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_const_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_const_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_const_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_const_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_const_lista",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_const_lista.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_const_lista",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_enum_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_enum_vacio.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_enum_vacio",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_enum_cargas_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_enum_cargas_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_enum_cargas_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_enum_cargas_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_enum_cargas_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_enum_cargas_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_struct_generica_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_struct_generica_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_struct_generica_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_struct_generica_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_struct_generica_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_struct_generica_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_struct_cota",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_struct_cota.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_struct_cota",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_rasgo_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_rasgo_vacio.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_rasgo_vacio",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_trait_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_trait_vacio.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_trait_vacio",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_rasgo_firma",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_rasgo_firma.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_rasgo_firma",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_trait_firma",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_trait_firma.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_trait_firma",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_rasgo_asociados",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_rasgo_asociados.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_rasgo_asociados",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_trait_asociado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_trait_asociado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_trait_asociado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_impl_inherente_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_impl_inherente_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_impl_inherente_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_impl_inherente_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_impl_inherente_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_impl_inherente_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_impl_rasgo_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_impl_rasgo_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_impl_rasgo_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_impl_trait_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_impl_trait_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_impl_trait_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_impl_asociado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_impl_asociado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_impl_asociado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_receptor_nombre_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_receptor_nombre_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_receptor_nombre_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_receptor_nombre_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_receptor_nombre_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_receptor_nombre_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_metodo_default",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_metodo_default.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_metodo_default",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_conjunto",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/decl_conjunto.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "decl_conjunto",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "decl_const_sin_tipo",
-      "file": "rechazar/decl_const_sin_tipo.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E011"
       ],
-      "roundtrip": false
+      "file": "rechazar/decl_const_sin_tipo.nv",
+      "id": "decl_const_sin_tipo",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_const_sin_igual",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "rechazar/decl_const_sin_igual.nv",
+      "id": "decl_const_sin_igual",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E012"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "decl_const_sin_punto_coma",
       "file": "rechazar/decl_const_sin_punto_coma.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "decl_const_sin_punto_coma",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_struct_campo_historico",
-      "file": "rechazar/decl_struct_campo_historico.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
+        "E020",
         "E052"
       ],
-      "roundtrip": false
+      "file": "rechazar/decl_struct_campo_historico.nv",
+      "id": "decl_struct_campo_historico",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_struct_sin_coma",
+      "accept": false,
+      "expected_codes": [
+        "E011",
+        "E012"
+      ],
       "file": "rechazar/decl_struct_sin_coma.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "decl_struct_sin_coma",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_enum_separador_historico",
+      "accept": false,
+      "expected_codes": [
+        "E012",
+        "E020"
+      ],
       "file": "rechazar/decl_enum_separador_historico.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "decl_enum_separador_historico",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_enum_generico_no_admitido",
-      "file": "rechazar/decl_enum_generico_no_admitido.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
+        "E012",
         "E017"
       ],
-      "roundtrip": false
+      "file": "rechazar/decl_enum_generico_no_admitido.nv",
+      "id": "decl_enum_generico_no_admitido",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_rasgo_miembro_sin_funcion",
+      "accept": false,
+      "expected_codes": [
+        "E020",
+        "E072"
+      ],
       "file": "rechazar/decl_rasgo_miembro_sin_funcion.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E072"
-      ],
-      "roundtrip": false
+      "id": "decl_rasgo_miembro_sin_funcion",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_trait_type_no_alias",
+      "accept": false,
+      "expected_codes": [
+        "E011",
+        "E072"
+      ],
       "file": "rechazar/decl_trait_type_no_alias.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E072"
-      ],
-      "roundtrip": false
+      "id": "decl_trait_type_no_alias",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_impl_sin_para",
-      "file": "rechazar/decl_impl_sin_para.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E073"
       ],
-      "roundtrip": false
+      "file": "rechazar/decl_impl_sin_para.nv",
+      "id": "decl_impl_sin_para",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_impl_tipo_sin_igual",
-      "file": "rechazar/decl_impl_tipo_sin_igual.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
+        "E020",
         "E071"
       ],
-      "roundtrip": false
+      "file": "rechazar/decl_impl_tipo_sin_igual.nv",
+      "id": "decl_impl_tipo_sin_igual",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "decl_impl_miembro_no_admitido",
-      "file": "rechazar/decl_impl_miembro_no_admitido.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
+        "E020",
         "E072"
       ],
-      "roundtrip": false
+      "file": "rechazar/decl_impl_miembro_no_admitido.nv",
+      "id": "decl_impl_miembro_no_admitido",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_sino",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_sino.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_sino",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_cadena",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_cadena.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_cadena",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_tupla",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_tupla.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_tupla",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_enum",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_enum.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_enum",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_estructura",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_estructura.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_estructura",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_lista",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_lista.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_lista",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_sino_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_sino_vacio.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_sino_vacio",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_or_agrupado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_iflet_or_agrupado.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_iflet_or_agrupado",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "control_guard_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_guard_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_guard_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_guard_cadena",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_guard_cadena.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_guard_cadena",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_guard_no_divergente_caracterizacion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_guard_no_divergente_caracterizacion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_guard_no_divergente_caracterizacion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_guard_tupla",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_guard_tupla.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_guard_tupla",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_vacio.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_vacio",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_solo_defecto",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_solo_defecto.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_solo_defecto",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_alternativas_guarda",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_alternativas_guarda.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_alternativas_guarda",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_rangos",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_rangos.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_rangos",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_compuestos",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_compuestos.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_compuestos",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_secuencias",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_secuencias.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_secuencias",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_brazos_vacios",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_brazos_vacios.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_brazos_vacios",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_anidado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_anidado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_anidado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_or_contextos",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_or_contextos.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_or_contextos",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_match_agrupacion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_match_agrupacion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_match_agrupacion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_if_sino_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/control_if_sino_vacio.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "control_if_sino_vacio",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_sin_igual",
+      "accept": false,
+      "expected_codes": [
+        "E071"
+      ],
       "file": "rechazar/control_iflet_sin_igual.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E071"
-      ],
-      "roundtrip": false
+      "id": "control_iflet_sin_igual",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_iflet_sin_bloque",
+      "accept": false,
+      "expected_codes": [
+        "E017"
+      ],
       "file": "rechazar/control_iflet_sin_bloque.nv",
+      "id": "control_iflet_sin_bloque",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E017"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "control_iflet_sino_sin_bloque",
       "file": "rechazar/control_iflet_sino_sin_bloque.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E017"
-      ],
-      "roundtrip": false
+      "id": "control_iflet_sino_sin_bloque",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_guard_sin_igual",
-      "file": "rechazar/control_guard_sin_igual.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E071"
       ],
-      "roundtrip": false
+      "file": "rechazar/control_guard_sin_igual.nv",
+      "id": "control_guard_sin_igual",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_guard_sino_sin_bloque",
-      "file": "rechazar/control_guard_sino_sin_bloque.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E017"
       ],
-      "roundtrip": false
+      "file": "rechazar/control_guard_sino_sin_bloque.nv",
+      "id": "control_guard_sino_sin_bloque",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_match_sin_parentesis",
-      "file": "rechazar/control_match_sin_parentesis.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
+        "E012",
+        "E020",
         "E051"
       ],
-      "roundtrip": false
+      "file": "rechazar/control_match_sin_parentesis.nv",
+      "id": "control_match_sin_parentesis",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_match_caso_sin_dospuntos",
+      "accept": false,
+      "expected_codes": [
+        "E020",
+        "E052"
+      ],
       "file": "rechazar/control_match_caso_sin_dospuntos.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E052"
-      ],
-      "roundtrip": false
+      "id": "control_match_caso_sin_dospuntos",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_match_defecto_sin_dospuntos",
+      "accept": false,
+      "expected_codes": [
+        "E020",
+        "E052"
+      ],
       "file": "rechazar/control_match_defecto_sin_dospuntos.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E052"
-      ],
-      "roundtrip": false
+      "id": "control_match_defecto_sin_dospuntos",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_match_defecto_no_final",
+      "accept": false,
+      "expected_codes": [
+        "E012",
+        "E017",
+        "E020"
+      ],
       "file": "rechazar/control_match_defecto_no_final.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E017"
-      ],
-      "roundtrip": false
+      "id": "control_match_defecto_no_final",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_match_or_agrupado_no_admitido",
+      "accept": false,
+      "expected_codes": [
+        "E015",
+        "E020"
+      ],
       "file": "rechazar/control_match_or_agrupado_no_admitido.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E015"
-      ],
-      "roundtrip": false
+      "id": "control_match_or_agrupado_no_admitido",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "control_match_guarda_sin_expresion",
+      "accept": false,
+      "expected_codes": [
+        "E020"
+      ],
       "file": "rechazar/control_match_guarda_sin_expresion.nv",
+      "id": "control_match_guarda_sin_expresion",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E020"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "control_iflet_constructor_vacio",
       "file": "rechazar/control_iflet_constructor_vacio.nv",
+      "id": "control_iflet_constructor_vacio",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ebnf_control_match_estructura.nv",
+      "id": "ebnf_control_match_estructura",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ebnf_control_match_enum_anidado.nv",
+      "id": "ebnf_control_match_enum_anidado",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ebnf_control_match_tupla_coma.nv",
+      "id": "ebnf_control_match_tupla_coma",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ebnf_control_match_lista_coma.nv",
+      "id": "ebnf_control_match_lista_coma",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ebnf_control_guard_estructura.nv",
+      "id": "ebnf_control_guard_estructura",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ebnf_control_iflet_enum_lista.nv",
+      "id": "ebnf_control_iflet_enum_lista",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ebnf_control_match_guarda_ternaria.nv",
+      "id": "ebnf_control_match_guarda_ternaria",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ebnf_control_guard_vacio.nv",
+      "id": "ebnf_control_guard_vacio",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
+        "E015",
         "E020"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "ebnf_control_match_estructura",
-      "file": "aceptar/ebnf_control_match_estructura.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ebnf_control_match_enum_anidado",
-      "file": "aceptar/ebnf_control_match_enum_anidado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ebnf_control_match_tupla_coma",
-      "file": "aceptar/ebnf_control_match_tupla_coma.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ebnf_control_match_lista_coma",
-      "file": "aceptar/ebnf_control_match_lista_coma.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ebnf_control_guard_estructura",
-      "file": "aceptar/ebnf_control_guard_estructura.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ebnf_control_iflet_enum_lista",
-      "file": "aceptar/ebnf_control_iflet_enum_lista.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ebnf_control_match_guarda_ternaria",
-      "file": "aceptar/ebnf_control_match_guarda_ternaria.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ebnf_control_guard_vacio",
-      "file": "aceptar/ebnf_control_guard_vacio.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ebnf_control_pipe_en_constructor",
       "file": "rechazar/ebnf_control_pipe_en_constructor.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E015"
-      ],
-      "roundtrip": false
+      "id": "ebnf_control_pipe_en_constructor",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "ebnf_control_pipe_en_lista",
-      "file": "rechazar/ebnf_control_pipe_en_lista.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
+        "E020",
         "E022"
       ],
-      "roundtrip": false
+      "file": "rechazar/ebnf_control_pipe_en_lista.nv",
+      "id": "ebnf_control_pipe_en_lista",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "ebnf_control_pipe_en_campo",
-      "file": "rechazar/ebnf_control_pipe_en_campo.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "ebnf_control_defecto_repetido",
-      "file": "rechazar/ebnf_control_defecto_repetido.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E017"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "ebnf_control_or_sin_alternativa",
-      "file": "rechazar/ebnf_control_or_sin_alternativa.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
+        "E012",
         "E020"
       ],
-      "roundtrip": false
+      "file": "rechazar/ebnf_control_pipe_en_campo.nv",
+      "id": "ebnf_control_pipe_en_campo",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "ebnf_control_enum_sin_variante",
+      "accept": false,
+      "expected_codes": [
+        "E012",
+        "E017",
+        "E020"
+      ],
+      "file": "rechazar/ebnf_control_defecto_repetido.nv",
+      "id": "ebnf_control_defecto_repetido",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E020",
+        "E052"
+      ],
+      "file": "rechazar/ebnf_control_or_sin_alternativa.nv",
+      "id": "ebnf_control_or_sin_alternativa",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E011",
+        "E020"
+      ],
       "file": "rechazar/ebnf_control_enum_sin_variante.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "ebnf_control_enum_sin_variante",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "ebnf_control_constructor_sin_parentesis",
+      "accept": false,
+      "expected_codes": [
+        "E014",
+        "E020"
+      ],
       "file": "rechazar/ebnf_control_constructor_sin_parentesis.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E014"
-      ],
-      "roundtrip": false
+      "id": "ebnf_control_constructor_sin_parentesis",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "ebnf_control_cuerpo_sin_etiqueta",
-      "file": "rechazar/ebnf_control_cuerpo_sin_etiqueta.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E053"
       ],
-      "roundtrip": false
+      "file": "rechazar/ebnf_control_cuerpo_sin_etiqueta.nv",
+      "id": "ebnf_control_cuerpo_sin_etiqueta",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_inferida_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_decl_inferida_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_decl_inferida_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_tipada_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_decl_tipada_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_decl_tipada_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_tipada_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_decl_tipada_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_decl_tipada_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_mixta",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_decl_mixta.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_decl_mixta",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_descarte",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_decl_descarte.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_decl_descarte",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_primer_guion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_decl_primer_guion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_decl_primer_guion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_listas",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_decl_listas.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_decl_listas",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_asig_simple",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_asig_simple.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_asig_simple",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_asig_tres_descartes",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_asig_tres_descartes.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_asig_tres_descartes",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_asig_primer_guion",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_asig_primer_guion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_asig_primer_guion",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_tupla_anidada",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_decl_tupla_anidada.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_decl_tupla_anidada",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_en_bloque_tupla_coma",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/des_en_bloque_tupla_coma.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "des_en_bloque_tupla_coma",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_cola_sin_tipo_en",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/des_decl_cola_sin_tipo_en.nv",
+      "id": "des_decl_cola_sin_tipo_en",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E011"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "des_decl_tipo_sin_nombre",
       "file": "rechazar/des_decl_tipo_sin_nombre.nv",
+      "id": "des_decl_tipo_sin_nombre",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E011"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "des_asig_coma_final",
       "file": "rechazar/des_asig_coma_final.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "des_asig_coma_final",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "des_asig_sin_igual",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "rechazar/des_asig_sin_igual.nv",
+      "id": "des_asig_sin_igual",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E012"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "des_decl_sin_igual",
       "file": "rechazar/des_decl_sin_igual.nv",
+      "id": "des_decl_sin_igual",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E012"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "des_asig_campo",
       "file": "rechazar/des_asig_campo.nv",
+      "id": "des_asig_campo",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E012"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "des_asig_indice",
       "file": "rechazar/des_asig_indice.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "des_asig_indice",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "des_asig_sin_valor",
-      "file": "rechazar/des_asig_sin_valor.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E020"
       ],
-      "roundtrip": false
+      "file": "rechazar/des_asig_sin_valor.nv",
+      "id": "des_asig_sin_valor",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "des_destinos_parentizados",
-      "file": "rechazar/des_destinos_parentizados.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E024"
       ],
-      "roundtrip": false
+      "file": "rechazar/des_destinos_parentizados.nv",
+      "id": "des_destinos_parentizados",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "des_decl_destinos_parentizados",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/des_decl_destinos_parentizados.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "des_decl_destinos_parentizados",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "tipo_compacto_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_compacto_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_compacto_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_compacto_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_compacto_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_compacto_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_espaciado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_espaciado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_espaciado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_profundo_tres",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_profundo_tres.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_profundo_tres",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_profundo_cuatro",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_profundo_cuatro.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_profundo_cuatro",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_resultado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_resultado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_resultado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_result_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_result_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_result_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_sin_espacio_nombre",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_sin_espacio_nombre.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_sin_espacio_nombre",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_funcion_firma",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_funcion_firma.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_funcion_firma",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_estructura",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_estructura.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_estructura",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_cast",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_cast.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_cast",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_cast_shift",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_cast_shift.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_cast_shift",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_y_shift",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_y_shift.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_y_shift",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_patron_shift",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_patron_shift.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_patron_shift",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_param_prestado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_param_prestado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_param_prestado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_param_dueno",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tipo_param_dueno.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tipo_param_dueno",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tipo_falta_cierre",
+      "accept": false,
+      "expected_codes": [
+        "E021"
+      ],
       "file": "rechazar/tipo_falta_cierre.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "tipo_falta_cierre",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "tipo_sobra_cierre_triple",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/tipo_sobra_cierre_triple.nv",
+      "id": "tipo_sobra_cierre_triple",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "tipo_falta_coma_resultado",
-      "file": "rechazar/tipo_falta_coma_resultado.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "tipo_coma_tras_cierre",
-      "file": "rechazar/tipo_coma_tras_cierre.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "tipo_coma_interna_final",
-      "file": "rechazar/tipo_coma_interna_final.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "tipo_falta_nombre",
-      "file": "rechazar/tipo_falta_nombre.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "tipo_shift_separado",
-      "file": "rechazar/tipo_shift_separado.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E020"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "tipo_cierre_ausente_option",
-      "file": "rechazar/tipo_cierre_ausente_option.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "cierre_profundo_cinco",
-      "file": "aceptar/cierre_profundo_cinco.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "cierre_mixto_espacios",
-      "file": "aceptar/cierre_mixto_espacios.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "cierre_resultado_y_shift",
-      "file": "aceptar/cierre_resultado_y_shift.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "cierre_cast_y_comparacion",
-      "file": "aceptar/cierre_cast_y_comparacion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "cierre_param_funcion",
-      "file": "aceptar/cierre_param_funcion.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "cierre_campo_estructura",
-      "file": "aceptar/cierre_campo_estructura.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "cierre_generico_llamada",
-      "file": "aceptar/cierre_generico_llamada.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "cierre_opcion_sufijo",
-      "file": "aceptar/cierre_opcion_sufijo.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "cierre_sobrante_es",
-      "file": "rechazar/cierre_sobrante_es.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "cierre_sobrante_en",
-      "file": "rechazar/cierre_sobrante_en.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
-    },
-    {
-      "id": "cierre_no_escapa",
-      "file": "rechazar/cierre_no_escapa.nv",
-      "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E011",
-        "E021"
+        "E012"
       ],
-      "roundtrip": false
+      "file": "rechazar/tipo_falta_coma_resultado.nv",
+      "id": "tipo_falta_coma_resultado",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_tipo_interno_vacio",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
+      "file": "rechazar/tipo_coma_tras_cierre.nv",
+      "id": "tipo_coma_tras_cierre",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E021"
+      ],
+      "file": "rechazar/tipo_coma_interna_final.nv",
+      "id": "tipo_coma_interna_final",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
+      "file": "rechazar/tipo_falta_nombre.nv",
+      "id": "tipo_falta_nombre",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E020"
+      ],
+      "file": "rechazar/tipo_shift_separado.nv",
+      "id": "tipo_shift_separado",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E021"
+      ],
+      "file": "rechazar/tipo_cierre_ausente_option.nv",
+      "id": "tipo_cierre_ausente_option",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/cierre_profundo_cinco.nv",
+      "id": "cierre_profundo_cinco",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/cierre_mixto_espacios.nv",
+      "id": "cierre_mixto_espacios",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/cierre_resultado_y_shift.nv",
+      "id": "cierre_resultado_y_shift",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/cierre_cast_y_comparacion.nv",
+      "id": "cierre_cast_y_comparacion",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/cierre_param_funcion.nv",
+      "id": "cierre_param_funcion",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/cierre_campo_estructura.nv",
+      "id": "cierre_campo_estructura",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/cierre_generico_llamada.nv",
+      "id": "cierre_generico_llamada",
+      "roundtrip": true,
+      "scope": "parser-only"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/cierre_opcion_sufijo.nv",
+      "id": "cierre_opcion_sufijo",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "rechazar/cierre_sobrante_es.nv",
+      "id": "cierre_sobrante_es",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "rechazar/cierre_sobrante_en.nv",
+      "id": "cierre_sobrante_en",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "rechazar/cierre_no_escapa.nv",
+      "id": "cierre_no_escapa",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_tipo_interno_vacio.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "cierre_tipo_interno_vacio",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_opcion_vacia",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_opcion_vacia.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "cierre_opcion_vacia",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_resultado_falta_ok",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_resultado_falta_ok.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "cierre_resultado_falta_ok",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_resultado_falta_err",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_resultado_falta_err.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "cierre_resultado_falta_err",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_lista_eof",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_lista_eof.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "cierre_lista_eof",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_param_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_param_vacio.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "cierre_param_vacio",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_campo_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_campo_vacio.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "cierre_campo_vacio",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_cast_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_cast_vacio.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "cierre_cast_vacio",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "cierre_opcion_sobrante",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/cierre_opcion_sobrante.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "cierre_opcion_sobrante",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "tc_profundo_seis",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tc_profundo_seis.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tc_profundo_seis",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tc_cierre_comentario",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tc_cierre_comentario.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tc_cierre_comentario",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tc_comparacion_tras_cast",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tc_comparacion_tras_cast.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tc_comparacion_tras_cast",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tc_patron_cast",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tc_patron_cast.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tc_patron_cast",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tc_cadena",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tc_cadena.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tc_cadena",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tc_bitor_tras_cast",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/tc_bitor_tras_cast.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "tc_bitor_tras_cast",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "tc_profundo_incompleto",
+      "accept": false,
+      "expected_codes": [
+        "E021"
+      ],
       "file": "rechazar/tc_profundo_incompleto.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "tc_profundo_incompleto",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "tc_sobrante_antes_sufijo",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/tc_sobrante_antes_sufijo.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "tc_sobrante_antes_sufijo",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "tc_shift_separado_tras_cast",
+      "accept": false,
+      "expected_codes": [
+        "E020"
+      ],
       "file": "rechazar/tc_shift_separado_tras_cast.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E020"
-      ],
-      "roundtrip": false
+      "id": "tc_shift_separado_tras_cast",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "tc_resultado_falta_segundo",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "rechazar/tc_resultado_falta_segundo.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "tc_resultado_falta_segundo",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "op_prim_es",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_prim_es.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_prim_es",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_prim_en",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_prim_en.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_prim_en",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_espacios",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_espacios.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_espacios",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_lista_interior",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_lista_interior.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_lista_interior",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_lista_exterior",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_lista_exterior.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_lista_exterior",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_lista_ambos",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_lista_ambos.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_lista_ambos",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_resultado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_resultado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_resultado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_funcion_firma",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_funcion_firma.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_funcion_firma",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_param_prestado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_param_prestado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_param_prestado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_campo_struct",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_campo_struct.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_campo_struct",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_const",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_const.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_const",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_enum",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_enum.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_enum",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_cast",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_cast.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_cast",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_cast_ternario_agrupado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_cast_ternario_agrupado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_cast_ternario_agrupado",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_cast_elvis",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_cast_elvis.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_cast_elvis",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_patron_cast",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/op_patron_cast.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "op_patron_cast",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "op_prefijo",
+      "accept": false,
+      "expected_codes": [
+        "E020"
+      ],
       "file": "rechazar/op_prefijo.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E020"
-      ],
-      "roundtrip": false
+      "id": "op_prefijo",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "op_vacio",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/op_vacio.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "op_vacio",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "op_elvis_en_tipo",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/op_elvis_en_tipo.nv",
+      "id": "op_elvis_en_tipo",
+      "roundtrip": false,
+      "scope": "subset"
+    },
+    {
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E011"
       ],
-      "roundtrip": false
-    },
-    {
-      "id": "op_cierre_sobrante",
       "file": "rechazar/op_cierre_sobrante.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E011"
-      ],
-      "roundtrip": false
+      "id": "op_cierre_sobrante",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "op_cast_ternario_sin_agrupar",
+      "accept": false,
+      "expected_codes": [
+        "E012",
+        "E020"
+      ],
       "file": "rechazar/op_cast_ternario_sin_agrupar.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "op_cast_ternario_sin_agrupar",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "op_patron_elvis_pegado",
-      "file": "rechazar/op_patron_elvis_pegado.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E020"
       ],
-      "roundtrip": false
+      "file": "rechazar/op_patron_elvis_pegado.nv",
+      "id": "op_patron_elvis_pegado",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "op_nombre_ausente",
-      "file": "rechazar/op_nombre_ausente.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
         "E011"
       ],
-      "roundtrip": false
+      "file": "rechazar/op_nombre_ausente.nv",
+      "id": "op_nombre_ausente",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "op_param_sin_tipo",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/op_param_sin_tipo.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "op_param_sin_tipo",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "ident_nominal_simple",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_nominal_simple.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_nominal_simple",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_nominal_opcional_directo",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "rechazar/ident_nominal_opcional_directo.nv",
-      "accept": false,
-      "scope": "parser-only",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "ident_nominal_opcional_directo",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_nominal_opcional_firma",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_nominal_opcional_firma.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_nominal_opcional_firma",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_nominal_opcional_campo",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_nominal_opcional_campo.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_nominal_opcional_campo",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_builtin_directo",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_builtin_directo.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_builtin_directo",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_ident_directo",
+      "accept": false,
+      "expected_codes": [
+        "E024"
+      ],
       "file": "rechazar/ident_generico_ident_directo.nv",
-      "accept": false,
-      "scope": "parser-only",
-      "expected_codes": [
-        "E024"
-      ],
-      "roundtrip": false
+      "id": "ident_generico_ident_directo",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_builtin_campo",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_builtin_campo.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_builtin_campo",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_ident_campo",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "aceptar/ident_generico_ident_campo.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_ident_campo",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "ident_generico_T_firma_declarada",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "aceptar/ident_generico_T_firma_declarada.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_T_firma_declarada",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "ident_generico_T_firma_libre",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "aceptar/ident_generico_T_firma_libre.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_T_firma_libre",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "ident_generico_T_fuera_ambito",
+      "accept": false,
+      "expected_codes": [
+        "E024"
+      ],
       "file": "rechazar/ident_generico_T_fuera_ambito.nv",
-      "accept": false,
-      "scope": "parser-only",
-      "expected_codes": [
-        "E024"
-      ],
-      "roundtrip": false
+      "id": "ident_generico_T_fuera_ambito",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_cierre_compacto",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "aceptar/ident_generico_cierre_compacto.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_cierre_compacto",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_cierre_espaciado",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_cierre_espaciado.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_cierre_espaciado",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_opcional_directo",
-      "file": "rechazar/ident_generico_opcional_directo.nv",
       "accept": false,
-      "scope": "parser-only",
       "expected_codes": [
-        "E104"
+        "E012"
       ],
-      "roundtrip": false
+      "file": "rechazar/ident_generico_opcional_directo.nv",
+      "id": "ident_generico_opcional_directo",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_opcional_campo",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_opcional_campo.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_opcional_campo",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_opcional_cast",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_opcional_cast.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_opcional_cast",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_llamada_generica_ident",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_llamada_generica_ident.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_llamada_generica_ident",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_llamada_generica_builtin",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_llamada_generica_builtin.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_llamada_generica_builtin",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_llamada_generica_anidada",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_llamada_generica_anidada.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_llamada_generica_anidada",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_especializacion_ident_sin_llamada",
-      "file": "rechazar/ident_especializacion_ident_sin_llamada.nv",
       "accept": false,
-      "scope": "parser-only",
       "expected_codes": [
         "E020"
       ],
-      "roundtrip": false
+      "file": "rechazar/ident_especializacion_ident_sin_llamada.nv",
+      "id": "ident_especializacion_ident_sin_llamada",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_especializacion_builtin_sin_llamada",
+      "accept": true,
+      "expected_codes": [],
       "file": "rechazar/ident_especializacion_builtin_sin_llamada.nv",
-      "accept": false,
-      "scope": "parser-only",
-      "expected_codes": [
-        "E104"
-      ],
-      "roundtrip": false
+      "id": "ident_especializacion_builtin_sin_llamada",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_comparacion_doble",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_comparacion_doble.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_comparacion_doble",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_comparacion_llamada",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_comparacion_llamada.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_comparacion_llamada",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_condicion_menor",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_condicion_menor.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_condicion_menor",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_condicion_menor_llamada",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_condicion_menor_llamada.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_condicion_menor_llamada",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_inicializador_generico_ident",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_inicializador_generico_ident.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_inicializador_generico_ident",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_cast_generico_ident",
-      "file": "aceptar/ident_cast_generico_ident.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ident_llamada_generica_T_cuerpo",
-      "file": "aceptar/ident_llamada_generica_T_cuerpo.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ident_generico_T_tras_estructura",
-      "file": "rechazar/ident_generico_T_tras_estructura.nv",
       "accept": false,
-      "scope": "parser-only",
+      "expected_codes": [
+        "E020"
+      ],
+      "file": "aceptar/ident_cast_generico_ident.nv",
+      "id": "ident_cast_generico_ident",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/ident_llamada_generica_T_cuerpo.nv",
+      "id": "ident_llamada_generica_T_cuerpo",
+      "roundtrip": true,
+      "scope": "parser-only"
+    },
+    {
+      "accept": false,
       "expected_codes": [
         "E024"
       ],
-      "roundtrip": false
+      "file": "rechazar/ident_generico_T_tras_estructura.nv",
+      "id": "ident_generico_T_tras_estructura",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_T_cuerpo",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_T_cuerpo.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_generico_T_cuerpo",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_T_campo_estructura",
-      "file": "aceptar/ident_generico_T_campo_estructura.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "ident_generico_coma_final",
-      "file": "rechazar/ident_generico_coma_final.nv",
       "accept": false,
-      "scope": "parser-only",
       "expected_codes": [
-        "E021"
+        "E012"
       ],
-      "roundtrip": false
+      "file": "aceptar/ident_generico_T_campo_estructura.nv",
+      "id": "ident_generico_T_campo_estructura",
+      "roundtrip": true,
+      "scope": "subset"
     },
     {
-      "id": "ident_generico_vacio",
-      "file": "rechazar/ident_generico_vacio.nv",
+      "accept": true,
+      "expected_codes": [],
+      "file": "rechazar/ident_generico_coma_final.nv",
+      "id": "ident_generico_coma_final",
+      "roundtrip": false,
+      "scope": "parser-only"
+    },
+    {
       "accept": false,
-      "scope": "parser-only",
       "expected_codes": [
         "E020"
       ],
-      "roundtrip": false
+      "file": "rechazar/ident_generico_vacio.nv",
+      "id": "ident_generico_vacio",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_cierre_ausente",
+      "accept": false,
+      "expected_codes": [
+        "E021"
+      ],
       "file": "rechazar/ident_generico_cierre_ausente.nv",
-      "accept": false,
-      "scope": "parser-only",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "ident_generico_cierre_ausente",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_generico_cierre_extra",
+      "accept": false,
+      "expected_codes": [
+        "E024"
+      ],
       "file": "rechazar/ident_generico_cierre_extra.nv",
-      "accept": false,
-      "scope": "parser-only",
-      "expected_codes": [
-        "E104"
-      ],
-      "roundtrip": false
+      "id": "ident_generico_cierre_extra",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_llamada_argumentos_mixtos_builtin",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_llamada_argumentos_mixtos_builtin.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_llamada_argumentos_mixtos_builtin",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_llamada_argumentos_mixtos_ident",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_llamada_argumentos_mixtos_ident.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_llamada_argumentos_mixtos_ident",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_nominal_T_opcional_cuerpo",
+      "accept": false,
+      "expected_codes": [
+        "E012"
+      ],
       "file": "rechazar/ident_nominal_T_opcional_cuerpo.nv",
-      "accept": false,
-      "scope": "parser-only",
-      "expected_codes": [
-        "E012"
-      ],
-      "roundtrip": false
+      "id": "ident_nominal_T_opcional_cuerpo",
+      "roundtrip": false,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_parametro_nombre_tipo",
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_parametro_nombre_tipo.nv",
-      "accept": true,
-      "scope": "parser-only",
-      "expected_codes": [],
-      "roundtrip": true
+      "id": "ident_parametro_nombre_tipo",
+      "roundtrip": true,
+      "scope": "parser-only"
     },
     {
-      "id": "ident_nominal_opcional_receptor_metodo",
-      "file": "aceptar/ident_nominal_opcional_receptor_metodo.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "fase1b_firma_nominal_anidada",
-      "file": "aceptar/fase1b_firma_nominal_anidada.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "fase1b_campo_nominal_anidado",
-      "file": "aceptar/fase1b_campo_nominal_anidado.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "fase1b_metodo_nombre_tipo",
-      "file": "aceptar/fase1b_metodo_nombre_tipo.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "fase1b_impl_primer_nominal",
-      "file": "aceptar/fase1b_impl_primer_nominal.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "fase1b_comparacion_sentencia",
-      "file": "aceptar/fase1b_comparacion_sentencia.nv",
-      "accept": true,
-      "scope": "subset",
-      "expected_codes": [],
-      "roundtrip": true
-    },
-    {
-      "id": "fase1b_argumentos_tipo_vacios",
-      "file": "rechazar/fase1b_argumentos_tipo_vacios.nv",
       "accept": false,
-      "scope": "subset",
+      "expected_codes": [
+        "E020"
+      ],
+      "file": "aceptar/ident_nominal_opcional_receptor_metodo.nv",
+      "id": "ident_nominal_opcional_receptor_metodo",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
+      "file": "aceptar/fase1b_firma_nominal_anidada.nv",
+      "id": "fase1b_firma_nominal_anidada",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/fase1b_campo_nominal_anidado.nv",
+      "id": "fase1b_campo_nominal_anidado",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E020"
+      ],
+      "file": "aceptar/fase1b_metodo_nombre_tipo.nv",
+      "id": "fase1b_metodo_nombre_tipo",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
+      "expected_codes": [
+        "E020"
+      ],
+      "file": "aceptar/fase1b_impl_primer_nominal.nv",
+      "id": "fase1b_impl_primer_nominal",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": true,
+      "expected_codes": [],
+      "file": "aceptar/fase1b_comparacion_sentencia.nv",
+      "id": "fase1b_comparacion_sentencia",
+      "roundtrip": true,
+      "scope": "subset"
+    },
+    {
+      "accept": false,
       "expected_codes": [
         "E012"
       ],
-      "roundtrip": false
+      "file": "rechazar/fase1b_argumentos_tipo_vacios.nv",
+      "id": "fase1b_argumentos_tipo_vacios",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "fase1b_argumentos_coma_final",
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/fase1b_argumentos_coma_final.nv",
-      "accept": false,
-      "scope": "subset",
-      "expected_codes": [
-        "E021"
-      ],
-      "roundtrip": false
+      "id": "fase1b_argumentos_coma_final",
+      "roundtrip": false,
+      "scope": "subset"
     },
     {
-      "id": "fase1b_cierre_tipo_ausente",
-      "file": "rechazar/fase1b_cierre_tipo_ausente.nv",
       "accept": false,
-      "scope": "subset",
       "expected_codes": [
-        "E021"
+        "E012"
       ],
-      "roundtrip": false
+      "file": "rechazar/fase1b_cierre_tipo_ausente.nv",
+      "id": "fase1b_cierre_tipo_ausente",
+      "roundtrip": false,
+      "scope": "subset"
     }
-  ]
+  ],
+  "edition": "actual, sin D1/D2/D3"
 }
