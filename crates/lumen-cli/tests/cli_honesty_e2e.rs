@@ -6,6 +6,21 @@ fn lumen_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_lumen"))
 }
 
+/// ¿Hay compilador C en el PATH? (Windows GHA no trae gcc/clang — el
+/// backend nativo se omite honestamente en vez de fallar el test).
+fn cc_available() -> bool {
+    for cc in ["cc", "gcc", "clang"] {
+        if Command::new(cc)
+            .arg("--version")
+            .output()
+            .is_ok_and(|o| o.status.success())
+        {
+            return true;
+        }
+    }
+    false
+}
+
 fn stdlib_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -156,26 +171,28 @@ fn test_build_output_override_bytecode_and_native_and_honest_cross_target() {
     assert!(bc_run.status.success());
     assert_eq!(String::from_utf8_lossy(&bc_run.stdout).trim(), "42");
 
-    // Native: binario por defecto hola (sin extensión)
-    let default_bin = dir.join("hola");
-    let nat_build = Command::new(lumen_bin())
-        .current_dir(&dir)
-        .args(["build", "--native", "hola.nv"])
-        .output()
-        .unwrap();
-    assert!(
-        nat_build.status.success(),
-        "Native build failed: {}",
-        String::from_utf8_lossy(&nat_build.stderr)
-    );
-    assert!(
-        default_bin.is_file(),
-        "binario nativo por defecto debe existir"
-    );
+    // Native: solo con compilador C disponible (en Windows CI no lo está)
+    if cc_available() {
+        let default_bin = dir.join("hola");
+        let nat_build = Command::new(lumen_bin())
+            .current_dir(&dir)
+            .args(["build", "--native", "hola.nv"])
+            .output()
+            .unwrap();
+        assert!(
+            nat_build.status.success(),
+            "Native build failed: {}",
+            String::from_utf8_lossy(&nat_build.stderr)
+        );
+        assert!(
+            default_bin.is_file(),
+            "binario nativo por defecto debe existir"
+        );
 
-    let nat_run = Command::new(&default_bin).output().unwrap();
-    assert!(nat_run.status.success());
-    assert_eq!(String::from_utf8_lossy(&nat_run.stdout).trim(), "42");
+        let nat_run = Command::new(&default_bin).output().unwrap();
+        assert!(nat_run.status.success());
+        assert_eq!(String::from_utf8_lossy(&nat_run.stdout).trim(), "42");
+    } // if cc_available()
 
     // Bogus cross-target with Cranelift (`--aot rust`) must reject honestly
     let bogus = Command::new(lumen_bin())

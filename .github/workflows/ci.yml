@@ -101,7 +101,8 @@ jobs:
     - uses: Swatinem/rust-cache@v2
     - name: Run Workspace Tests
       run: "set +e\ncargo test --workspace --verbose 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep\
-        \ -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
+        \ -E 'failures:|^test .* FAILED|panicked|^error|error\\[' wt.log | sort -u | head -60 | sed 's/^/::error /'\n  echo\
+        \ '::error ::--- últimas 40 líneas de wt.log ---'\n  tail -n 40 wt.log | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
     - name: Upload test log
       if: failure()
@@ -146,7 +147,8 @@ jobs:
     - uses: dtolnay/rust-toolchain@stable
     - uses: Swatinem/rust-cache@v2
     - run: "set +e\ncargo test --workspace --verbose 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep\
-        \ -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
+        \ -E 'failures:|^test .* FAILED|panicked|^error|error\\[' wt.log | sort -u | head -60 | sed 's/^/::error /'\n  echo\
+        \ '::error ::--- últimas 40 líneas de wt.log ---'\n  tail -n 40 wt.log | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
     - name: Upload test log
       if: failure()
@@ -173,7 +175,8 @@ jobs:
     - uses: dtolnay/rust-toolchain@stable
     - uses: Swatinem/rust-cache@v2
     - run: "set +e\ncargo test --workspace 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep -E 'failures:|^test\
-        \ .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
+        \ .* FAILED|panicked|^error|error\\[' wt.log | sort -u | head -60 | sed 's/^/::error /'\n  echo '::error ::--- últimas\
+        \ 40 líneas de wt.log ---'\n  tail -n 40 wt.log | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
     - name: Upload test log
       if: failure()
@@ -254,7 +257,8 @@ jobs:
     - uses: Swatinem/rust-cache@v2
     - name: Workspace tests (headless)
       run: "set +e\ncargo test --workspace 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep -E 'failures:|^test\
-        \ .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
+        \ .* FAILED|panicked|^error|error\\[' wt.log | sort -u | head -60 | sed 's/^/::error /'\n  echo '::error ::--- últimas\
+        \ 40 líneas de wt.log ---'\n  tail -n 40 wt.log | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
     - name: Upload test log
       if: failure()
