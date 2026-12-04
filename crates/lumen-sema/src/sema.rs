@@ -1686,8 +1686,13 @@ impl SemanticAnalyzer {
                 span,
             } => {
                 let raw_type = self.analyze_expr(expr);
+                // Auto-deref Prestado<T> y Dueno<T> → T para ASIGNAR campos
+                // (paridad con el acceso en lectura — QA bug #6). Un
+                // parámetro `owner` es dueño de SU copia: mutar sus campos
+                // es legal (regresión memoria_0014).
                 let expr_type = match &raw_type {
                     TypeInfo::Prestado { inner, .. } => (**inner).clone(),
+                    TypeInfo::Dueno(inner) => (**inner).clone(),
                     _ => raw_type.clone(),
                 };
                 let value_type = self.analyze_expr(value);
