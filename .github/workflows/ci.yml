@@ -103,6 +103,13 @@ jobs:
       run: "set +e\ncargo test --workspace --verbose 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep\
         \ -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
+    - name: Upload test log
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: testlog-linux-test
+        path: wt.log
+        retention-days: 5
     - name: Validate All LÚMEN Examples
       run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
     - name: Gate 0 crashes / 0 fails (Linux)
@@ -141,6 +148,13 @@ jobs:
     - run: "set +e\ncargo test --workspace --verbose 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep\
         \ -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
+    - name: Upload test log
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: testlog-windows-test
+        path: wt.log
+        retention-days: 5
     - name: Validate All LÚMEN Examples
       run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
     - name: Gate 0 crashes / 0 fails (Windows)
@@ -161,6 +175,13 @@ jobs:
     - run: "set +e\ncargo test --workspace 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep -E 'failures:|^test\
         \ .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
+    - name: Upload test log
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: testlog-macos-test
+        path: wt.log
+        retention-days: 5
     - name: Validate All LÚMEN Examples
       run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
     - name: Gate smoke (macOS)
@@ -235,6 +256,13 @@ jobs:
       run: "set +e\ncargo test --workspace 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep -E 'failures:|^test\
         \ .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
+    - name: Upload test log
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: testlog-headless-check
+        path: wt.log
+        retention-days: 5
     - name: Check 389+ examples (headless)
       run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
     - name: Production suite (headless)
