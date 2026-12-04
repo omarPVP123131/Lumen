@@ -1198,6 +1198,8 @@ impl IRBuilder {
                                     | "__dormir"
                                     | "__env_list"
                                     | "__env_listar"
+                                    | "__env_obtener"
+                                    | "__env_get"
                                     | "__ffi_alloc"
                                     | "__ffi_asignar"
                                     | "__ffi_call"

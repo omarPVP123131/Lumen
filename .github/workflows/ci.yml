@@ -1190,10 +1190,17 @@ jobs:
             name="${cfg%%:*}"; rest="${cfg#*:}"; cpu="${rest%%:*}"; pkg="${rest#*:}"
             PKG="hp/lumen-${TAG}-${pkg}"
             echo "::group::gate $name @ $cpu"
+            echo "$(date -u +%H:%M:%S) INICIO config $name ($cpu)"
             set +e
-            python3 scripts/ci_gate.py --lumen "$PWD/lumen-hp-$name" --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee "gate_hp_$name.log"
+            timeout 600 python3 scripts/ci_gate.py --lumen "$PWD/lumen-hp-$name" --stdlib "$PKG/stdlib" --examples "$PKG/examples" --timeout 240 --workers 4 2>&1 | tee "gate_hp_$name.log"
             rc=${PIPESTATUS[0]}
             set -e
+            echo "$(date -u +%H:%M:%S) FIN config $name rc=$rc"
+            if [ "$rc" -eq 124 ]; then
+              overall=1
+              echo "::error title=gate-hp-$name::config $name excedió 600s (timeout) — posible colgada"
+              echo "### 🚪 Gate HP $name — TIMEOUT 600s" >> "$GITHUB_STEP_SUMMARY"
+            fi
             if [ "$rc" -ne 0 ]; then
               overall=1
               { echo "### 🚪 Gate HP $name ($cpu) — fallos"; echo '```'; grep -E '^(P0 BLOCKER|  [^-]|[A-Za-z_.]+(Error|Exception):|Gate:|===)' "gate_hp_$name.log" | head -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

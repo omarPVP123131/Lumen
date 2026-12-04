@@ -9067,6 +9067,8 @@ fn emit_func(
                     s.push_str("  { Val _p = POP(); PUSH(_fs_list(_p.s)); }\n");
                 } else if n == "__env_listar" || n == "__env_list" {
                     s.push_str("  PUSH(_env_list());\n");
+                } else if n == "__env_obtener" || n == "__env_get" {
+                    s.push_str("  { Val _k = POP(); PUSH(_env_get(_k.s)); }\n");
                 } else if n == "__tiempo_ahora" {
                     s.push_str("  PUSH(_time_now());\n");
                 } else if n == "__tiempo_formatear" || n == "__time_format" {

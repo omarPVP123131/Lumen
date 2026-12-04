@@ -33,6 +33,12 @@ funcion texto run(texto cmd) { retornar ejecutar(cmd); }
 // ============================================================
 
 funcion texto env_obtener(texto clave) {
+    // Builtin del VM (std::env::var): funciona en todos los targets,
+    // incluidos binarios estáticos musl donde no hay libc dinámica que dlopen.
+    texto v = __env_obtener(clave);
+    si v != "" { retornar v; }
+    // Respaldo FFI (getenv vía dlopen) por si el builtin no está disponible
+    // en builds antiguos; si la libc no carga, devolvemos vacío.
     si !__cargar_libc() { retornar ""; }
     cualquiera ptr_val = __ffi_llamar(__libc, "getenv", "texto", [clave], "entero");
     si __tipo_de(ptr_val) != "entero" { retornar ""; }

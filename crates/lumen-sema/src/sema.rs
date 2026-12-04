@@ -3225,6 +3225,8 @@ impl SemanticAnalyzer {
                                     || callee == "__http_enviar"
                                     || callee == "__hash_sha256"
                                     || callee == "__hash_sha512"
+                                    || callee == "__env_obtener"
+                                    || callee == "__env_get"
                                 {
                                     TypeInfo::Texto
                                 } else if callee == "__coro_ceder" || callee == "__coro_yield" {
