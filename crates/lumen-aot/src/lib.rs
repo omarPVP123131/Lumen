@@ -8806,7 +8806,14 @@ fn emit_func(
                                 j
                             ));
                         }
-                        s.push_str(&format!("    Val _r = _f_{}(); PUSH(_r);\n", mangle(cn)));
+                        if returns_int.contains(cn) {
+                            s.push_str(&format!(
+                                "    long long _r = _f_{}(); PUSH(_v_int(_r));\n",
+                                mangle(cn)
+                            ));
+                        } else {
+                            s.push_str(&format!("    Val _r = _f_{}(); PUSH(_r);\n", mangle(cn)));
+                        }
                         s.push_str("    ");
                         for (k, ck) in callee_slots.iter().enumerate() {
                             s.push_str(&format!("{} = _cs[{}]; ", gv_of(ck), k));
@@ -8821,10 +8828,17 @@ fn emit_func(
                                 j
                             ));
                         }
-                        s.push_str(&format!(
-                            "  {{ Val _r = _f_{}(); PUSH(_r); }}\n",
-                            mangle(cn)
-                        ));
+                        if returns_int.contains(cn) {
+                            s.push_str(&format!(
+                                "  {{ long long _r = _f_{}(); PUSH(_v_int(_r)); }}\n",
+                                mangle(cn)
+                            ));
+                        } else {
+                            s.push_str(&format!(
+                                "  {{ Val _r = _f_{}(); PUSH(_r); }}\n",
+                                mangle(cn)
+                            ));
+                        }
                     }
                     if callee_throws {
                         xe_errchk(&mut s, &handler_labels, fn_ret_int);
