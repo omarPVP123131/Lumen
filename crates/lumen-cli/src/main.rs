@@ -2558,10 +2558,12 @@ fn build_native(
                 cc_args.push("-march=native");
                 cc_args.push("-mfma");
             }
-            if cfg!(windows) {
-                cc_args.push("-lregex");
-            } else {
-                cc_args.push("-lpthread"); // v3.5.10: hilos reales (__hilo_lanzar)
+            // v3.5.10: hilos reales (__hilo_lanzar). SIN -lregex en Windows:
+            // MinGW no tiene esa librería (ld: "cannot find -lregex") y el
+            // regex de C vive en msvcrt — el flag rompía todo build --native
+            // en Windows (regresión honesta detectada en CI).
+            if !cfg!(windows) {
+                cc_args.push("-lpthread");
             }
             if sanitize {
                 cc_args.push("-fsanitize=address,undefined");
