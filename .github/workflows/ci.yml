@@ -100,12 +100,8 @@ jobs:
     - uses: dtolnay/rust-toolchain@stable
     - uses: Swatinem/rust-cache@v2
     - name: Run Workspace Tests
-      run: set +e
-cargo test --workspace --verbose 2>&1 | tee wt.log
-rc=${PIPESTATUS[0]}
-if [ $rc -ne 0 ]; then grep -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi
-exit $rc if [ $rc -ne 0 ]; then grep -E 'failures:|^test
-        .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi; exit $rc
+      run: "set +e\ncargo test --workspace --verbose 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep\
+        \ -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
     - name: Validate All LÚMEN Examples
       run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
@@ -142,12 +138,8 @@ exit $rc if [ $rc -ne 0 ]; then grep -E 'failures:|^test
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
     - uses: Swatinem/rust-cache@v2
-    - run: set +e
-cargo test --workspace --verbose 2>&1 | tee wt.log
-rc=${PIPESTATUS[0]}
-if [ $rc -ne 0 ]; then grep -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi
-exit $rc if [ $rc -ne 0 ]; then grep -E 'failures:|^test
-        .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi; exit $rc
+    - run: "set +e\ncargo test --workspace --verbose 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep\
+        \ -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
     - name: Validate All LÚMEN Examples
       run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
@@ -166,12 +158,8 @@ exit $rc if [ $rc -ne 0 ]; then grep -E 'failures:|^test
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
     - uses: Swatinem/rust-cache@v2
-    - run: set +e
-cargo test --workspace 2>&1 | tee wt.log
-rc=${PIPESTATUS[0]}
-if [ $rc -ne 0 ]; then grep -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi
-exit $rc if [ $rc -ne 0 ]; then grep -E 'failures:|^test
-        .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi; exit $rc
+    - run: "set +e\ncargo test --workspace 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep -E 'failures:|^test\
+        \ .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
     - name: Validate All LÚMEN Examples
       run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
@@ -244,12 +232,8 @@ exit $rc if [ $rc -ne 0 ]; then grep -E 'failures:|^test
     - uses: dtolnay/rust-toolchain@stable
     - uses: Swatinem/rust-cache@v2
     - name: Workspace tests (headless)
-      run: set +e
-cargo test --workspace 2>&1 | tee wt.log
-rc=${PIPESTATUS[0]}
-if [ $rc -ne 0 ]; then grep -E 'failures:|^test .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi
-exit $rc if [ $rc -ne 0 ]; then grep -E 'failures:|^test
-        .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'; fi; exit $rc
+      run: "set +e\ncargo test --workspace 2>&1 | tee wt.log\nrc=${PIPESTATUS[0]}\nif [ $rc -ne 0 ]; then\n  grep -E 'failures:|^test\
+        \ .* FAILED|panicked' wt.log | sort -u | head -60 | sed 's/^/::error /'\nfi\nexit $rc"
       shell: bash
     - name: Check 389+ examples (headless)
       run: cargo run --bin lumen -- check -L stdlib -L stdlib/compiler examples
