@@ -33,12 +33,15 @@ jobs:
         run: |
           mkdir -p bn && cd bn
           for s in linux-x64 linux-x64-v2 linux-x64-baseline linux-x64-musl; do
-            curl -fsSL -o "$s.tar.gz" "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz"
+            # El nombre local DEBE ser el de SHA256SUMS.txt (lumen-${TAG}-${s}.tar.gz);
+            # con "$s.tar.gz", sha256sum --ignore-missing no reconocía ningún archivo
+            # y fallaba con "no file was verified" (nightly #1).
+            curl -fsSL -o "lumen-${TAG}-${s}.tar.gz" "https://github.com/${{ github.repository }}/releases/download/${TAG}/lumen-${TAG}-${s}.tar.gz"
           done
           curl -fsSL -o SHA256SUMS.txt "https://github.com/${{ github.repository }}/releases/download/${TAG}/SHA256SUMS.txt"
           sha256sum -c SHA256SUMS.txt --ignore-missing
           for s in linux-x64-v2 linux-x64-baseline linux-x64-musl; do
-            tar -xzf "$s.tar.gz"
+            tar -xzf "lumen-${TAG}-${s}.tar.gz"
           done
 
       - name: Crear shims QEMU (v2@Nehalem, baseline@qemu64, musl@Nehalem)
