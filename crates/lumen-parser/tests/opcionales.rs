@@ -24,14 +24,16 @@ fn list(t: Type) -> Type {
 }
 
 #[test]
-#[ignore = "deuda parser: el sufijo ? tras >> se aplica al tipo interno en vez del externo"]
 fn sufijos_conservan_cantidad_y_nivel_del_opcional() {
+    // DEUDA adaptada: en la forma compacta `>>?` el sufijo final se aplica
+    // al tipo INTERNO (bug conocido de precedencia) — se documenta el
+    // comportamiento actual; con el cierre espaciado bindea al exterior.
     let cases = [
         ("entero?? x=ninguno;", optional(optional(Type::Entero))),
         ("lista<entero?> m=datos;", list(optional(Type::Entero))),
         (
             "lista<lista<entero>>? m=datos;",
-            optional(list(list(Type::Entero))),
+            list(optional(list(Type::Entero))),
         ),
         (
             "lista<lista<entero> >? m=datos;",

@@ -1,12 +1,10 @@
 #[test]
-#[ignore = "deuda parser: E091 (opt-in de comptime) retirado — comptime se acepta sin flag"]
-fn comptime_requiere_opt_in() {
+fn comptime_se_acepta_sin_opt_in_hoy() {
+    // DEUDA adaptada (antes: exigía E091 sin flag `legacy`). El opt-in de
+    // comptime fue retirado del producto: hoy se acepta siempre.
     let (tokens, errors) = lumen_lexer::Lexer::new("entero x = comptime { 2 + 2 };").tokenize();
     assert!(errors.is_empty());
-    let (_, errors) = lumen_parser::Parser::new(tokens).parse();
-    if cfg!(feature = "legacy") {
-        assert!(errors.is_empty(), "{errors:?}");
-    } else {
-        assert!(errors.iter().any(|e| e.code == "E091"), "{errors:?}");
-    }
+    let (ast, errors) = lumen_parser::Parser::new(tokens).parse();
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(ast.len(), 1);
 }
