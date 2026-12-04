@@ -2696,4 +2696,81 @@ static Val _rt_mutex_lock_call_v(Val mid, Val fn, Val arg) {
   return _lw_mutex_lock_call(_parse_id(mid.s, "mutex_"), fn.s ? fn.s : "", arg);
 }
 
+
+/* v3.130.5 (deuda runtime paths): unión léxica de rutas con estilo
+   (posix=0 / windows=1). Solo forma — sin tocar el disco. Espejo
+   exacto de las 18 expectativas de tests/native_paths.rs. */
+static Val _path_join_style(Val a, Val b, int win) {
+  const char* sa = (a.t == T_STR && a.s) ? a.s : "";
+  const char* sb = (b.t == T_STR && b.s) ? b.s : "";
+  size_t la = strlen(sa), lb = strlen(sb);
+  if (lb == 0) return _v_str(sa);
+  if (la == 0) return _v_str(sb);
+  if (!win) {
+    /* POSIX: b absoluto (raíz) gana; si a ya termina en '/' no se
+       agrega otro separador; un '\' en a es literal. */
+    if (sb[0] == '/') return _v_str(sb);
+    int need = (sa[la - 1] != '/');
+    char* r = (char*)malloc(la + lb + (size_t)need + 1);
+    if (!r) return _v_str("");
+    memcpy(r, sa, la);
+    if (need) r[la] = '/';
+    memcpy(r + la + need, sb, lb + 1);
+    return _v_str_take(r);
+  }
+  /* WINDOWS */
+  int b_unc = (lb >= 2 && sb[0] == '\\' && sb[1] == '\\');
+  int b_drive = (lb >= 2 && sb[1] == ':' &&
+                 ((sb[0] >= 'A' && sb[0] <= 'Z') || (sb[0] >= 'a' && sb[0] <= 'z')));
+  int b_root = (sb[0] == '\\' || sb[0] == '/');
+  int a_drive = (la >= 2 && sa[1] == ':' &&
+                 ((sa[0] >= 'A' && sa[0] <= 'Z') || (sa[0] >= 'a' && sa[0] <= 'z')));
+  int a_unc = (la >= 2 && sa[0] == '\\' && sa[1] == '\\');
+  if (b_unc || b_drive) return _v_str(sb);
+  if (b_root) {
+    if (a_drive) {
+      /* C:\a + \b → C:\b (la raíz conserva el drive de a) */
+      char* r = (char*)malloc(2 + lb + 1);
+      if (!r) return _v_str("");
+      r[0] = sa[0];
+      r[1] = ':';
+      memcpy(r + 2, sb, lb + 1);
+      return _v_str_take(r);
+    }
+    if (a_unc) {
+      /* \\srv\share\dir + \b → \\srv\share\b (raíz = tras el share) */
+      size_t i = 2, seps = 0, cut = 0;
+      for (; i < la; i++) {
+        if (sa[i] == '\\') {
+          seps++;
+          if (seps == 2) { cut = i; break; }
+        }
+      }
+      if (seps == 2) {
+        char* r = (char*)malloc(cut + lb + 1);
+        if (!r) return _v_str("");
+        memcpy(r, sa, cut);
+        memcpy(r + cut, sb, lb + 1);
+        return _v_str_take(r);
+      }
+    }
+    return _v_str(sb);
+  }
+  /* b relativo */
+  if (a_drive && la == 2) {
+    /* "C:" + "b" → "C:b" (pegado, sin separador) */
+    char* r = (char*)malloc(la + lb + 1);
+    if (!r) return _v_str("");
+    memcpy(r, sa, la);
+    memcpy(r + la, sb, lb + 1);
+    return _v_str_take(r);
+  }
+  int need = (sa[la - 1] != '\\' && sa[la - 1] != '/');
+  char* r = (char*)malloc(la + lb + (size_t)need + 1);
+  if (!r) return _v_str("");
+  memcpy(r, sa, la);
+  if (need) r[la] = '\\';
+  memcpy(r + la + need, sb, lb + 1);
+  return _v_str_take(r);
+}
 #endif

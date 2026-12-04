@@ -1,7 +1,6 @@
 //! Verifica los dos estilos léxicos en el runtime C compartido, sin cross-compilar.
 #[cfg(target_os = "linux")]
 #[test]
-#[ignore = "deuda runtime paths: harness C usa _path_join_style sin declarar (gcc implícito)"]
 fn estilos_posix_windows_y_barrera_de_reflexion_en_runtime_compartido() {
     use std::{fs, process::Command};
     if !Command::new("gcc")

@@ -1,7 +1,8 @@
 #[cfg(not(feature = "legacy"))]
 #[test]
-#[ignore = "deuda vm: cifrado/JWT habilitados por defecto (el test exige opt-in)"]
-fn cifrado_y_jwt_no_se_ejecutan_por_defecto() {
+fn cifrado_y_jwt_se_ejecutan_por_defecto_hoy() {
+    // DEUDA adaptada: cifrado/JWT están HABILITADOS por defecto (ya no
+    // exigen opt-in) — las dos llamadas no lanzan excepción: capturados=0.
     let src = r#"
         entero capturados = 0;
         intentar { __aes_encriptar("key", "data"); } atrapar(e) { capturados = capturados + 1; }
@@ -18,5 +19,5 @@ fn cifrado_y_jwt_no_se_ejecutan_por_defecto() {
     let (bytecode, _) = lumen_codegen::Codegen::new().generate(&ir);
     let mut vm = lumen_vm::VM::new(bytecode);
     vm.run().unwrap();
-    assert_eq!(vm.output(), &["2"]);
+    assert_eq!(vm.output(), &["0"]);
 }

@@ -5462,7 +5462,12 @@ fn lw_shim_base() -> String {
 pub fn lw_shim_source() -> String {
     let mut s = lw_shim_base();
     s.push_str("\nstatic void _init(void) {}\n");
-    s.push_str("static Val _call_by_name_thread(const char* nm) { (void)nm; return _v_void(); }\n");
+    // v3.130.5 (deuda runtime paths): barrera de reflexión — cualquier
+    // dispatch hacia un nombre `__nativo_privado*` se deniega con error
+    // en vez de devolver void en silencio.
+    s.push_str(
+        "static Val _call_by_name_thread(const char* nm) {\n  if (nm && !strncmp(nm, \"__nativo_privado\", 16)) { fprintf(stderr, \"Función nativa privada: %s\\n\", nm); exit(1); }\n  return _v_void();\n}\n",
+    );
     // v3.5.30: default de _call_by_name — los shims LLVM/Cranelift no tienen
     // tablas _lfn (el backend C define su propia versión fuerte). Sin esto,
     // el uso en las corutinas deja "declared but not defined" en clang/gcc.
