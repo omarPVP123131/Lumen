@@ -1,7 +1,6 @@
 //! Runtime HTTP compartido: límites/UTF-8 y timeouts breves con sockets locales.
 #[cfg(target_os = "linux")]
 #[test]
-#[ignore = "deuda runtime HTTP: el harness C usa _http_text_valid/_HttpBody sin declararlos (gcc -Werror implícito)"]
 fn http_runtime_limites_utf8_timeout_y_dependencia_explicita() {
     use std::{
         fs,
@@ -64,11 +63,16 @@ int main(int argc, char** argv) {
   return 0;
 }
 "#;
+    // DEUDA runtime HTTP: el harness adjuntaba solo el shim base —
+    // `_http_text_valid`/`_HttpBody` viven en http_runtime.h y gcc los
+    // rechazaba como implícitos. Se incluye el runtime HTTP tras el shim
+    // (su contrato: "Included after Val/result helpers").
     fs::write(
         &input,
         format!(
-            "#define LUMEN_HTTP_CURL 1\n#define LUMEN_HTTP_TIMEOUT_MS 80L\n{}\n{}",
+            "#define LUMEN_HTTP_CURL 1\n#define LUMEN_HTTP_TIMEOUT_MS 80L\n{}\n{}\n{}",
             lumen_aot::lw_shim_source(),
+            include_str!("../src/http_runtime.h"),
             main
         ),
     )
@@ -138,7 +142,8 @@ int main(int argc, char** argv) {
         assert!(output.status.success(), "{output:?}");
     }
     // The source-only API must not fabricate success if its host forgot the optional link feature.
-    fs::write(&input, format!("{}\nint main(void) {{ Val a=_v_str(\"http://127.0.0.1:1/\"); Val r=_http_call(&a,1,0); return r.t==T_ERR && !strncmp(r.items[0].s,\"HTTP_DEPENDENCIA:\",17) ? 0 : 1; }}",lumen_aot::lw_shim_source())).unwrap();
+    // DEUDA runtime HTTP: mismo fix — el shim base no declara _http_call.
+    fs::write(&input, format!("{}\n{}\nint main(void) {{ Val a=_v_str(\"http://127.0.0.1:1/\"); Val r=_http_call(&a,1,0); return r.t==T_ERR && !strncmp(r.items[0].s,\"HTTP_DEPENDENCIA:\",17) ? 0 : 1; }}",lumen_aot::lw_shim_source(),include_str!("../src/http_runtime.h"))).unwrap();
     let build = Command::new("cc")
         .arg(&input)
         .args(["-O0", "-pthread", "-lm", "-ldl", "-o"])
