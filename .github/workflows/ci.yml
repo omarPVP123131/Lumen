@@ -2,7 +2,7 @@ name: ⚡ LÚMEN CI/CD & QA — Distribución Profesional
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-true:
+on:
   push:
     branches:
     - master
