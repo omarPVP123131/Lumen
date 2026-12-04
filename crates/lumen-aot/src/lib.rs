@@ -873,7 +873,7 @@ impl AotCompiler {
                 );
             }
         }
-        self.entry_point(&program.entry);
+        self.entry_point(&program);
         // v3.5.17: hilos reales — trampolines __lumen_ft_<fn> (Export) que
         // toma los args estagiados en lw_thr_args (TLS, vía helper C) y llama
         // a la función nativa. El shim C arma la tabla _lft de dispatch.
@@ -3338,7 +3338,8 @@ impl AotCompiler {
         builder.ensure_inserted_block();
     }
 
-    fn entry_point(&mut self, entry: &str) {
+    fn entry_point(&mut self, program: &Program) {
+        let entry = &program.entry;
         // v3.5.6: resuelve el objetivo real de entrada. Si el programa ya
         // define una función llamada "main", ESA es el símbolo de entrada del
         // binario (se exporta directamente) — declarar un wrapper "main"
@@ -3353,7 +3354,21 @@ impl AotCompiler {
             String::new()
         };
 
-        if target == "main" {
+        // `__main__` trivial = solo el auto-Call a `main` + Halt (programas
+        // SIN toplevel cuyo entry creó el IR builder). Semánticamente idéntico
+        // a ejecutar `main` directamente: usar el path especial para no
+        // definir un wrapper "main" que colisiona con el símbolo del usuario
+        // (DuplicateDefinition).
+        let main_trivial = target == "__main__"
+            && program.funcs.get("__main__").is_some_and(|f| {
+                f.instrs.iter().all(|i| {
+                    matches!(
+                        i,
+                        Instr::Call(n, _) if n == "main"
+                    ) || matches!(i, Instr::Halt | Instr::Label(_) | Instr::Nop)
+                })
+            });
+        if target == "main" || (main_trivial && self.funcs.contains_key("main")) {
             // La función main del usuario ES el entry point: re-declararla
             // como Export (declare() la registró Local). Firma idéntica, la
             // declaración previa se fusiona sin duplicar definición.
@@ -9067,6 +9082,10 @@ fn emit_func(
                     s.push_str("  { Val _p = POP(); PUSH(_fs_list(_p.s)); }\n");
                 } else if n == "__env_listar" || n == "__env_list" {
                     s.push_str("  PUSH(_env_list());\n");
+                } else if n == "__fallar" || n == "__fail" {
+                    s.push_str(
+                        "  { Val _m = POP(); fprintf(stderr, \"ERROR: %s\\n\", _m.s ? _m.s : \"\"); exit(1); }\n",
+                    );
                 } else if n == "__env_obtener" || n == "__env_get" {
                     s.push_str("  { Val _k = POP(); PUSH(_env_get(_k.s)); }\n");
                 } else if n == "__tiempo_ahora" {

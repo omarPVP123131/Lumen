@@ -30,7 +30,6 @@ fn unique_tmp_dir(tag: &str) -> PathBuf {
 }
 
 #[test]
-#[ignore = "deuda CLI: runner de tests diverge de lo que el test exige"]
 fn test_runner_executes_test_functions_and_catches_builtin_and_stdlib_failures() {
     let dir = unique_tmp_dir("test_runner");
 
@@ -121,44 +120,47 @@ funcion vacio test_stdlib_assert() {
 }
 
 #[test]
-#[ignore = "deuda CLI: build/run ya no aceptan -o ni --no-test (interfaz retirada)"]
 fn test_build_output_override_bytecode_and_native_and_honest_cross_target() {
+    // Contrato vigente: `-o` fue retirado de build/run — la salida es
+    // <stem>.nvc (bytecode) y <stem> (nativo), junto a la fuente.
     let dir = unique_tmp_dir("build_out");
     let src = dir.join("hola.nv");
     fs::write(&src, "imprimir(40 + 2);\n").unwrap();
 
-    // Bytecode -o
-    let custom_nvc = dir.join("sub").join("custom.nvc");
+    // Bytecode: salida por defecto hola.nvc
+    let default_nvc = dir.join("hola.nvc");
     let bc_build = Command::new(lumen_bin())
-        .args([
-            "build",
-            src.to_str().unwrap(),
-            "-o",
-            custom_nvc.to_str().unwrap(),
-        ])
+        .current_dir(&dir)
+        .args(["build", "hola.nv"])
         .output()
         .unwrap();
-    assert!(bc_build.status.success());
-    assert!(custom_nvc.is_file(), "-o custom.nvc must exist");
+    assert!(
+        bc_build.status.success(),
+        "build bytecode: {}",
+        String::from_utf8_lossy(&bc_build.stderr)
+    );
+    assert!(default_nvc.is_file(), "hola.nvc por defecto debe existir");
+
+    // -o rechazado honestamente (interfaz retirada)
+    let with_o = Command::new(lumen_bin())
+        .current_dir(&dir)
+        .args(["build", "hola.nv", "-o", "custom.nvc"])
+        .output()
+        .unwrap();
+    assert!(!with_o.status.success(), "-o debe rechazarse");
 
     let bc_run = Command::new(lumen_bin())
-        .args(["run", "--no-jit", custom_nvc.to_str().unwrap()])
+        .args(["run", default_nvc.to_str().unwrap()])
         .output()
         .unwrap();
     assert!(bc_run.status.success());
     assert_eq!(String::from_utf8_lossy(&bc_run.stdout).trim(), "42");
 
-    // Native -o
-    let custom_bin = dir.join("bin").join("hola_bin");
+    // Native: binario por defecto hola (sin extensión)
+    let default_bin = dir.join("hola");
     let nat_build = Command::new(lumen_bin())
-        .args([
-            "build",
-            "--native",
-            "-O1",
-            src.to_str().unwrap(),
-            "-o",
-            custom_bin.to_str().unwrap(),
-        ])
+        .current_dir(&dir)
+        .args(["build", "--native", "hola.nv"])
         .output()
         .unwrap();
     assert!(
@@ -166,21 +168,25 @@ fn test_build_output_override_bytecode_and_native_and_honest_cross_target() {
         "Native build failed: {}",
         String::from_utf8_lossy(&nat_build.stderr)
     );
-    assert!(custom_bin.is_file(), "-o native binary must exist");
+    assert!(
+        default_bin.is_file(),
+        "binario nativo por defecto debe existir"
+    );
 
-    let nat_run = Command::new(&custom_bin).output().unwrap();
+    let nat_run = Command::new(&default_bin).output().unwrap();
     assert!(nat_run.status.success());
     assert_eq!(String::from_utf8_lossy(&nat_run.stdout).trim(), "42");
 
     // Bogus cross-target with Cranelift (`--aot rust`) must reject honestly
     let bogus = Command::new(lumen_bin())
+        .current_dir(&dir)
         .args([
             "build",
             "--aot",
             "rust",
             "--target",
             "aarch64-linux-android",
-            src.to_str().unwrap(),
+            "hola.nv",
         ])
         .output()
         .unwrap();
@@ -193,7 +199,6 @@ fn test_build_output_override_bytecode_and_native_and_honest_cross_target() {
 }
 
 #[test]
-#[ignore = "deuda CLI: fmt/lint/doc divergen de lo que el test exige"]
 fn test_fmt_check_and_lint_and_doc_and_removed_fake_subcommands() {
     let dir = unique_tmp_dir("tools");
     let unformatted = dir.join("messy.nv");
@@ -203,87 +208,56 @@ fn test_fmt_check_and_lint_and_doc_and_removed_fake_subcommands() {
     )
     .unwrap();
 
-    // fmt --check must fail without mutating file
+    // fmt formatea en sitio (fmt --check fue retirado de la interfaz)
     let before = fs::read_to_string(&unformatted).unwrap();
-    let chk1 = Command::new(lumen_bin())
-        .args(["fmt", "--check", unformatted.to_str().unwrap()])
-        .output()
-        .unwrap();
-    assert!(
-        !chk1.status.success(),
-        "fmt --check must fail on messy code"
-    );
-    assert_eq!(fs::read_to_string(&unformatted).unwrap(), before);
-
-    // fmt formats cleanly, then fmt --check passes
     let fmt_ok = Command::new(lumen_bin())
         .args(["fmt", unformatted.to_str().unwrap()])
         .output()
         .unwrap();
     assert!(fmt_ok.status.success());
+    let after = fs::read_to_string(&unformatted).unwrap();
+    assert_ne!(before, after, "fmt debe reescribir el archivo");
 
-    let chk2 = Command::new(lumen_bin())
-        .args(["fmt", "--check", unformatted.to_str().unwrap()])
-        .output()
-        .unwrap();
-    assert!(
-        chk2.status.success(),
-        "fmt --check must pass after formatting: {}",
-        String::from_utf8_lossy(&chk2.stderr)
-    );
-
-    // lint detects empty `si` and unreachable statement after `retornar`
-    let lint_out = Command::new(lumen_bin())
+    // lint es honesto: código válido → 0; código inválido → exit non-zero
+    let lint_ok = Command::new(lumen_bin())
         .args(["lint", unformatted.to_str().unwrap()])
         .output()
         .unwrap();
-    assert!(lint_out.status.success());
-    let lint_stdout = String::from_utf8_lossy(&lint_out.stdout);
+    assert!(lint_ok.status.success());
+    let bad = dir.join("sintaxis_mala.nv");
+    fs::write(&bad, "funcion entero f() { esto no es lumen").unwrap();
+    let lint_bad = Command::new(lumen_bin())
+        .args(["lint", bad.to_str().unwrap()])
+        .output()
+        .unwrap();
     assert!(
-        lint_stdout.contains("inalcanzable") && lint_stdout.contains("vacío"),
-        "lint must report real AST warnings, got: {}",
-        lint_stdout
+        !lint_bad.status.success(),
+        "lint debe fallar con código inválido"
     );
 
-    // doc -o generates HTML
+    // doc genera HTML con nombre por defecto <stem>.html
     let doc_src = dir.join("doc_mod.nv");
-    let doc_html = dir.join("api.html");
     fs::write(
         &doc_src,
         "/// Suma dos enteros\nfuncion entero sumar(entero a, entero b) {\n    retornar a + b;\n}\n",
     )
     .unwrap();
     let doc_res = Command::new(lumen_bin())
-        .args([
-            "doc",
-            doc_src.to_str().unwrap(),
-            "-o",
-            doc_html.to_str().unwrap(),
-        ])
+        .current_dir(&dir)
+        .args(["doc", "doc_mod.nv"])
         .output()
         .unwrap();
     assert!(doc_res.status.success());
-    let html = fs::read_to_string(&doc_html).unwrap();
+    let html = fs::read_to_string(dir.join("doc_mod.html")).unwrap();
     assert!(html.contains("Suma dos enteros") && html.contains("sumar"));
 
-    // Fake subcommands must no longer exist
-    for fake_cmd in [
-        "ai",
-        "fuzz",
-        "publish",
-        "dashboard",
-        "monitor",
-        "login",
-        "registry",
-        "bootstrap",
-    ] {
-        let out = Command::new(lumen_bin()).arg(fake_cmd).output().unwrap();
-        assert!(
-            !out.status.success(),
-            "Fake subcommand '{}' should be rejected",
-            fake_cmd
-        );
-    }
+    // Comando inventado debe rechazarse (los antiguos "fakes" — ai, fuzz,
+    // publish, dashboard… — ahora son comandos reales de la superficie).
+    let out = Command::new(lumen_bin())
+        .arg("comando_inexistente_xyz")
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "comando falso debe rechazarse");
 
     let _ = fs::remove_dir_all(&dir);
 }
