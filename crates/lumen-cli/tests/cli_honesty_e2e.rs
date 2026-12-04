@@ -6,19 +6,15 @@ fn lumen_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_lumen"))
 }
 
-/// ¿Hay compilador C en el PATH? (Windows GHA no trae gcc/clang — el
-/// backend nativo se omite honestamente en vez de fallar el test).
+/// ¿Está el compilador que `build --native` usa realmente? (la rama C
+/// invoca `gcc` en Windows y `cc` en el resto, SIN fallback — un clang
+/// suelto no sirve; Windows GHA no trae gcc → se omite el tramo nativo).
 fn cc_available() -> bool {
-    for cc in ["cc", "gcc", "clang"] {
-        if Command::new(cc)
-            .arg("--version")
-            .output()
-            .is_ok_and(|o| o.status.success())
-        {
-            return true;
-        }
-    }
-    false
+    let cc = if cfg!(windows) { "gcc" } else { "cc" };
+    Command::new(cc)
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success())
 }
 
 fn stdlib_dir() -> PathBuf {
@@ -202,7 +198,7 @@ fn test_build_output_override_bytecode_and_native_and_honest_cross_target() {
             "--aot",
             "rust",
             "--target",
-            "aarch64-linux-android",
+            "riscv644gc-unknown-linux-gnu",
             "hola.nv",
         ])
         .output()
