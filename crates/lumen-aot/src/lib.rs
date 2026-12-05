@@ -190,7 +190,10 @@ const LW_M_MAX: usize = 117;
 const LW_FILE_EXISTS: usize = 118;
 const LW_FILE_WRITE: usize = 119;
 const LW_FILE_READ: usize = 120;
-const LW_COUNT: usize = 121;
+const LW_CORO_CREATE: usize = 121;
+const LW_CORO_CEDE: usize = 122;
+const LW_CORO_RESUME: usize = 123;
+const LW_COUNT: usize = 124;
 
 /// sizeof(Val) en lumen_rt.h — tamaño de las celdas para variables
 /// referenciadas (prestado mut) y params en los backends nativos.
@@ -261,6 +264,17 @@ fn lw_builtin(name: &str) -> Option<(usize, usize)> {
         "__tiempo_formatear" | "__time_format" => Some((LW_TIME_FMT, 2)),
         "__tiempo_diferencia" | "__time_diff" => Some((LW_TIME_DIFF, 2)),
         "__tiempo_parsear" | "__tiempo_parse" | "__time_parse" => Some((LW_TIME_PARSE, 1)),
+        // v3.130.6 (deuda paridad t20): hilos/coros — aridad fija (los
+        // variadic __hilo_lanzar/__coro_crear se emiten por nombre).
+        "__hilo_esperar" | "__task_await" | "__thread_join" => Some((LW_THR_JOIN, 1)),
+        "__canal_nuevo" | "__channel_new" => Some((LW_CHAN_NEW, 0)),
+        "__canal_enviar" | "__channel_send" => Some((LW_CHAN_SEND, 2)),
+        "__canal_recibir" | "__channel_recv" => Some((LW_CHAN_RECV, 1)),
+        "__mutex_nuevo" | "__mutex_new" => Some((LW_MUTEX_NEW, 0)),
+        "__mutex_bloquear" | "__mutex_lock" => Some((LW_MUTEX_LOCK_CALL, 3)),
+        "__coro_crear" | "__coro_create" => Some((LW_CORO_CREATE, 1)), // scan; la emisión es por nombre (variadic)
+        "__coro_ceder" | "__coro_yield" => Some((LW_CORO_CEDE, 0)),
+        "__coro_reanudar" | "__coro_resume" => Some((LW_CORO_RESUME, 1)),
         "__str_concat_list" => Some((LW_CONCAT_LIST, 1)),
         "__lista_invertir" | "__list_reverse" => Some((LW_ARR_REV, 1)),
         "__lista_ordenar" | "__list_sort" => Some((LW_ARR_SORT, 1)),
@@ -715,6 +729,9 @@ impl AotCompiler {
         lw.push(decl(&mut module, "_lw_file_exists", &[i], Some(i))); // LW_FILE_EXISTS (idx 118)
         lw.push(decl(&mut module, "_lw_file_write", &[i, i], Some(i))); // LW_FILE_WRITE (idx 119)
         lw.push(decl(&mut module, "_lw_file_read", &[i], Some(i))); // LW_FILE_READ (idx 120)
+        lw.push(decl(&mut module, "_lw_coro_create_h", &[i, i, i], Some(i))); // LW_CORO_CREATE (idx 121)
+        lw.push(decl(&mut module, "_lw_coro_cede_h", &[], Some(i))); // LW_CORO_CEDE (idx 122)
+        lw.push(decl(&mut module, "_lw_coro_resume_h", &[i], Some(i))); // LW_CORO_RESUME (idx 123)
         debug_assert_eq!(lw.len(), LW_COUNT);
 
         Self {
@@ -2535,6 +2552,12 @@ impl AotCompiler {
                             | "__str_lower"
                             | "__str_padding_inicio"
                             | "__str_padding_fin"
+                            | "__coro_crear"
+                            | "__coro_create"
+                            | "__coro_ceder"
+                            | "__coro_yield"
+                            | "__coro_reanudar"
+                            | "__coro_resume"
                     );
                     let mut cr_done = false;
                     if !special && lw_builtin(cn).is_none() {
@@ -2738,6 +2761,54 @@ impl AotCompiler {
                                             LW_MUTEX_LOCK_CALL,
                                             &[mid, fhn, arg],
                                         ),
+                                        0,
+                                    ));
+                                }
+                                // v3.130.6 (t20): corutinas — args
+                                // estagiados en slot (paridad gv[] del C).
+                                "__coro_crear" | "__coro_create" => {
+                                    let na = args.len().saturating_sub(1).min(8);
+                                    let ss = builder.create_sized_stack_slot(
+                                        cranelift::codegen::ir::StackSlotData {
+                                            kind:
+                                                cranelift::codegen::ir::StackSlotKind::ExplicitSlot,
+                                            size: 64, // 8 handles × 8 bytes
+                                            align_shift: 3,
+                                            key: None,
+                                        },
+                                    );
+                                    for k in 0..na {
+                                        builder.ins().stack_store(args[1 + k], ss, (k * 8) as i32);
+                                    }
+                                    let ptr = builder.ins().stack_addr(i64, ss, 0);
+                                    let name_h = args
+                                        .first()
+                                        .copied()
+                                        .unwrap_or_else(|| self.void_handle(&mut builder));
+                                    let cstr = self.lw_call(&mut builder, LW_CSTR, &[name_h]);
+                                    let na_v = builder.ins().iconst(i64, na as i64);
+                                    stack.push((
+                                        self.lw_call(
+                                            &mut builder,
+                                            LW_CORO_CREATE,
+                                            &[cstr, ptr, na_v],
+                                        ),
+                                        0,
+                                    ));
+                                }
+                                "__coro_ceder" | "__coro_yield" => {
+                                    stack.push((self.lw_call(&mut builder, LW_CORO_CEDE, &[]), 0));
+                                }
+                                "__coro_reanudar" | "__coro_resume" => {
+                                    // v3.130.6: el wrapper _lw_coro_resume_h
+                                    // recibe el HANDLE (hace _lw_cstr interno,
+                                    // igual que el emitter LLVM genérico).
+                                    let id_h = args
+                                        .first()
+                                        .copied()
+                                        .unwrap_or_else(|| self.void_handle(&mut builder));
+                                    stack.push((
+                                        self.lw_call(&mut builder, LW_CORO_RESUME, &[id_h]),
                                         0,
                                     ));
                                 }
@@ -3760,7 +3831,38 @@ pub fn llvm_supported(program: &Program) -> Vec<String> {
                         | "__tiempo_parse"
                         | "__time_parse"
                 );
-                if (thread_builtin(n) && !llvm_time_ok) || (string_builtin(n) && !llvm_str_ok) {
+                // v3.130.6 (t20): hilos/corutinas/canales/mutex YA se
+                // emiten en LLVM (wrappers + shim con tabla _lft).
+                let llvm_thread_ok = matches!(
+                    n.as_str(),
+                    "__tarea_lanzar"
+                        | "__task_spawn"
+                        | "__hilo_lanzar"
+                        | "__thread_spawn"
+                        | "__tarea_esperar"
+                        | "__task_await"
+                        | "__hilo_esperar"
+                        | "__thread_join"
+                        | "__canal_nuevo"
+                        | "__channel_new"
+                        | "__canal_enviar"
+                        | "__channel_send"
+                        | "__canal_recibir"
+                        | "__channel_recv"
+                        | "__mutex_nuevo"
+                        | "__mutex_new"
+                        | "__mutex_bloquear"
+                        | "__mutex_lock"
+                        | "__coro_crear"
+                        | "__coro_create"
+                        | "__coro_ceder"
+                        | "__coro_yield"
+                        | "__coro_reanudar"
+                        | "__coro_resume"
+                );
+                if (thread_builtin(n) && !llvm_time_ok && !llvm_thread_ok)
+                    || (string_builtin(n) && !llvm_str_ok)
+                {
                     note(&format!("concurrencia/strings en LLVM ({})", n));
                 }
             }
@@ -3936,6 +4038,26 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
             "_lw_concat3_len_i",
             "declare i64 @_lw_concat3_len_i(i64, i64, i64)",
         ),
+        ("_lw_cstr", "declare i64 @_lw_cstr(i64)"),
+        (
+            "_lw_thr_spawn_h",
+            "declare i64 @_lw_thr_spawn_h(i64, i64, i64)",
+        ),
+        ("_lw_thr_join_h", "declare i64 @_lw_thr_join_h(i64)"),
+        ("_lw_chan_new_h", "declare i64 @_lw_chan_new_h()"),
+        ("_lw_chan_send_h", "declare i64 @_lw_chan_send_h(i64, i64)"),
+        ("_lw_chan_recv_h", "declare i64 @_lw_chan_recv_h(i64)"),
+        ("_lw_mutex_new_h", "declare i64 @_lw_mutex_new_h()"),
+        (
+            "_lw_mutex_lock_call_h",
+            "declare i64 @_lw_mutex_lock_call_h(i64, i64, i64)",
+        ),
+        (
+            "_lw_coro_create_h",
+            "declare i64 @_lw_coro_create_h(i64, i64, i64)",
+        ),
+        ("_lw_coro_cede_h", "declare i64 @_lw_coro_cede_h()"),
+        ("_lw_coro_resume_h", "declare i64 @_lw_coro_resume_h(i64)"),
     ];
     for (_, d) in decls {
         out.push_str(d);
@@ -4556,9 +4678,86 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 Some(LW_TIME_FMT) => Some("_lw_time_fmt_h"),
                                 Some(LW_TIME_DIFF) => Some("_lw_time_diff_h"),
                                 Some(LW_TIME_PARSE) => Some("_lw_time_parse_h"),
+                                Some(LW_THR_JOIN) => Some("_lw_thr_join_h"),
+                                Some(LW_CHAN_NEW) => Some("_lw_chan_new_h"),
+                                Some(LW_CHAN_SEND) => Some("_lw_chan_send_h"),
+                                Some(LW_CHAN_RECV) => Some("_lw_chan_recv_h"),
+                                Some(LW_MUTEX_NEW) => Some("_lw_mutex_new_h"),
+                                Some(LW_MUTEX_LOCK_CALL) => Some("_lw_mutex_lock_call_h"),
+                                Some(LW_CORO_CEDE) => Some("_lw_coro_cede_h"),
+                                Some(LW_CORO_RESUME) => Some("_lw_coro_resume_h"),
                                 _ => None,
                             };
-                            if let Some(bn) = builtin_name {
+                            // v3.130.6 (t20): builtins VARIADICOS
+                            // (nombre + payload): hilos y corutinas. El
+                            // emitter genérico pasa aridad fija — aquí:
+                            // alloca [8 x i64] + stores + wrapper (paridad
+                            // del arm Cranelift __hilo_lanzar/__coro_crear).
+                            let variadic_dyn = matches!(
+                                cn.as_str(),
+                                "__hilo_lanzar"
+                                    | "__tarea_lanzar"
+                                    | "__thread_spawn"
+                                    | "__task_spawn"
+                                    | "__coro_crear"
+                                    | "__coro_create"
+                            );
+                            if variadic_dyn {
+                                let na = args.len().saturating_sub(1).min(8);
+                                let name = args.first().cloned().unwrap_or_else(|| void0.clone());
+                                let c = format!("%r{}", reg);
+                                reg += 1;
+                                out.push_str(&format!(
+                                    "  {} = call i64 @_lw_cstr(i64 {})\n",
+                                    c, name
+                                ));
+                                let ap = format!("%ap{}", reg);
+                                reg += 1;
+                                out.push_str(&format!("  {} = alloca [8 x i64]\n", ap));
+                                for k in 0..na {
+                                    let el = format!("%el{}", reg);
+                                    reg += 1;
+                                    out.push_str(&format!(
+                                        "  {} = getelementptr [8 x i64], [8 x i64]* {}, i64 0, i64 {}\n",
+                                        el, ap, k
+                                    ));
+                                    out.push_str(&format!(
+                                        "  store i64 {}, i64* {}\n",
+                                        args[1 + k],
+                                        el
+                                    ));
+                                }
+                                let pp = format!("%pp{}", reg);
+                                reg += 1;
+                                out.push_str(&format!(
+                                    "  {} = bitcast [8 x i64]* {} to i64*\n",
+                                    pp, ap
+                                ));
+                                let r0 = format!("%r{}", reg);
+                                reg += 1;
+                                if cn.starts_with("__coro") {
+                                    out.push_str(&format!(
+                                        "  {} = call i64 @_lw_coro_create_h({}, {}, i64 {})\n",
+                                        r0, c, pp, na
+                                    ));
+                                    stack.push(r0);
+                                } else {
+                                    out.push_str(&format!(
+                                        "  {} = call i64 @_lw_thr_spawn_h({}, {}, i64 {})\n",
+                                        r0, c, pp, na
+                                    ));
+                                    // _lw_thr_spawn_h devuelve el id CRUDO;
+                                    // boxear (paridad arm Cranelift LW_INT).
+                                    let r1 = format!("%r{}", reg);
+                                    reg += 1;
+                                    out.push_str(&format!(
+                                        "  {} = call i64 @_lw_int(i64 {})\n",
+                                        r1, r0
+                                    ));
+                                    stack.push(r1);
+                                }
+                                risky = false;
+                            } else if let Some(bn) = builtin_name {
                                 // v3.130.6 (t14): padding necesita el flag
                                 // `start` que el IR no lleva (1=inicio,
                                 // 0=fin) — el runtime lo recibe como 4o arg.
@@ -5731,6 +5930,17 @@ int64_t _lw_mutex_new_h(void) { return _lw_h(_rt_mutex_new_v()); }
 int64_t _lw_mutex_lock_call_h(int64_t mid_h, int64_t fn_h, int64_t arg_h) {
   return _lw_h(_rt_mutex_lock_call_v(_lw_u(mid_h), _lw_u(fn_h), _lw_u(arg_h)));
 }
+/* v3.130.6 (t20): corutinas — staging de args + create/cede/resume. */
+int64_t _lw_coro_create_h(const char* fn, int64_t* hs, int64_t argc) {
+  Val args[8];
+  int n = argc > 8 ? 8 : (int)argc;
+  if (n < 0) n = 0;
+  for (int k = 0; k < n; k++) args[k] = _lw_u(hs[k]);
+  _lw_coro_stage(args, n);
+  return _lw_h(_coro_create(fn));
+}
+int64_t _lw_coro_cede_h(void) { return _lw_h(_coro_cede()); }
+int64_t _lw_coro_resume_h(int64_t id) { return _lw_h(_coro_resume(_lw_cstr(id))); }
 int64_t _lw_cal_hijri_h(int64_t t) { return _lw_h(_rt_calendario_hijri((int64_t)_asf(_lw_u(t)))); }
 int64_t _lw_cal_persa_h(int64_t t) { return _lw_h(_rt_calendario_persa((int64_t)_asf(_lw_u(t)))); }
 int64_t _lw_time_now_h(void) { return _lw_h(_time_now()); }
@@ -5930,8 +6140,6 @@ pub fn lw_shim_source_for(program: &Program) -> String {
     let mut s = lw_shim_base();
     s.push_str("\n/* v3.5.17: hilos reales (Cranelift) — tabla _lft */\n");
     s.push_str("static void _init(void) {}\n");
-    // v3.5.30: default de _call_by_name (sin tablas _lfn en este shim).
-    s.push_str("static Val _call_by_name(const char* nm) { (void)nm; return _v_void(); }\n");
     let mut fnames: Vec<&String> = program.funcs.keys().collect();
     fnames.sort();
     for n in &fnames {
@@ -5941,6 +6149,7 @@ pub fn lw_shim_source_for(program: &Program) -> String {
         s.push_str(
             "static Val _call_by_name_thread(const char* nm) { (void)nm; return _v_void(); }\n",
         );
+        s.push_str("static Val _call_by_name(const char* nm) { (void)nm; return _v_void(); }\n");
         return s;
     }
     s.push_str("static int64_t (*_lft_ptrs[])(void) = {\n");
@@ -5955,6 +6164,12 @@ pub fn lw_shim_source_for(program: &Program) -> String {
     s.push_str("};\n");
     s.push_str(&format!(
         "static Val _call_by_name_thread(const char* nm) {{\n  for (int _i = 0; _i < {}; _i++) if (!strcmp(_lft_names[_i], nm)) return _lw_unbox(_lft_ptrs[_i]());\n  return _v_void();\n}}\n",
+        fnames.len()
+    ));
+    // v3.130.6 (t20): _call_by_name (corutinas) usa la MISMA tabla _lft —
+    // antes era stub void y el cuerpo de la corutina nunca corría.
+    s.push_str(&format!(
+        "static Val _call_by_name(const char* nm) {{\n  if (nm && !strncmp(nm, \"__nativo_privado\", 16)) {{ fprintf(stderr, \"Función nativa privada: %s\\n\", nm); exit(1); }}\n  for (int _i = 0; _i < {}; _i++) if (!strcmp(_lft_names[_i], nm)) return _lw_unbox(_lft_ptrs[_i]());\n  return _v_void();\n}}\n",
         fnames.len()
     ));
     s
@@ -9664,11 +9879,13 @@ fn emit_func(
                         "  {{ Val _t[{}]; for (int _k = {} - 1; _k >= 0; _k--) _t[_k] = POP(); Val _nm = POP();\n",
                         na, na
                     ));
-                    s.push_str(&format!(
-                        "    int _pc = _parcnt(_nm.s); if (_pc > {}) _pc = {};\n",
-                        na, na
-                    ));
-                    s.push_str("    for (int _k2 = 0; _k2 < _pc; _k2++) gv[_fv(_par(_nm.s, _k2))] = _dcp(_t[_k2]);\n");
+                    // v3.130.6 (t20): staging para _ft_/__lumen_ft_
+                    // (lee lw_thr_args → slots estáticos). El binding previo
+                    // gv[_fv(_par(...))] usaba el índice de REGISTRO (runtime)
+                    // y escribía en un slot distinto al que lee el cuerpo
+                    // (gv[2]) → params en 0 / mensajes perdidos.
+                    s.push_str(&format!("    int _pc = {};\n", na));
+                    s.push_str("    _lw_coro_stage(_t, _pc);\n");
                     s.push_str("    PUSH(_coro_create(_nm.s)); }\n");
                 } else if n == "__coro_ceder" || n == "__coro_yield" {
                     s.push_str("  PUSH(_coro_cede());\n");
