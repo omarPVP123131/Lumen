@@ -63,6 +63,11 @@ pub enum Instr {
     /// (espejo de ArrayPushVar; la VM hace pop del receptor obsoleto antes
     /// de mutar para que Arc::make_mut no clone el Vec entero por escritura).
     ArraySetVar(String),
+    /// v3.130.7 (paridad de recursos): `d = __map_poner(d, k, v)` in-place
+    /// sobre el slot. El backend C libera el buffer viejo (realloc) →
+    /// O(n) de memoria en vez de O(n²); la VM ya usa ImMap persistente.
+    /// Pila: receptor, k, v → escribe el slot (como ArraySetVar).
+    MapSetVar(String),
     StructNew(String, usize),
     StructGet,
     StructSet,

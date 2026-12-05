@@ -42,6 +42,27 @@ pub fn lower_arraysetvar(program: &Program) -> Program {
     p
 }
 
+/// v3.130.7: `MapSetVar(n)` → `Call("__map_poner", 3) + Store(n)` (la pila
+/// ya lleva receptor, k, v). El backend C NO llama a este lower: emite
+/// `_map_set_ip` in-place (paridad de memoria). LLVM/Cranelift sí bajan a la
+/// forma canónica.
+pub fn lower_mapsetvar(program: &Program) -> Program {
+    let mut p = program.clone();
+    for func in p.funcs.values_mut() {
+        let mut out: Vec<Instr> = Vec::with_capacity(func.instrs.len() + 8);
+        for ins in func.instrs.drain(..) {
+            if let Instr::MapSetVar(n) = ins {
+                out.push(Instr::Call("__map_poner".into(), 3));
+                out.push(Instr::Store(n));
+            } else {
+                out.push(ins);
+            }
+        }
+        func.instrs = out;
+    }
+    p
+}
+
 pub fn take_unsupported_builtins() -> Vec<String> {
     if let Ok(mut list) = UNSUPPORTED_BUILTINS.lock() {
         std::mem::take(&mut *list)
@@ -346,6 +367,9 @@ fn instr_depth_delta(ins: &Instr) -> i32 {
         Instr::ArraySet => -2,
         // v3.5.40: ArraySetVar equivale al par canónico ArraySet + Store.
         Instr::ArraySetVar(_) => -3,
+        // v3.130.7: MapSetVar ≈ Call(__map_poner,3) + Store → neto -2 con
+        // write-back; modelado como -3 (receptor+k+v) como ArraySetVar.
+        Instr::MapSetVar(_) => -3,
         Instr::ArrayLen => 0,
         Instr::StructNew(_, n) => 1 - 2 * (*n as i32),
         Instr::StructGet => -1,
@@ -413,7 +437,12 @@ fn compute_captures(
         let mut m: HashMap<String, String> = HashMap::new();
         for ins in &func.instrs {
             let refs: Vec<&String> = match ins {
-                Instr::Load(n) | Instr::Store(n) | Instr::ArrayPushVar(n) | Instr::MakeRef(n) => {
+                Instr::Load(n)
+                | Instr::Store(n)
+                | Instr::ArrayPushVar(n)
+                | Instr::ArraySetVar(n)
+                | Instr::MapSetVar(n)
+                | Instr::MakeRef(n) => {
                     vec![n]
                 }
                 _ => vec![],
@@ -485,6 +514,8 @@ fn program_global_names(program: &Program) -> std::collections::HashSet<String> 
                 | Instr::Store(n)
                 | Instr::StoreLocal(n)
                 | Instr::ArrayPushVar(n)
+                | Instr::ArraySetVar(n)
+                | Instr::MapSetVar(n)
                 | Instr::MakeRef(n) => {
                     used_elsewhere.insert(n.clone());
                 }
@@ -995,6 +1026,7 @@ impl AotCompiler {
 
     pub fn compile(mut self, program: &Program) -> ObjectProduct {
         let program = lower_arraysetvar(program);
+        let program = lower_mapsetvar(&program);
         for (name, func) in &program.funcs {
             self.declare(name, func);
         }
@@ -1437,6 +1469,8 @@ impl AotCompiler {
                 | Instr::Store(n)
                 | Instr::StoreLocal(n)
                 | Instr::ArrayPushVar(n)
+                | Instr::ArraySetVar(n)
+                | Instr::MapSetVar(n)
                     if !used_names.iter().any(|x| x == n) =>
                 {
                     used_names.push(n.clone());
@@ -3886,6 +3920,7 @@ fn string_builtin(name: &str) -> bool {
 
 pub fn llvm_supported(program: &Program) -> Vec<String> {
     let program = lower_arraysetvar(program);
+    let program = lower_mapsetvar(&program);
     let mut bad = cranelift_supported(&program);
     // v3.5.17: el emisor LLVM aún no mapea los builtins de hilos (solo
     // Cranelift los tiene); rechazo explícito para no compilar hilos mudos.
@@ -3981,6 +4016,7 @@ pub fn llvm_supported(program: &Program) -> Vec<String> {
 /// builtins sin helper asignado.
 pub fn cranelift_supported(program: &Program) -> Vec<String> {
     let program = lower_arraysetvar(program);
+    let program = lower_mapsetvar(&program);
     let mut bad: Vec<String> = Vec::new();
     let mut note = |f: &str| {
         if !bad.iter().any(|x| x == f) {
@@ -4007,6 +4043,7 @@ pub fn cranelift_supported(program: &Program) -> Vec<String> {
 
 pub fn compile_to_llvm_ir(program: &Program) -> String {
     let program = lower_arraysetvar(program);
+    let program = lower_mapsetvar(&program);
     // v3.5.7: backend LLVM IR textual con el MISMO modelo de handles opacos
     // que el backend Cranelift (runtime _lw_*). Paridad de cobertura.
     // v3.130.6 (t06): capturas para el snapshot de closures (FuncRef).
@@ -4306,6 +4343,8 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                 | Instr::Store(n)
                 | Instr::StoreLocal(n)
                 | Instr::ArrayPushVar(n)
+                | Instr::ArraySetVar(n)
+                | Instr::MapSetVar(n)
                     if !used_names.iter().any(|x| x == n) =>
                 {
                     used_names.push(n.clone());
@@ -5857,6 +5896,7 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
 
 pub fn compile_to_object(program: &Program, output: &str) -> Result<(), String> {
     let program = lower_arraysetvar(program);
+    let program = lower_mapsetvar(&program);
     let compiler = AotCompiler::new();
     let product = compiler.compile(&program);
     let obj = &product.object;
@@ -6667,6 +6707,7 @@ pub fn lw_shim_source() -> String {
 /// `_call_by_name_thread` (lumen_rt.h) en cada hilo hijo.
 pub fn lw_shim_source_for(program: &Program) -> String {
     let program = lower_arraysetvar(program);
+    let program = lower_mapsetvar(&program);
     let mut s = lw_shim_base();
     s.push_str("\n/* v3.5.17: hilos reales (Cranelift) — tabla _lft */\n");
     s.push_str("static void _init(void) {}\n");
@@ -7153,6 +7194,8 @@ pub fn compile_to_c(program: &Program) -> String {
                 | Instr::Store(_)
                 | Instr::StoreLocal(_)
                 | Instr::ArrayPushVar(_)
+                | Instr::ArraySetVar(_)
+                | Instr::MapSetVar(_)
                 | Instr::MakeRef(_) => {
                     if let Some(k) = plan.get(&i) {
                         // v3.5.21: los LOCALES enteros promovidos no viven en
@@ -7578,7 +7621,12 @@ fn plan_var_keys(
                     plan.insert(i, key);
                 }
             }
-            Instr::Load(n) | Instr::Store(n) | Instr::ArrayPushVar(n) | Instr::MakeRef(n) => {
+            Instr::Load(n)
+            | Instr::Store(n)
+            | Instr::ArrayPushVar(n)
+            | Instr::ArraySetVar(n)
+            | Instr::MapSetVar(n)
+            | Instr::MakeRef(n) => {
                 let key = resolve(&scopes, n).unwrap_or_else(|| n.to_string());
                 plan.insert(i, key);
             }
@@ -7684,7 +7732,8 @@ fn collect_ref_args(
                 st.push(None);
             }
             // v3.5.40: par canónico ArraySet + Store.
-            Instr::ArraySetVar(_) => {
+            // v3.130.7: MapSetVar → Call(__map_poner,3) + Store (mismo perfil).
+            Instr::ArraySetVar(_) | Instr::MapSetVar(_) => {
                 if !popn(&mut st, 3) {
                     break;
                 }
@@ -7932,6 +7981,8 @@ fn instr_pops_pushes(ins: &Instr) -> (usize, usize) {
         Instr::ArraySet => (3, 1),
         // v3.5.40: par canónico ArraySet(3,1) + Store(1,0).
         Instr::ArraySetVar(_) => (4, 1),
+        // v3.130.7: par canónico Call(3,1) + Store(1,0).
+        Instr::MapSetVar(_) => (4, 1),
         Instr::ArrayLen => (1, 1),
         Instr::StructNew(_, n) => (2 * *n, 1),
         Instr::StructGet => (2, 1),
@@ -9031,7 +9082,12 @@ fn no_mutate_analysis(program: &Program) -> std::collections::HashSet<String> {
         let mut vstack: Vec<u8> = Vec::new(); // 1 = valor viene de MakeRef
         for ins in &func.instrs {
             match ins {
-                Instr::ArrayPushVar(_) | Instr::ArraySet | Instr::StructSet | Instr::MakeRef(_) => {
+                Instr::ArrayPushVar(_)
+                | Instr::ArraySetVar(_)
+                | Instr::MapSetVar(_)
+                | Instr::ArraySet
+                | Instr::StructSet
+                | Instr::MakeRef(_) => {
                     direct = true;
                 }
                 _ => {}
@@ -9556,7 +9612,11 @@ fn emit_func(
     let mut last_uses: HashMap<String, usize> = HashMap::new();
     for (i2, ins2) in instrs_all.iter().enumerate() {
         match ins2 {
-            Instr::Load(n) | Instr::MakeRef(n) | Instr::ArrayPushVar(n) => {
+            Instr::Load(n)
+            | Instr::MakeRef(n)
+            | Instr::ArrayPushVar(n)
+            | Instr::ArraySetVar(n)
+            | Instr::MapSetVar(n) => {
                 let k = var_at(i2, n.as_str());
                 if !cap_keys.contains(&k) {
                     last_uses.insert(k, i2);
@@ -10772,6 +10832,18 @@ fn emit_func(
                 s.push_str("  { Val _x = POP(); Val _i = POP(); Val _a = POP(); PUSH(_arr_set(_a, _i.i, _x)); }\n");
                 s.push_str(&format!(
                     "  {{ Val _sv_ = POP(); if ({vn}.t == T_PTR && {vn}.p) *{vn}.p = _sv_; else {vn} = _sv_; }}\n",
+                    vn = vn
+                ));
+            }
+            Instr::MapSetVar(vname) => {
+                // v3.130.7 (paridad de recursos): mutación in-place del slot
+                // con _map_set_ip (realloc libera el buffer viejo → O(n) de
+                // memoria en vez de O(n²)). El write-back va directo al slot
+                // (sin PUSH/POP extra): _map_set_ip devuelve el Val mutado.
+                let k = var_at(i, vname);
+                let vn = pvmap.get(&k).cloned().unwrap_or_else(|| slot_of(i, vname));
+                s.push_str(&format!(
+                    "  {{ Val _x = POP(); Val _k = POP(); Val _m = POP(); _m = _map_set_ip(_m, _k, _x); if ({vn}.t == T_PTR && {vn}.p) *{vn}.p = _m; else {vn} = _m; }}\n",
                     vn = vn
                 ));
             }

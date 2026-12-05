@@ -512,6 +512,22 @@ impl Codegen {
                     .instructions
                     .push(Instruction::WithIdx(Opcode::ArraySetVar, idx));
             }
+            Instr::MapSetVar(name) => {
+                // Expansión canónica: Call(__map_poner, 3) + Store — la VM
+                // ya tiene el builtin; el ganador de memoria es el backend C.
+                let idx = self.intern_name("__map_poner");
+                self.bytecode
+                    .instructions
+                    .push(Instruction::WithIdx(Opcode::Call, idx));
+                let num_idx = self.intern_num(3.0);
+                self.bytecode
+                    .instructions
+                    .push(Instruction::WithIdx(Opcode::Nop, num_idx));
+                let sidx = self.intern_name(name);
+                self.bytecode
+                    .instructions
+                    .push(Instruction::WithIdx(Opcode::Store, sidx));
+            }
             Instr::StructNew(name, count) => {
                 let idx = self.intern_string(name);
                 self.bytecode
@@ -606,6 +622,10 @@ fn instr_count(instr: &Instr) -> usize {
     match instr {
         Instr::Label(_) | Instr::Phi(_, _) | Instr::Read | Instr::Nop | Instr::Line(_) => 0,
         Instr::Call(_, _) => 2,
+        // MapSetVar se expande a Call(__map_poner) + Nop(argc) + Store (3).
+        // Contarlo como 1 desalineaba los labels posteriores → saltos de
+        // bucle incorrectos (loop infinito en `x = __map_poner(...)`).
+        Instr::MapSetVar(_) => 3,
         Instr::ArrayNew(_) => 1,
         Instr::TupleNew(_) => 1,
         Instr::TupleAccess(_) => 1,

@@ -440,6 +440,23 @@ impl IRBuilder {
     fn gen_stmt(&mut self, stmt: &Stmt) {
         match stmt {
             Stmt::Assignment { name, value, .. } => {
+                // v3.130.7 (paridad de recursos): `d = __map_poner(d, k, v)`
+                // → MapSetVar in-place en el slot (evita O(n²) de memoria
+                // en AOT-C: el buffer viejo se libera con realloc).
+                if let Expr::Call { callee, args, .. } = value.as_ref() {
+                    if let Expr::Ident { name: fname, .. } = callee.as_ref() {
+                        if matches!(fname.as_str(), "__map_poner" | "__map_set")
+                            && args.len() == 3
+                            && matches!(&args[0], Expr::Ident { name: an, .. } if an == name)
+                        {
+                            self.gen_expr(&args[0]); // receptor (Load)
+                            self.gen_expr(&args[1]); // k
+                            self.gen_expr(&args[2]); // v
+                            self.emit(Instr::MapSetVar(name.clone()));
+                            return;
+                        }
+                    }
+                }
                 self.gen_expr(value);
                 self.emit(Instr::Store(name.clone()));
             }
@@ -2859,4 +2876,5 @@ imprimir(x);";
         assert!(matches!(func.instrs[2], Instr::Nop));
         assert!(matches!(func.instrs[3], Instr::Store(_)));
     }
+
 }

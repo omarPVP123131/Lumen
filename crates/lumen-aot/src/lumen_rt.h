@@ -1186,6 +1186,32 @@ static Val _map_set(Val m, Val k, Val x) {
   nv.items = ni; nv.argc = n + 1;
   return nv;
 }
+/* v3.130.7 (paridad de recursos): mutación in-place del slot para MapSetVar
+   (`d = __map_poner(d, k, v)`). El buffer es dueño exclusivo del slot (los
+   demás Stores y args de llamada se deep-copian vía _dcp), igual que
+   _arr_push_ip. Reemplazar clave existente: 0 allocs. Insertar: realloc
+   libera el buffer viejo si se mueve → O(n) de memoria en vez de O(n²)
+   (antes cada inserción copiaba el mapa completo y el buffer anterior quedaba
+   huérfano — AUDITORIA_V39424 ítem 8). */
+static Val _map_set_ip(Val m, Val k, Val x) {
+  if (m.t != T_MAP) return _map_set(m, k, x);
+  int n = m.argc;
+  /* Semántica de valor en el write-back (MapSetVar no pasa por Store+_dcp). */
+  x = _dcp(x);
+  for (int i = 0; i < n; i++) {
+    if (_eq(m.items[2 * i], k)) {
+      m.items[2 * i + 1] = x;
+      return m;
+    }
+  }
+  Val* ni = (Val*)realloc(m.items, sizeof(Val) * (size_t)(n + 1) * 2);
+  if (!ni) return m; /* OOM: conserva el mapa anterior (pierde el set) */
+  ni[2 * n] = _dcp(k);
+  ni[2 * n + 1] = x;
+  m.items = ni;
+  m.argc = n + 1;
+  return m;
+}
 static Val _map_get(Val m, Val k) {
   for (int i = 0; i < m.argc; i++) if (_eq(m.items[2 * i], k)) return m.items[2 * i + 1];
   return _v_void();

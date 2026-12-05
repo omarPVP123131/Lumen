@@ -290,6 +290,10 @@ fn optimize_func(func: &mut Func) {
                     // v3.5.40: consume 3 (receptor obsoleto + índice + valor)
                     // y no empuja nada (muta el slot in-place).
                     Instr::ArraySetVar(_) => -3,
+                    // v3.130.7: receptor + k + v → write-back al slot (neto -2
+                    // con el push del write-back: -3+1; aquí modelamos -3
+                    // como ArraySetVar para el análisis de nombres).
+                    Instr::MapSetVar(_) => -3,
                     Instr::StructGet => -1,
                     Instr::StructSet => -2,
                     Instr::MakeRef(_) => 1,
