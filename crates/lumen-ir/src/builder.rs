@@ -603,65 +603,10 @@ impl IRBuilder {
                 arr, index, value, ..
             } => {
                 // `m[i][j] = v`, `x.campo[i] = v` o `a[i] = v`
-                if let Expr::Index {
-                    expr: base,
-                    index: outer_idx,
-                    ..
-                } = arr.as_ref()
-                {
-                    // `m[i][j] = v` — 2D array mutation with write-back
-                    self.gen_expr(base);
-                    self.gen_expr(outer_idx);
-                    self.gen_expr(base);
-                    self.gen_expr(outer_idx);
-                    self.emit(Instr::ArrayGet);
-                    self.gen_expr(index);
-                    self.gen_expr(value);
-                    self.emit(Instr::ArraySet);
-                    self.emit(Instr::ArraySet);
-                    if let Expr::Ident { name, .. } = base.as_ref() {
-                        self.emit(Instr::Store(name.clone()));
-                    }
-                } else if let Expr::FieldAccess {
-                    expr: base,
-                    field: struct_field,
-                    ..
-                } = arr.as_ref()
-                {
-                    // `x.campo[i] = v` — struct field array element mutation with write-back
-                    self.gen_expr(base);
-                    self.emit(Instr::ConstStr(struct_field.clone()));
-                    self.gen_expr(base);
-                    self.emit(Instr::ConstStr(struct_field.clone()));
-                    self.emit(Instr::StructGet);
-                    self.gen_expr(index);
-                    self.gen_expr(value);
-                    self.emit(Instr::ArraySet);
-                    self.emit(Instr::StructSet);
-                    if let Expr::Ident { name, .. } = base.as_ref() {
-                        self.emit(Instr::Store(name.clone()));
-                    }
-                } else {
-                    // `a[i] = v` — si la base es una VARIABLE simple, mutar
-                    // el slot in-place con ArraySetVar (v3.5.40): el handler
-                    // hace pop del receptor obsoleto antes de mutar, así
-                    // Arc::make_mut no clona el Vec entero por escritura
-                    // (O(n²) → O(n) en cribas; COW idéntico si hay alias).
-                    match arr.as_ref() {
-                        Expr::Ident { name, .. } => {
-                            self.gen_expr(arr);
-                            self.gen_expr(index);
-                            self.gen_expr(value);
-                            self.emit(Instr::ArraySetVar(name.clone()));
-                        }
-                        _ => {
-                            self.gen_expr(arr);
-                            self.gen_expr(index);
-                            self.gen_expr(value);
-                            self.emit(Instr::ArraySet);
-                        }
-                    }
-                }
+                // v3.130.6 (deuda paridad t03): write-back general para
+                // cadenas de profundidad N (antes solo 1-2 niveles; el
+                // nivel extra mutaba un clone descartado).
+                self.gen_array_set(arr, index, value);
             }
             Stmt::Expr { expr, .. } => {
                 self.gen_expr(expr);
@@ -902,6 +847,97 @@ impl IRBuilder {
             Stmt::InlineRust { code, .. } => {
                 self.emit(Instr::ConstStr(code.clone()));
                 self.emit(Instr::Call("__ffi_rust_eval".to_string(), 1));
+            }
+        }
+    }
+
+    /// Temp local sintético (`__as_N`).
+    fn fresh_temp(&mut self, prefix: &str) -> String {
+        let t = format!("{prefix}_{}", self.temp_counter);
+        self.temp_counter += 1;
+        t
+    }
+
+    /// `arr[index] = value` con write-back a la raíz (t03).
+    ///
+    /// - `Ident` → ArraySetVar (in-place, v3.5.40).
+    /// - `Index` con base Ident → patrón 2D verificado (doble ArraySet +
+    ///   Store).
+    /// - `Index` con base compleja → temp: se lee la cadena a un temp, se
+    ///   muta el temp in-place y se reescribe `base[oi] = temp` en
+    ///   RECURSIÓN (la profundidad baja en cada llamada hasta llegar a
+    ///   base Ident/FieldAccess).
+    /// - `FieldAccess` → StructGet/ArraySet/StructSet (existente).
+    fn gen_array_set(&mut self, arr: &Expr, index: &Expr, value: &Expr) {
+        match arr {
+            Expr::Index {
+                expr: base,
+                index: outer_idx,
+                ..
+            } => {
+                if let Expr::Ident { name, .. } = base.as_ref() {
+                    // `m[i][j] = v` — 2D array mutation with write-back
+                    self.gen_expr(base);
+                    self.gen_expr(outer_idx);
+                    self.gen_expr(base);
+                    self.gen_expr(outer_idx);
+                    self.emit(Instr::ArrayGet);
+                    self.gen_expr(index);
+                    self.gen_expr(value);
+                    self.emit(Instr::ArraySet);
+                    self.emit(Instr::ArraySet);
+                    self.emit(Instr::Store(name.clone()));
+                } else {
+                    // Cadena profunda (t03: cubo[0][1][0] = 300):
+                    // temp = arr; temp[index] = value; base[oi] = temp.
+                    let tmp = self.fresh_temp("__as");
+                    self.gen_expr(arr); // lectura completa (clone)
+                    self.emit(Instr::Store(tmp.clone()));
+                    self.emit(Instr::Load(tmp.clone()));
+                    self.gen_expr(index);
+                    self.gen_expr(value);
+                    self.emit(Instr::ArraySetVar(tmp.clone()));
+                    // write-back: `base[oi] = temp`
+                    let v = Expr::Ident {
+                        name: tmp,
+                        span: arr.span(),
+                    };
+                    self.gen_array_set(base, outer_idx, &v);
+                }
+            }
+            Expr::FieldAccess {
+                expr: base,
+                field: struct_field,
+                ..
+            } => {
+                // `x.campo[i] = v` — struct field array element mutation with write-back
+                self.gen_expr(base);
+                self.emit(Instr::ConstStr(struct_field.clone()));
+                self.gen_expr(base);
+                self.emit(Instr::ConstStr(struct_field.clone()));
+                self.emit(Instr::StructGet);
+                self.gen_expr(index);
+                self.gen_expr(value);
+                self.emit(Instr::ArraySet);
+                self.emit(Instr::StructSet);
+                if let Expr::Ident { name, .. } = base.as_ref() {
+                    self.emit(Instr::Store(name.clone()));
+                }
+            }
+            Expr::Ident { name, .. } => {
+                // `a[i] = v` — mutar el slot in-place con ArraySetVar
+                // (v3.5.40): pop del receptor obsoleto → Arc::make_mut sin
+                // clonar el Vec entero (O(n²) → O(n); COW si hay alias).
+                self.gen_expr(arr);
+                self.gen_expr(index);
+                self.gen_expr(value);
+                self.emit(Instr::ArraySetVar(name.clone()));
+            }
+            _ => {
+                self.gen_expr(arr);
+                self.gen_expr(index);
+                self.gen_expr(value);
+                self.emit(Instr::ArraySet);
             }
         }
     }
@@ -1509,9 +1545,38 @@ impl IRBuilder {
                     }
                     self.emit(Instr::Call(fname, args.len() + 1));
                 } else {
-                    self.gen_expr(expr);
                     match method.as_str() {
-                        "agregar" | "push" => {
+                        "agregar" | "push"
+                            if var_name.is_none()
+                                && matches!(expr.as_ref(), Expr::Index { .. }) =>
+                        {
+                            // t03: receptor anidado `cubo[i][j].agregar(v)` —
+                            // el ArrayPush sobre el clone se descartaba. Temp:
+                            // t = receptor; push in-place en t; base[oi] = t.
+                            let tmp = self.fresh_temp("__ap");
+                            self.gen_expr(expr); // lectura de la cadena
+                            self.emit(Instr::Store(tmp.clone()));
+                            self.emit(Instr::Load(tmp.clone()));
+                            for arg in args {
+                                self.gen_expr(arg);
+                            }
+                            self.emit(Instr::ArrayPushVar(tmp.clone()));
+                            if let Expr::Index {
+                                expr: base,
+                                index: outer_idx,
+                                ..
+                            } = expr.as_ref()
+                            {
+                                let v = Expr::Ident {
+                                    name: tmp,
+                                    span: expr.span(),
+                                };
+                                self.gen_array_set(base, outer_idx, &v);
+                            }
+                        }
+                        m @ ("agregar" | "push") => {
+                            let _ = m;
+                            self.gen_expr(expr);
                             for arg in args {
                                 self.gen_expr(arg);
                             }
@@ -1523,9 +1588,12 @@ impl IRBuilder {
                             }
                         }
                         "largo" | "len" | "length" => {
+                            self.gen_expr(expr);
                             self.emit(Instr::ArrayLen);
                         }
-                        _ => {}
+                        _ => {
+                            self.gen_expr(expr);
+                        }
                     }
                 }
             }
