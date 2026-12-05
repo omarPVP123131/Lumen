@@ -40,7 +40,10 @@ jobs:
           done
           curl -fsSL -o SHA256SUMS.txt "https://github.com/${{ github.repository }}/releases/download/${TAG}/SHA256SUMS.txt"
           sha256sum -c SHA256SUMS.txt --ignore-missing
-          for s in linux-x64-v2 linux-x64-baseline linux-x64-musl; do
+          # linux-x64 (v3) TAMBIÉN debe extraerse: el bench lo referencia como
+          # v3=bn/lumen-${TAG}-linux-x64/lumen — sin él, ci_bench_niveles.py
+          # sale con "binario no encontrado" → exit 2 (nightly #2,0s).
+          for s in linux-x64 linux-x64-v2 linux-x64-baseline linux-x64-musl; do
             tar -xzf "lumen-${TAG}-${s}.tar.gz"
           done
 
