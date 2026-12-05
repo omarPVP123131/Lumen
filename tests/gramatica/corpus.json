@@ -2321,30 +2321,24 @@
       "scope": "parser-only"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E012"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_ident_campo.nv",
       "id": "ident_generico_ident_campo",
       "roundtrip": true,
       "scope": "subset"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E011"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_T_firma_declarada.nv",
       "id": "ident_generico_T_firma_declarada",
       "roundtrip": true,
       "scope": "subset"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E011"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_T_firma_libre.nv",
       "id": "ident_generico_T_firma_libre",
       "roundtrip": true,
@@ -2361,10 +2355,8 @@
       "scope": "parser-only"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E012"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_cierre_compacto.nv",
       "id": "ident_generico_cierre_compacto",
       "roundtrip": true,
@@ -2381,7 +2373,7 @@
     {
       "accept": false,
       "expected_codes": [
-        "E012"
+        "E070"
       ],
       "file": "rechazar/ident_generico_opcional_directo.nv",
       "id": "ident_generico_opcional_directo",
@@ -2439,8 +2431,10 @@
       "scope": "parser-only"
     },
     {
-      "accept": true,
-      "expected_codes": [],
+      "accept": false,
+      "expected_codes": [
+        "E070"
+      ],
       "file": "rechazar/ident_especializacion_builtin_sin_llamada.nv",
       "id": "ident_especializacion_builtin_sin_llamada",
       "roundtrip": false,
@@ -2487,10 +2481,8 @@
       "scope": "parser-only"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E020"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_cast_generico_ident.nv",
       "id": "ident_cast_generico_ident",
       "roundtrip": true,
@@ -2523,18 +2515,18 @@
       "scope": "parser-only"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E012"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_generico_T_campo_estructura.nv",
       "id": "ident_generico_T_campo_estructura",
       "roundtrip": true,
       "scope": "subset"
     },
     {
-      "accept": true,
-      "expected_codes": [],
+      "accept": false,
+      "expected_codes": [
+        "E011"
+      ],
       "file": "rechazar/ident_generico_coma_final.nv",
       "id": "ident_generico_coma_final",
       "roundtrip": false,
@@ -2563,7 +2555,7 @@
     {
       "accept": false,
       "expected_codes": [
-        "E024"
+        "E070"
       ],
       "file": "rechazar/ident_generico_cierre_extra.nv",
       "id": "ident_generico_cierre_extra",
@@ -2605,20 +2597,16 @@
       "scope": "parser-only"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E020"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/ident_nominal_opcional_receptor_metodo.nv",
       "id": "ident_nominal_opcional_receptor_metodo",
       "roundtrip": true,
       "scope": "subset"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E011"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/fase1b_firma_nominal_anidada.nv",
       "id": "fase1b_firma_nominal_anidada",
       "roundtrip": true,
@@ -2633,20 +2621,16 @@
       "scope": "subset"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E020"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/fase1b_metodo_nombre_tipo.nv",
       "id": "fase1b_metodo_nombre_tipo",
       "roundtrip": true,
       "scope": "subset"
     },
     {
-      "accept": false,
-      "expected_codes": [
-        "E020"
-      ],
+      "accept": true,
+      "expected_codes": [],
       "file": "aceptar/fase1b_impl_primer_nominal.nv",
       "id": "fase1b_impl_primer_nominal",
       "roundtrip": true,
