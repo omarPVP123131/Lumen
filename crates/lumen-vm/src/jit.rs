@@ -1455,6 +1455,33 @@ impl VmJit {
         if !self.should_try(func_idx) {
             return;
         }
+        // v3.130.6 (deuda paridad t07): las funciones con llamada dinámica
+        // (CallValue — closures de primera clase, ej. `retornar f(v)` con
+        // f: cualquiera) devuelven VOID al compilarse (ni tier1 ni tier2
+        // implementan el dispatch de closures). Se marcan fallidas y
+        // quedan en el intérprete — paridad por encima de velocidad.
+        {
+            let (s, e) = body_range(bc, func_idx);
+            let has_dyn_call = bc.instructions[s..e.min(bc.instructions.len())]
+                .iter()
+                .any(|ins| {
+                    matches!(
+                        ins,
+                        Instruction::WithIdx(Opcode::CallValue, _)
+                            | Instruction::Simple(Opcode::CallValue)
+                    )
+                });
+            if has_dyn_call {
+                self.failed[func_idx] = true;
+                if std::env::var_os("LUMEN_JIT_LOG").is_some() {
+                    eprintln!(
+                        "[jit] ⏭️ '{}' contiene CallValue → intérprete (t07)",
+                        bc.funcs[func_idx].name
+                    );
+                }
+                return;
+            }
+        }
         // v3.5.34 (Tier-R): recursión auto-nativa en registros — funciones
         // auto-recursivas puras (fib) NO pagan frame ni shims por nivel.
         if self.tier2.is_some() {
