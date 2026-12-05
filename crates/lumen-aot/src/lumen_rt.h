@@ -397,6 +397,19 @@ LW_HOT int _truthy(Val v) {
   }
 }
 
+/* v3.130.6 (deuda paridad t22): shifts CON RANGO — la VM lanza
+   "Desplazamiento N fuera de rango (0-63)" para bits <0 o >63
+   (Opcode::ShiftLeft/ShiftRight); el %&63 anterior enmascaraba el error. */
+static long long _sh_check(long long x, long long y, int left) {
+  if (y < 0 || y > 63) {
+    char eb[80];
+    snprintf(eb, sizeof eb, "Desplazamiento %lld fuera de rango (0-63)", (long long)y);
+    _rt_throw(eb);
+    return 0;
+  }
+  return left ? (long long)((uint64_t)x << (unsigned)y) : (x >> y);
+}
+
 static Val _arith(int op, Val a, Val b) {
   int isf = a.t == T_FLT || b.t == T_FLT;
   if (!isf) {
@@ -406,7 +419,13 @@ static Val _arith(int op, Val a, Val b) {
       case 3: return _v_int(x - y);
       case 4: return _v_int(x * y);
       case 5: if (!y) { _rt_throw("Error: Division por cero"); return _v_void(); } if (x == INT64_MIN && y == -1) return _v_int(x); return _v_int(x / y);
-      case 6: if (!y) { _rt_throw("Error: Division por cero"); return _v_void(); } if (x == INT64_MIN && y == -1) return _v_int(0); return _v_int(x % y);
+      case 6: { if (!y) { _rt_throw("Error: Division por cero"); return _v_void(); } if (x == INT64_MIN && y == -1) return _v_int(0);
+        /* v3.130.6 (deuda paridad t23): rem_euclid — paridad con la VM
+           (x.rem_euclid(y)), NO el % truncante de C. En el borde
+           y == INT64_MIN, abs() envuelve (paridad con Rust release). */
+        long long r = x % y;
+        if (r < 0) { long long ay = (y == INT64_MIN) ? y : (y < 0 ? -y : y); r += ay; }
+        return _v_int(r); }
     }
     return _v_int(0);
   }
@@ -431,7 +450,10 @@ LW_HOT Val _bin(int op, Val a, Val b) {
       case 3:  return (Val){.i = x - y, .t = T_INT};
       case 4:  return (Val){.i = x * y, .t = T_INT};
       case 5:  if (!y) { _rt_throw("Error: Division por cero"); return _v_void(); } if (x == INT64_MIN && y == -1) return (Val){.i = x, .t = T_INT}; return (Val){.i = x / y, .t = T_INT};
-      case 6:  if (!y) { _rt_throw("Error: Division por cero"); return _v_void(); } if (x == INT64_MIN && y == -1) return (Val){.i = 0, .t = T_INT}; return (Val){.i = x % y, .t = T_INT};
+      case 6:  { if (!y) { _rt_throw("Error: Division por cero"); return _v_void(); } if (x == INT64_MIN && y == -1) return (Val){.i = 0, .t = T_INT};
+        long long r = x % y;
+        if (r < 0) { long long ay = (y == INT64_MIN) ? y : (y < 0 ? -y : y); r += ay; }
+        return (Val){.i = r, .t = T_INT}; }
       case 7:  return (Val){.i = (x == y), .t = T_BOL};
       case 8:  return (Val){.i = (x != y), .t = T_BOL};
       case 9:  return (Val){.i = (x < y), .t = T_BOL};
@@ -442,8 +464,8 @@ LW_HOT Val _bin(int op, Val a, Val b) {
       case 14: return (Val){.i = (x != 0 || y != 0), .t = T_BOL};
       case 15: return (Val){.i = x | y, .t = T_INT};
       case 16: return (Val){.i = x & y, .t = T_INT};
-      case 17: return (Val){.i = x << y, .t = T_INT};
-      case 18: return (Val){.i = x >> y, .t = T_INT};
+      case 17: return (Val){.i = _sh_check(x, y, 1), .t = T_INT};
+      case 18: return (Val){.i = _sh_check(x, y, 0), .t = T_INT};
       case 19: return (Val){.i = x ^ y, .t = T_INT};
     }
   }
@@ -479,8 +501,8 @@ LW_HOT Val _bin(int op, Val a, Val b) {
     case 14: return _v_bool(_truthy(a) || _truthy(b));
     case 15: return _v_int((int64_t)_asf(a) | (int64_t)_asf(b));
     case 16: return _v_int((int64_t)_asf(a) & (int64_t)_asf(b));
-    case 17: return _v_int((int64_t)_asf(a) << (int64_t)_asf(b));
-    case 18: return _v_int((int64_t)_asf(a) >> (int64_t)_asf(b));
+    case 17: return _v_int(_sh_check((int64_t)_asf(a), (int64_t)_asf(b), 1));
+    case 18: return _v_int(_sh_check((int64_t)_asf(a), (int64_t)_asf(b), 0));
     case 19: return _v_int((int64_t)_asf(a) ^ (int64_t)_asf(b));
   }
   return _v_int(0);
@@ -493,7 +515,12 @@ LW_HOT Val _neg(Val a) {
   return _v_int(-a.i);
 }
 LW_HOT Val _not(Val a) { return _v_bool(!_truthy(a)); }
-LW_HOT Val _bnot(Val a) { return _v_int(~(int64_t)_asf(a)); }
+LW_HOT Val _bnot(Val a) {
+  /* v3.130.6 (t23): entero directo — el paso por double perdía
+     precisión en INT64_MAX ((double)2^63-1 = 2^63) → UB. */
+  if (a.t == T_INT) return _v_int(~a.i);
+  return _v_int(~(int64_t)_asf(a));
+}
 
 /* QA (cast real): conversiones runtime de `X como T`. */
 LW_HOT Val _to_int(Val a) {

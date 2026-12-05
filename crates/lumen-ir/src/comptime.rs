@@ -221,7 +221,8 @@ fn eval_binary(op: BinOp, lt: CVal, rt: CVal) -> Result<CVal, ()> {
             BinOp::Sub => Ok(Int(a.wrapping_sub(*b))),
             BinOp::Mul => Ok(Int(a.wrapping_mul(*b))),
             BinOp::Div if *b != 0 => Ok(Int(a.wrapping_div(*b))),
-            BinOp::Mod if *b != 0 => Ok(Int(a.wrapping_rem(*b))),
+            // v3.130.6: rem_euclid — paridad con VM (t23); b == -1 → 0.
+            BinOp::Mod if *b != 0 => Ok(Int(if *b == -1 { 0 } else { a.rem_euclid(*b) })),
             BinOp::Equal => Ok(Bool(a == b)),
             BinOp::NotEqual => Ok(Bool(a != b)),
             BinOp::Less => Ok(Bool(a < b)),
