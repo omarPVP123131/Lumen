@@ -1,0 +1,72 @@
+# Copias de seguridad periódicas del historial de git.
+# Objetivo: que un filter-branch / force-push nunca vuelva a dejar
+# el master solo con unos pocos commits (incidente 2026-12-05).
+#
+# - Cada lunes 06:00 UTC crea el tag anotado backup/weekly-YYYYMM-DD
+#   apuntando al master actual y lo pushea (los tags de backup NO se
+#   reescriben jamás).
+# - Sincroniza la rama backup/full-history con el master (force solo
+#   dentro de esa rama de backup, nunca sobre master).
+# - workflow_dispatch para dispararlo a mano.
+name: history-backup
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # lunes 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: history-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (historial completo)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verificar identidad de seguridad
+        run: |
+          set -euo pipefail
+          echo "HEAD=$(git rev-parse HEAD)"
+          echo "commits=$(git rev-list --count HEAD)"
+          MIN=100
+          N=$(git rev-list --count HEAD)
+          if [ "$N" -lt "$MIN" ]; then
+            echo "::error::master tiene solo $N commits (< $MIN). Posible historia truncada — no se crea backup automático."
+            exit 1
+          fi
+          # La raíz debe ser la del fresh start (o anterior), no un orfeón reciente
+          ROOT=$(git rev-list --max-parents=0 HEAD | head -1)
+          ROOT_DATE=$(git log -1 --format=%ad --date=short "$ROOT")
+          echo "root=$ROOT date=$ROOT_DATE"
+          if [ "$ROOT_DATE" \> "2026-08-01" ]; then
+            echo "::error::Raíz sospechosamente reciente ($ROOT_DATE). Posible pérdida de historia."
+            exit 1
+          fi
+
+      - name: Tag backup/weekly-YYYYMM-DD
+        run: |
+          set -euo pipefail
+          TAG="backup/weekly-$(date -u +%Y%m%d)"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "Tag $TAG ya existe — se omite."
+          else
+            git tag -a "$TAG" -m "Automated history backup $(date -u +%Y-%m-%dT%H:%M:%SZ) @ $(git rev-parse --short HEAD)"
+            git push origin "refs/tags/$TAG"
+            echo "Creado $TAG"
+          fi
+
+      - name: Sincronizar rama backup/full-history
+        run: |
+          set -euo pipefail
+          git branch -f backup/full-history HEAD
+          git push origin "refs/heads/backup/full-history" --force
+          echo "backup/full-history → $(git rev-parse --short HEAD)"
