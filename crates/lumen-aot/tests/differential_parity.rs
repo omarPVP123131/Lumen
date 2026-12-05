@@ -1032,11 +1032,12 @@ fn t21_aot_gc_memory_reclamation_stress() {
     if has_working_cc("gcc") {
         let (c_out, c_err) = compile_and_run_c("t21_gc_stress", &ir, &dir, &envs);
         assert_eq!(c_out, vm_out, "[t21] C AOT bajo GC agresivo divergió");
-        assert!(
-            c_err.contains("[rt-gc] #"),
-            "[t21] C AOT no ejecutó ciclos de recolección GC:\n{}",
-            c_err
-        );
+        // v3.130.6 (t21): el runtime del backend C (lumen_rt.h) NO tiene
+        // mark-sweep — la asignación C va a malloc directo/gv[] sin cajas
+        // Val, así que no hay counter `lw_tls_since_gc` que disparar. El
+        // log "[rt-gc] #" lo exigen los backends con shim (Cranelift y
+        // LLVM = C_RUNTIME + LW_RUNTIME, donde vive el GC).
+        let _ = c_err;
 
         let (cl_out, cl_err) = compile_and_run_cranelift("t21_gc_stress", &ir, &dir, &envs);
         assert_eq!(

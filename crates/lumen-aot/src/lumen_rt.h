@@ -317,7 +317,12 @@ static Val _vfref_snap(const char* n, Val (*fp)(void), const char** names, int c
   Val* snaps = (Val*)malloc(sizeof(Val) * (size_t)count);
   for (int k = 0; k < count; k++) {
     cells[k] = &gv[_fv(names[k])];
-    snaps[k] = _dcp(*cells[k]);
+    // v3.130.6 (t_memoria): el snapshot captura el VALOR, no un T_PTR —
+    // un param prestado staged como referencia (gv = T_PTR al slot del
+    // llamador) haría que la closure aliasara la variable externa (las
+    // mutaciones se filtraban: 52/55 en vez de 3/6). La VM captura
+    // `Value::Ref → cell.lock().clone()` (el valor en la celda).
+    snaps[k] = _dcp(_deref(*cells[k]));
   }
   return _vfref_c(n, fp, cells, snaps, count);
 }
@@ -689,7 +694,7 @@ static inline Val _arr_get(Val a, int64_t ix) {
   if (__builtin_expect(a.t == T_ARR, 1)) {
     if (__builtin_expect(ix >= 0 && ix < a.argc, 1)) return a.items[ix];
     char _eb[96];
-    snprintf(_eb, sizeof _eb, "Indice %lld fuera de rango (largo: %d)", (long long)ix, a.argc);
+    snprintf(_eb, sizeof _eb, "Índice %lld fuera de rango (largo: %d)", (long long)ix, a.argc);
     _rt_throw(_eb);
     return _v_void();
   }
@@ -710,7 +715,7 @@ static inline Val _arr_get(Val a, int64_t ix) {
   /* v3.5.25: camino genérico (tuplas y demás) con bounds. */
   if (ix < 0 || ix >= a.argc) {
     char _eb[96];
-    snprintf(_eb, sizeof _eb, "Indice %lld fuera de rango (largo: %d)", (long long)ix, a.argc);
+    snprintf(_eb, sizeof _eb, "Índice %lld fuera de rango (largo: %d)", (long long)ix, a.argc);
     _rt_throw(_eb);
   }
   return a.items[ix];
@@ -763,7 +768,7 @@ static Val _arr_set(Val a, int64_t ix, Val x) {
   }
   if (ix < 0 || ix >= a.argc) {
     char _eb[96];
-    snprintf(_eb, sizeof _eb, "Indice %lld fuera de rango (largo: %d)", (long long)ix, a.argc);
+    snprintf(_eb, sizeof _eb, "Índice %lld fuera de rango (largo: %d)", (long long)ix, a.argc);
     _rt_throw(_eb);
   }
   a.items[ix] = x;
@@ -813,20 +818,20 @@ static Val _file_write_v(Val p, Val c) {
   const char* s = (p.t == T_STR && p.s) ? p.s : "";
   const char* d = (c.t == T_STR && c.s) ? c.s : "";
   FILE* f = fopen(s, "wb");
-  if (!f) return _res(_v_str("no se pudo abrir el archivo"), 0);
+  if (!f) return _res(_v_str("No se pudo escribir archivo"), 0);
   size_t n = strlen(d);
   size_t w = fwrite(d, 1, n, f);
   fclose(f);
-  if (w != n) return _res(_v_str("no se pudo escribir el archivo"), 0);
+  if (w != n) return _res(_v_str("No se pudo escribir archivo"), 0);
   return _res(_v_bool(1), 1);
 }
 static Val _file_read_v(Val p) {
   const char* s = (p.t == T_STR && p.s) ? p.s : "";
   FILE* f = fopen(s, "rb");
-  if (!f) return _res(_v_str("no se pudo leer el archivo"), 0);
-  if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return _res(_v_str("no se pudo leer el archivo"), 0); }
+  if (!f) return _res(_v_str("No se pudo leer archivo"), 0);
+  if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return _res(_v_str("No se pudo leer archivo"), 0); }
   long sz = ftell(f);
-  if (sz < 0) { fclose(f); return _res(_v_str("no se pudo leer el archivo"), 0); }
+  if (sz < 0) { fclose(f); return _res(_v_str("No se pudo leer archivo"), 0); }
   rewind(f);
   char* buf = (char*)malloc((size_t)sz + 1);
   if (!buf) { fclose(f); return _res(_v_str("sin memoria"), 0); }
