@@ -161,7 +161,9 @@ const LW_CONCAT3: usize = 88;
 const LW_CONCAT3_I: usize = 89;
 const LW_CONCAT3_LEN_I: usize = 90;
 const LW_MKREF_SLOT: usize = 91;
-const LW_COUNT: usize = 92;
+const LW_SHL_R: usize = 92;
+const LW_SHR_R: usize = 93;
+const LW_COUNT: usize = 94;
 
 /// sizeof(Val) en lumen_rt.h — tamaño de las celdas para variables
 /// referenciadas (prestado mut) y params en los backends nativos.
@@ -604,6 +606,8 @@ impl AotCompiler {
         lw.push(decl(&mut module, "_lw_concat3_i", &[i, i, i], Some(i))); // LW_CONCAT3_I
         lw.push(decl(&mut module, "_lw_concat3_len_i", &[i, i, i], Some(i))); // LW_CONCAT3_LEN_I
         lw.push(decl(&mut module, "_lw_mkref_slot", &[i], Some(i))); // LW_MKREF_SLOT (idx 91)
+        lw.push(decl(&mut module, "_lw_shl_r", &[i, i], Some(i))); // LW_SHL_R (idx 92)
+        lw.push(decl(&mut module, "_lw_shr_r", &[i, i], Some(i))); // LW_SHR_R (idx 93)
         debug_assert_eq!(lw.len(), LW_COUNT);
 
         Self {
@@ -813,7 +817,17 @@ impl AotCompiler {
         let r = if is_div {
             builder.ins().sdiv(a, b)
         } else {
-            builder.ins().srem(a, b)
+            // v3.130.6 (deuda paridad t23): rem_euclid — el srem de
+            // Cranelift es truncante; la VM usa x.rem_euclid(y).
+            // r < 0 → r + abs_envuelto(b) (abs de INT64_MIN envuelve a
+            // INT64_MIN, paridad con Rust release).
+            let trunc = builder.ins().srem(a, b);
+            let rneg = builder.ins().icmp(IntCC::SignedLessThan, trunc, zero);
+            let bneg = builder.ins().icmp(IntCC::SignedLessThan, b, zero);
+            let negb = builder.ins().isub(zero, b); // envuelve (two's complement)
+            let abs_b = builder.ins().select(bneg, negb, b);
+            let adj = builder.ins().iadd(trunc, abs_b);
+            builder.ins().select(rneg, adj, trunc)
         };
         builder
             .ins()
@@ -1135,16 +1149,12 @@ impl AotCompiler {
                 Op::BitAnd => builder.ins().band(av, bv),
                 Op::BitOr => builder.ins().bor(av, bv),
                 Op::BitXor => builder.ins().bxor(av, bv),
-                Op::ShiftLeft => {
-                    let m = builder.ins().iconst(types::I64, 63);
-                    let s = builder.ins().band(bv, m);
-                    builder.ins().ishl(av, s)
-                }
-                Op::ShiftRight => {
-                    let m = builder.ins().iconst(types::I64, 63);
-                    let s = builder.ins().band(bv, m);
-                    builder.ins().ushr(av, s)
-                }
+                // v3.130.6 (deuda paridad t22): los shifts NO se fusionan —
+                // la fusión usaba `& 63` sin chequeo de rango ni throw (y el
+                // store fusionado escribía aunque la expr lanzara). Ceden al
+                // camino normal: helper con rango + throw + err_check +
+                // err_check ANTES del store.
+                Op::ShiftLeft | Op::ShiftRight => return None,
                 _ => return None,
             };
             // Store a slot entero promovido → nativo completo (4 instrs).
@@ -2285,14 +2295,19 @@ impl AotCompiler {
                             Op::BitOr => stack.push((builder.ins().bor(a, b), 1)),
                             Op::BitXor => stack.push((builder.ins().bxor(a, b), 1)),
                             Op::ShiftLeft => {
-                                let m = builder.ins().iconst(i64, 63);
-                                let sh = builder.ins().band(b, m);
-                                stack.push((builder.ins().ishl(a, sh), 1));
+                                // v3.130.6 (t22): rango 0-63 — el helper setea
+                                // _err/lanza (paridad VM); risky → tail check
+                                // ANTES del store (paridad C). Una sola llamada,
+                                // sin bloques nuevos (los bloques rompían loops).
+                                let r = self.lw_call(&mut builder, LW_SHL_R, &[a, b]);
+                                stack.push((r, 1));
+                                risky = true;
                             }
                             Op::ShiftRight => {
-                                let m = builder.ins().iconst(i64, 63);
-                                let sh = builder.ins().band(b, m);
-                                stack.push((builder.ins().ushr(a, sh), 1));
+                                // v3.130.6 (t22): rango 0-63 con throw (VM).
+                                let r = self.lw_call(&mut builder, LW_SHR_R, &[a, b]);
+                                stack.push((r, 1));
+                                risky = true;
                             }
                             Op::Less => {
                                 stack.push((builder.ins().icmp(IntCC::SignedLessThan, a, b), 2))
@@ -5498,6 +5513,28 @@ int64_t _lw_time_parse_h(int64_t s) {
 int64_t _lw_h2i(int64_t h) { return (int64_t)_asf(_lw_u(h)); }
 /* v3.5.28: throw de división por cero para Div/Mod nativos de Cranelift. */
 void _lw_throw_div(void) { _rt_throw("Error: Division por cero"); }
+/* v3.130.6 (deuda paridad t22): shifts con rango — paridad con la VM
+   (Desplazamiento N fuera de rango (0-63)). El helper LANZA él mismo
+   (no retorna tras _rt_throw) y devuelve el valor; el caller Cranelift
+   es una sola llamada — sin bloques nuevos (rompían los loops). */
+int64_t _lw_shl_r(int64_t a, int64_t b) {
+  if (b < 0 || b >= 64) {
+    char eb[80];
+    snprintf(eb, sizeof eb, "Desplazamiento %lld fuera de rango (0-63)", (long long)b);
+    _rt_throw(eb);
+    return 0;
+  }
+  return (int64_t)((uint64_t)a << (b & 63));
+}
+int64_t _lw_shr_r(int64_t a, int64_t b) {
+  if (b < 0 || b >= 64) {
+    char eb[80];
+    snprintf(eb, sizeof eb, "Desplazamiento %lld fuera de rango (0-63)", (long long)b);
+    _rt_throw(eb);
+    return 0;
+  }
+  return a < 0 ? ~(~a >> (b & 63)) : (int64_t)((uint64_t)a >> (b & 63)); /* >>= aritmético */
+}
 /* v3.5.29: arrays de enteros SIN boxear (Cranelift): el array vive en
    (ptr,len,cap) nativos; push con crecimiento amortizado, get con bounds. */
 void _lw_iarr_push(int64_t ptr_addr, int64_t len_addr, int64_t cap_addr, int64_t v) {
@@ -6745,7 +6782,10 @@ fn instr_throws(
     program: &Program,
 ) -> bool {
     match ins {
-        Instr::Binary(Op::Div) | Instr::Binary(Op::Mod) => true,
+        Instr::Binary(Op::Div)
+        | Instr::Binary(Op::Mod)
+        | Instr::Binary(Op::ShiftLeft)
+        | Instr::Binary(Op::ShiftRight) => true,
         Instr::ArrayGet | Instr::ArraySet | Instr::TupleAccess(_) | Instr::TryUnwrap => true,
         Instr::Call(cn, _) => {
             if program.funcs.contains_key(cn) {
@@ -8560,7 +8600,8 @@ fn emit_func(
             Instr::Binary(op) if estack.len() >= 2 => {
                 let (b, rb, _fb, kb, _) = estack.pop().unwrap();
                 let (a, ra, _fa, ka, _) = estack.pop().unwrap();
-                let risky = ra || rb || matches!(op, Op::Div | Op::Mod);
+                let risky =
+                    ra || rb || matches!(op, Op::Div | Op::Mod | Op::ShiftLeft | Op::ShiftRight);
                 // v3.5.21: aritmética/comparación de enteros SIN tag → C puro.
                 let arith_ll = matches!(
                     op,
@@ -8598,14 +8639,14 @@ fn emit_func(
                     };
                     estack.push((expr, false, true, 1, true));
                 } else if ka == 1 && kb == 1 && shift_ll {
-                    // wrapping_shl/shr de la VM = máscara de 63 bits
+                    // v3.130.6 (t22): shifts CON RANGO (paridad VM) —
+                    // _sh_check lanza para bits <0 o >63; el &63 anterior
+                    // enmascaraba el error. risky → _ERRCHK tras el store.
                     let expr = match op {
-                        Op::ShiftLeft => {
-                            format!("(long long)((unsigned long long)({} << (({}) & 63)))", a, b)
-                        }
-                        _ => format!("(({}) >> (({}) & 63))", a, b),
+                        Op::ShiftLeft => format!("_sh_check({}, {}, 1)", a, b),
+                        _ => format!("_sh_check({}, {}, 0)", a, b),
                     };
-                    estack.push((expr, false, true, 1, true));
+                    estack.push((expr, true, true, 1, true));
                 } else if ka == 1 && kb == 1 && cmp_ll {
                     let cexpr = match op {
                         Op::Less => format!("(({}) < ({}))", a, b),
@@ -8666,9 +8707,12 @@ fn emit_func(
                     // v3.5.23: store a param Val en registro C.
                     if let Some(pv) = pvmap.get(&k) {
                         let e2 = if ke != 0 { format!("_v_int({})", e) } else { e };
+                        // v3.130.6 (t22): si la expr lanzó (_err), NO
+                        // asignar — la VM aborta la sentencia antes del store.
+                        let guard = if r { "if (!_err) " } else { "" };
                         s.push_str(&format!(
-                        "  {{ Val _sv_ = ({}); if ({}.t == T_PTR && {}.p) *{}.p = _sv_; else {} = _sv_; }}\n",
-                        e2, pv, pv, pv, pv
+                        "  {{ Val _sv_ = ({}); {}if ({}.t == T_PTR && {}.p) *{}.p = _sv_; else {} = _sv_; }}\n",
+                        e2, guard, pv, pv, pv, pv
                     ));
                         if r && ke != 0 {
                             xe_errchk(&mut s, &handler_labels, fn_ret_int);
@@ -8683,7 +8727,11 @@ fn emit_func(
                         } else {
                             format!("(long long)_asf({})", e)
                         };
-                        s.push_str(&format!("  {} = {};\n", ll_name, expr));
+                        if r {
+                            s.push_str(&format!("  if (!_err) {} = {};\n", ll_name, expr));
+                        } else {
+                            s.push_str(&format!("  {} = {};\n", ll_name, expr));
+                        }
                         if r && ke != 1 {
                             xe_errchk(&mut s, &handler_labels, fn_ret_int);
                         }
@@ -8695,15 +8743,16 @@ fn emit_func(
                     // v3.5.20: si el valor es FRESCO (resultado de op/llamada,
                     // sin alias posibles) se asigna sin _dcp — semántica idéntica
                     // (no hay otro dueño) y ahorra la copia profunda de arrays.
+                    let guard = if r { "if (!_err) " } else { "" };
                     if fresh {
                         s.push_str(&format!(
-                        "  {{ Val _sv_ = ({}); if ({}.t == T_PTR && {}.p) *{}.p = _sv_; else {} = _sv_; }}\n",
-                        e, g, g, g, g
+                        "  {{ Val _sv_ = ({}); {}if ({}.t == T_PTR && {}.p) *{}.p = _sv_; else {} = _sv_; }}\n",
+                        e, guard, g, g, g, g
                     ));
                     } else {
                         s.push_str(&format!(
-                        "  {{ Val _sv_ = _dcp({}); if ({}.t == T_PTR && {}.p) *{}.p = _sv_; else {} = _sv_; }}\n",
-                        e, g, g, g, g
+                        "  {{ Val _sv_ = _dcp({}); {}if ({}.t == T_PTR && {}.p) *{}.p = _sv_; else {} = _sv_; }}\n",
+                        e, guard, g, g, g, g
                     ));
                     }
                     if r {

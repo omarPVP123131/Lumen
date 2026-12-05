@@ -38,7 +38,8 @@ fn fold_bin(op: &Op, a: Abs, b: Abs) -> Option<Abs> {
                 if y == 0 || (x == i64::MIN && y == -1) {
                     None
                 } else {
-                    Some(Int(x % y))
+                    // v3.130.6: rem_euclid — paridad con VM/builder (t23).
+                    Some(Int(if y == -1 { 0 } else { x.rem_euclid(y) }))
                 }
             }
             Op::BitAnd => Some(Int(x & y)),
