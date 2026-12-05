@@ -530,6 +530,19 @@ LW_HOT Val _to_int(Val a) {
   if (a.t == T_BOL) return _v_int(a.i != 0 ? 1 : 0);
   return _v_int(0);
 }
+/* v3.130.6 (deuda paridad t17): `__str_a_entero` — paridad VM
+   (format! → trunca en '.' → parse i64 completo; fallo → 0). */
+static Val _str_a_entero(Val v) {
+  char* s = _fmt(_deref(v));
+  char* dot = strchr(s, '.');
+  if (dot) *dot = 0;
+  char* end = NULL;
+  long long n = strtoll(s, &end, 10);
+  int ok = (end != s && end && *end == '\0');
+  free(s);
+  return _v_int(ok ? (int64_t)n : 0);
+}
+
 LW_HOT Val _to_flt(Val a) {
   a = _deref(a);
   if (a.t == T_FLT) return a;
@@ -786,6 +799,42 @@ static Val _res(Val x, int ok) {
   Val v = _arrn(&x, 1);
   v.t = ok ? T_OK : T_ERR;
   return v;
+}
+/* v3.130.6 (deuda paridad t18): file I/O — paridad VM
+   (__existe_archivo → bool; __escribir_archivo → exito(bool)/error;
+   __leer_archivo → exito(texto)/error). */
+static Val _file_exists_v(Val p) {
+  const char* s = (p.t == T_STR && p.s) ? p.s : "";
+  FILE* f = fopen(s, "rb");
+  if (f) { fclose(f); return _v_bool(1); }
+  return _v_bool(0);
+}
+static Val _file_write_v(Val p, Val c) {
+  const char* s = (p.t == T_STR && p.s) ? p.s : "";
+  const char* d = (c.t == T_STR && c.s) ? c.s : "";
+  FILE* f = fopen(s, "wb");
+  if (!f) return _res(_v_str("no se pudo abrir el archivo"), 0);
+  size_t n = strlen(d);
+  size_t w = fwrite(d, 1, n, f);
+  fclose(f);
+  if (w != n) return _res(_v_str("no se pudo escribir el archivo"), 0);
+  return _res(_v_bool(1), 1);
+}
+static Val _file_read_v(Val p) {
+  const char* s = (p.t == T_STR && p.s) ? p.s : "";
+  FILE* f = fopen(s, "rb");
+  if (!f) return _res(_v_str("no se pudo leer el archivo"), 0);
+  if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return _res(_v_str("no se pudo leer el archivo"), 0); }
+  long sz = ftell(f);
+  if (sz < 0) { fclose(f); return _res(_v_str("no se pudo leer el archivo"), 0); }
+  rewind(f);
+  char* buf = (char*)malloc((size_t)sz + 1);
+  if (!buf) { fclose(f); return _res(_v_str("sin memoria"), 0); }
+  size_t r = fread(buf, 1, (size_t)sz, f);
+  buf[r] = 0;
+  fclose(f);
+  Val v = _v_str(buf);
+  return _res(v, 1);
 }
 static Val _unwrap(Val v) {
   if (v.t == T_OK || v.t == T_SOM) return v.items[0];
