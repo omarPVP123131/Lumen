@@ -94,6 +94,8 @@ fn build_ir_with_file(case_name: &str, source: &str, src_file: Option<&str>) -> 
     let _ = src_file;
     let mut ir = lumen_ir::IRBuilder::new().build(&ast);
     lumen_ir::optimize::optimize(&mut ir);
+    // v3.130.6 (fuzz7): conservar el archivo fuente para #line / DWARF.
+    ir.src_file = src_file.map(|s| s.to_string());
 
     assert!(
         lumen_aot::cranelift_supported(&ir).is_empty(),

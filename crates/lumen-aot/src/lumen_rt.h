@@ -1201,6 +1201,338 @@ static Val _map_keys(Val m) {
   return _arrn(ns, m.argc);
 }
 
+/* v3.130.6 (fuzz7/selfhost): puerto C de native_lex (crates/lumen-vm).
+   Produce EXACTAMENTE el mismo mapa: "0".. → {t,v,linea,col}, token EOF en
+   la clave a_texto(cnt) y "cnt" → entero. Tipos: 1=Ident 2=Numero 3=String
+   4=Oper 5=Punt 6=Kw 99=EOF. */
+static const char* _lx_kws[] = {
+  "si","if","sino","else","mientras","while","para","for",
+  "funcion","function","retornar","return","entero","texto","numero",
+  "booleano","decimal","lista","diccionario","void","importar","romper",
+  "continuar","verdadero","falso","imprimir","intentar","try","exito",
+  "error","const","true","false","estructura","struct","enum","elegir",
+  "opcion","resultado","sea","let","en","in","algun","some","ninguno",
+  "none","rasgo","trait","impl","como","posponer","defer", NULL };
+static int _lx_kw(const char* s) {
+  for (int i = 0; _lx_kws[i]; i++) if (strcmp(_lx_kws[i], s) == 0) return 1;
+  return 0;
+}
+static int _lx_idst(unsigned char c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+static int _lx_idct(unsigned char c) { return _lx_idst(c) || (c >= '0' && c <= '9'); }
+static int _lx_dg(unsigned char c) { return c >= '0' && c <= '9'; }
+static int _lx_hex(unsigned char c) {
+  return _lx_dg(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+static int _lx_pt(unsigned char c) {
+  return c==';'||c=='('||c==')'||c=='{'||c=='}'||c==','||c=='.'||
+         c=='['||c==']'||c==':';
+}
+/* longitud en bytes del codepoint UTF-8 que empieza en p (1..4) */
+static int _lx_u8(const char* p) {
+  unsigned char c = (unsigned char)*p;
+  if (c < 0x80) return 1;
+  if ((c >> 5) == 6) return 2;
+  if ((c >> 4) == 14) return 3;
+  if ((c >> 3) == 30) return 4;
+  return 1;
+}
+typedef struct { long t; char* v; long ln, cl; } LXTok;
+static Val _lx_tokmap(long t, const char* v, long ln, long cl) {
+  Val m = _map_new();
+  m = _map_set(m, _v_str("t"), _v_int(t));
+  m = _map_set(m, _v_str("v"), _v_str(v ? v : ""));
+  m = _map_set(m, _v_str("linea"), _v_int(ln));
+  m = _map_set(m, _v_str("col"), _v_int(cl));
+  return m;
+}
+static char* _lx_dup(const char* s, long n) {
+  char* m = (char*)malloc((size_t)n + 1);
+  if (!m) return NULL;
+  memcpy(m, s, (size_t)n);
+  m[n] = 0;
+  return m;
+}
+static Val _lexer_nativo_v(Val sv) {
+  const char* src = (sv.t == T_STR && sv.s) ? sv.s : "";
+  /* Normaliza CRLF → LF y elimina CR sueltos (igual que native_lex). */
+  size_t sl = strlen(src);
+  char* norm = (char*)malloc(sl + 1);
+  if (!norm) return _map_new();
+  size_t j = 0;
+  for (size_t i = 0; i < sl; i++) {
+    if (src[i] == '\r') {
+      if (i + 1 < sl && src[i + 1] == '\n') { i++; norm[j++] = '\n'; }
+    } else {
+      norm[j++] = src[i];
+    }
+  }
+  norm[j] = 0;
+  const char* s = norm;
+  long n = (long)j;
+  long cap = 64, cnt = 0;
+  LXTok* tk = (LXTok*)malloc(sizeof(LXTok) * (size_t)cap);
+  if (!tk) { free(norm); return _map_new(); }
+  long i = 0, ln = 1, cl = 1;
+  while (i < n) {
+    unsigned char c = (unsigned char)s[i];
+    if (c == ' ' || c == '\t') { i++; cl++; continue; }
+    if (c == '\n') { i++; ln++; cl = 1; continue; }
+    if (c == '\r') { i++; continue; }
+    /* Identificador / palabra clave */
+    if (_lx_idst(c)) {
+      long st = i;
+      while (i < n && _lx_idct((unsigned char)s[i])) i++;
+      long len = i - st;
+      char* id = _lx_dup(s + st, len);
+      if (!id) break;
+      long t = _lx_kw(id) ? 6 : 1;
+      if (cnt == cap) {
+        cap *= 2;
+        tk = (LXTok*)realloc(tk, sizeof(LXTok) * (size_t)cap);
+        if (!tk) { free(id); free(norm); return _map_new(); }
+      }
+      tk[cnt].t = t; tk[cnt].v = id; tk[cnt].ln = ln; tk[cnt].cl = cl;
+      cnt++;
+      cl += len;
+      continue;
+    }
+    /* Número (decimal o hexadecimal) */
+    if (_lx_dg(c)) {
+      long st = i;
+      if (s[st] == '0' && st + 1 < n && (s[st + 1] == 'x' || s[st + 1] == 'X')) {
+        i = st + 2;
+        long long hv = 0;
+        while (i < n && _lx_hex((unsigned char)s[i])) {
+          unsigned char ch = (unsigned char)s[i];
+          int dv = (ch >= '0' && ch <= '9') ? (int)ch - '0'
+                : (ch >= 'a' && ch <= 'f') ? (int)ch - 'a' + 10
+                : (int)ch - 'A' + 10;
+          hv = hv * 16 + dv;
+          i++;
+        }
+        long adv = i - st;
+        char buf[32];
+        snprintf(buf, sizeof buf, "%lld", hv);
+        if (cnt == cap) {
+          cap *= 2;
+          tk = (LXTok*)realloc(tk, sizeof(LXTok) * (size_t)cap);
+          if (!tk) { free(norm); return _map_new(); }
+        }
+        tk[cnt].t = 2; tk[cnt].v = _lx_dup(buf, (long)strlen(buf));
+        tk[cnt].ln = ln; tk[cnt].cl = cl;
+        cnt++;
+        cl += adv;
+        continue;
+      }
+      /* Decimal: dígitos y un único punto interior. */
+      int prev_not_dot = (st == 0) ? 1 : (s[st - 1] != '.');
+      int dot = 0;
+      while (i < n) {
+        unsigned char cc = (unsigned char)s[i];
+        if (_lx_dg(cc)) { i++; continue; }
+        if (cc == '.' && i + 1 < n && _lx_dg((unsigned char)s[i + 1]) &&
+            !dot && i > st && prev_not_dot) {
+          dot = 1; i++; continue;
+        }
+        break;
+      }
+      long adv = i - st;
+      char* num = _lx_dup(s + st, adv);
+      if (!num) break;
+      if (cnt == cap) {
+        cap *= 2;
+        tk = (LXTok*)realloc(tk, sizeof(LXTok) * (size_t)cap);
+        if (!tk) { free(num); free(norm); return _map_new(); }
+      }
+      tk[cnt].t = 2; tk[cnt].v = num; tk[cnt].ln = ln; tk[cnt].cl = cl;
+      cnt++;
+      cl += adv;
+      continue;
+    }
+    /* Rango .. o ..= (antes que punct) — cl DESPUÉS de consumir (paridad). */
+    if (c == '.' && i + 1 < n && s[i + 1] == '.') {
+      char rng[4] = {'.', '.', 0, 0};
+      i += 2; cl += 2;
+      if (i < n && s[i] == '=') { rng[2] = '='; i++; cl++; }
+      if (cnt == cap) {
+        cap *= 2;
+        tk = (LXTok*)realloc(tk, sizeof(LXTok) * (size_t)cap);
+        if (!tk) { free(norm); return _map_new(); }
+      }
+      tk[cnt].t = 4; tk[cnt].v = _lx_dup(rng, (long)strlen(rng));
+      tk[cnt].ln = ln; tk[cnt].cl = cl;
+      cnt++;
+      continue;
+    }
+    /* Puntuación */
+    if (_lx_pt(c)) {
+      char p2[2] = {(char)c, 0};
+      if (cnt == cap) {
+        cap *= 2;
+        tk = (LXTok*)realloc(tk, sizeof(LXTok) * (size_t)cap);
+        if (!tk) { free(norm); return _map_new(); }
+      }
+      tk[cnt].t = 5; tk[cnt].v = _lx_dup(p2, 1);
+      tk[cnt].ln = ln; tk[cnt].cl = cl;
+      cnt++;
+      i++; cl++;
+      continue;
+    }
+    /* Comentario de línea */
+    if (c == '/' && i + 1 < n && s[i + 1] == '/') {
+      while (i < n && s[i] != '\n') i++;
+      continue;
+    }
+    /* Comentario de bloque */
+    if (c == '/' && i + 1 < n && s[i + 1] == '*') {
+      i += 2;
+      while (i + 1 < n && !(s[i] == '*' && s[i + 1] == '/')) i++;
+      if (i + 1 < n) i += 2;
+      continue;
+    }
+    /* Cadena con escapes */
+    if (c == '"') {
+      i++; cl++;
+      char* sb = (char*)malloc((size_t)n + 2);
+      long sbn = 0;
+      if (!sb) break;
+      while (i < n && s[i] != '"') {
+        if (s[i] == '\\' && i + 1 < n) {
+          char nxt = s[i + 1];
+          char out;
+          switch (nxt) {
+            case 'n': out = '\n'; break;
+            case 't': out = '\t'; break;
+            case 'r': out = '\r'; break;
+            case '"': out = '"'; break;
+            case '\\': out = '\\'; break;
+            default: out = nxt; break;
+          }
+          sb[sbn++] = out;
+          i += 2; cl += 2;
+        } else {
+          int ul = _lx_u8(s + i);
+          for (int k = 0; k < ul && i < n; k++) sb[sbn++] = s[i++];
+          cl += 1;
+        }
+      }
+      if (i < n) { i++; cl++; }
+      sb[sbn] = 0;
+      if (cnt == cap) {
+        cap *= 2;
+        tk = (LXTok*)realloc(tk, sizeof(LXTok) * (size_t)cap);
+        if (!tk) { free(sb); free(norm); return _map_new(); }
+      }
+      tk[cnt].t = 3; tk[cnt].v = sb; tk[cnt].ln = ln; tk[cnt].cl = cl;
+      cnt++;
+      continue;
+    }
+    /* Operadores multi-carácter */
+    if (i + 1 < n) {
+      char two[3] = {s[i], s[i + 1], 0};
+      if (strcmp(two, "||") == 0 || strcmp(two, "&&") == 0 ||
+          strcmp(two, "==") == 0 || strcmp(two, "!=") == 0 ||
+          strcmp(two, "<=") == 0 || strcmp(two, ">=") == 0 ||
+          strcmp(two, "<<") == 0 || strcmp(two, ">>") == 0 ||
+          strcmp(two, "++") == 0) {
+        if (cnt == cap) {
+          cap *= 2;
+          tk = (LXTok*)realloc(tk, sizeof(LXTok) * (size_t)cap);
+          if (!tk) { free(norm); return _map_new(); }
+        }
+        tk[cnt].t = 4; tk[cnt].v = _lx_dup(two, 2);
+        tk[cnt].ln = ln; tk[cnt].cl = cl;
+        cnt++;
+        i += 2; cl += 2;
+        continue;
+      }
+    }
+    /* Operador de un carácter (o codepoint UTF-8 suelto) */
+    {
+      int ul = (c >= 0x80) ? _lx_u8(s + i) : 1;
+      char* op = _lx_dup(s + i, ul);
+      if (!op) break;
+      if (cnt == cap) {
+        cap *= 2;
+        tk = (LXTok*)realloc(tk, sizeof(LXTok) * (size_t)cap);
+        if (!tk) { free(op); free(norm); return _map_new(); }
+      }
+      tk[cnt].t = 4; tk[cnt].v = op;
+      tk[cnt].ln = ln; tk[cnt].cl = cl;
+      cnt++;
+      i += ul; cl += 1;
+    }
+  }
+  /* Post-proceso: fusiona oper(1 car) + ident en palabra clave. */
+  long outn = 0;
+  LXTok* out = (LXTok*)malloc(sizeof(LXTok) * (size_t)(cnt + 1));
+  if (!out) { free(norm); return _map_new(); }
+  long ii = 0;
+  while (ii < cnt) {
+    LXTok* tkp = &tk[ii];
+    if (tkp->t == 4 && strlen(tkp->v) == 1 && ii + 1 < cnt) {
+      LXTok* nx = &tk[ii + 1];
+      if (nx->t == 1) {
+        long cl2 = (long)strlen(tkp->v) + (long)strlen(nx->v);
+        char* comb = (char*)malloc((size_t)cl2 + 1);
+        if (comb) {
+          strcpy(comb, tkp->v);
+          strcat(comb, nx->v);
+          if (_lx_kw(comb)) {
+            out[outn].t = 6;
+            out[outn].v = comb;
+            out[outn].ln = tkp->ln;
+            out[outn].cl = tkp->cl;
+            outn++;
+            ii += 2;
+            continue;
+          }
+          free(comb);
+        }
+      }
+    }
+    out[outn++] = *tkp;
+    ii++;
+  }
+  /* Construir el mapa final. */
+  Val m = _map_new();
+  char kbuf[32];
+  for (long idx = 0; idx < outn; idx++) {
+    snprintf(kbuf, sizeof kbuf, "%ld", idx);
+    m = _map_set(m, _v_str(kbuf),
+                 _lx_tokmap(out[idx].t, out[idx].v, out[idx].ln, out[idx].cl));
+  }
+  snprintf(kbuf, sizeof kbuf, "%ld", outn);
+  m = _map_set(m, _v_str(kbuf), _lx_tokmap(99, "", ln, cl));
+  m = _map_set(m, _v_str("cnt"), _v_int(outn));
+  free(norm);
+  return m;
+}
+
+/* v3.130.6 (fuzz7/selfhost): escritura binaria — paridad con la VM
+   (__escribir_archivo_bin): bytes 0..=255 válidos; el resto se omite. */
+static Val _file_write_bin_v(Val p, Val a) {
+  const char* s = (p.t == T_STR && p.s) ? p.s : "";
+  FILE* f = fopen(s, "wb");
+  if (!f) return _res(_v_str("No se pudo escribir archivo"), 0);
+  if (a.t == T_ARR) {
+    for (int i = 0; i < a.argc; i++) {
+      Val b = a.items[i];
+      if (b.t != T_INT || b.i < 0 || b.i > 255) continue;
+      unsigned char byte = (unsigned char)b.i;
+      if (fwrite(&byte, 1, 1, f) != 1) {
+        fclose(f);
+        return _res(_v_str("No se pudo escribir archivo"), 0);
+      }
+    }
+  }
+  fclose(f);
+  return _res(_v_bool(1), 1);
+}
+
+
 static Val _set_new(void) { return _arrn(NULL, 0); }
 static Val _set_add(Val s, Val x) {
   for (int i = 0; i < s.argc; i++) if (_eq(s.items[i], x)) return s;

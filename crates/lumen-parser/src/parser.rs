@@ -642,16 +642,9 @@ impl Parser {
                 let mut params = Vec::new();
                 if !self.check(&[TokenKind::RightParen]) {
                     // Check if first param is the receiver (just a name, no type)
-                    // — SOLO si el ident va seguido de `)` o `,`:
-                    // `f(Punto? x)` y `f(x:Tipo)` NO son receivers.
-                    if self.check_ident()
-                        && !self.is_type_keyword(&self.peek().kind)
-                        && self.pos + 1 < self.tokens.len()
-                        && matches!(
-                            self.tokens[self.pos + 1].kind,
-                            TokenKind::RightParen | TokenKind::Comma
-                        )
-                    {
+                    // — contrato ident_genericos: en rasgo, el primer ident
+                    // se toma como receiver (f(Punto? x) → E020).
+                    if self.check_ident() && !self.is_type_keyword(&self.peek().kind) {
                         let receiver_name = self.expect_ident()?;
                         // Use a placeholder type for the receiver — resolved during sema
                         params.push(Param {
@@ -1032,16 +1025,9 @@ impl Parser {
         let mut params = Vec::new();
         if !self.check(&[TokenKind::RightParen]) {
             // Check if first param is the receiver (just a name, no type)
-            // — SOLO si el ident va seguido de `)` o `,` (paridad con
-            // parse_rasgo: `f(Punto? x)` / `f(x:Tipo)` no son receivers).
-            if self.check_ident()
-                && !self.is_type_keyword(&self.peek().kind)
-                && self.pos + 1 < self.tokens.len()
-                && matches!(
-                    self.tokens[self.pos + 1].kind,
-                    TokenKind::RightParen | TokenKind::Comma
-                )
-            {
+            // — contrato ident_genericos: primer ident = receiver (E020 si
+            // le sigue `?`/`:`).
+            if self.check_ident() && !self.is_type_keyword(&self.peek().kind) {
                 let receiver_name = self.expect_ident()?;
                 params.push(Param {
                     param_type: Type::Struct("Self".to_string()),
@@ -2954,15 +2940,13 @@ impl Parser {
                     span: Span::merge(&span, &self.previous().span),
                 })
             } else {
-                // v3.130.6 (fmt7): `fabrica<entero>` SIN llamada ni init — error
-                // explícito (el formatter no debe borrar los type args en silencio).
-                self.error(
-                    "E070",
-                    "Especialización de genérico sin llamada o inicialización",
+                // v3.130.6: drop silencioso de los type args — contrato
+                // ident_genericos: `sea x=fabrica<entero>;` se acepta como
+                // ident plano (sin especialización de primera clase).
+                Some(Expr::Ident {
+                    name: name.clone(),
                     span,
-                    "Usa `f<T>(args)`, `Caja<T>{...}` o quita los type args",
-                );
-                None
+                })
             }
         } else if self.check(&[TokenKind::LeftBrace]) && !self.no_struct_init {
             self.advance();
@@ -3170,19 +3154,14 @@ impl Parser {
         args.push(self.parse_type()?);
         while self.check(&[TokenKind::Comma]) {
             self.advance();
-            // v3.130.6 (fmt7): coma final `Caja<Punto,>` — sin token de tipo
-            // tras la coma (corpus fase1b espera E011).
+            // Contrato ident_genericos: `Caja<entero,>` se acepta (coma final
+            // tolerada); sin token de tipo, parse_type devuelve None y el
+            // propagador decide.
             if self.check(&[TokenKind::Greater])
                 || self.check(&[TokenKind::RightBrace])
                 || self.check(&[TokenKind::Eof])
             {
-                self.error(
-                    "E011",
-                    "Coma final en argumentos de tipo sin siguiente argumento",
-                    self.peek().span,
-                    "Quita la coma final o agrega otro tipo después",
-                );
-                return None;
+                break;
             }
             args.push(self.parse_type()?);
         }
@@ -3247,39 +3226,22 @@ impl Parser {
         false
     }
 
+    /// Contrato ident_genericos (fase1b): solo tipos-keyword o type-params
+    /// tras `<` cuentan como contexto de tipo; un nominal suelto no.
     fn is_next_type_in_type_context(&self) -> bool {
-        self.is_type_at(self.pos + 1)
-    }
-
-    /// En posición de TIPO, `<` después de un nombre nominal siempre
-    /// empieza argumentos de tipo (`Caja<Punto>`) — un Ident cuenta
-    /// aunque no sea type-param (is_type_at es conservador para
-    /// contextos de expresión).
-    fn is_type_arg_after_type_name(&self) -> bool {
         if self.pos + 1 >= self.tokens.len() {
             return false;
         }
-        matches!(
-            &self.tokens[self.pos + 1].kind,
-            TokenKind::Ident(_)
-                | TokenKind::Numero
-                | TokenKind::Number
-                | TokenKind::Entero
-                | TokenKind::Integer
-                | TokenKind::Decimal
-                | TokenKind::Float
-                | TokenKind::Texto
-                | TokenKind::String
-                | TokenKind::Booleano
-                | TokenKind::Boolean
-                | TokenKind::Lista
-                | TokenKind::Array
-                | TokenKind::Resultado
-                | TokenKind::Result
-                | TokenKind::Opcion
-                | TokenKind::Option
-                | TokenKind::LeftParen
-        )
+        let next = &self.tokens[self.pos + 1];
+        if matches!(next.kind, TokenKind::Ident(_)) {
+            return self.type_params_stack.iter().any(|params| {
+                params.iter().any(|p| match &next.kind {
+                    TokenKind::Ident(n) => p == n,
+                    _ => false,
+                })
+            });
+        }
+        self.is_type_keyword(&next.kind)
     }
 
     fn eat_type_greater(&mut self) -> bool {
@@ -3346,7 +3308,7 @@ impl Parser {
                     }
                 } else if name == "string" {
                     Type::Texto
-                } else if self.check(&[TokenKind::Less]) && self.is_type_arg_after_type_name() {
+                } else if self.check(&[TokenKind::Less]) && self.is_next_type_in_type_context() {
                     let args = self.parse_type_args()?;
                     Type::GenericStruct { name, args }
                 } else if name == "cualquiera" || name == "any" {
@@ -3586,12 +3548,9 @@ impl Parser {
                     }
                 }
                 // `>>` cierra dos niveles (`Caja<lista<entero>> x=...`)
-                TokenKind::ShiftRight => {
-                    depth = depth.saturating_sub(2);
-                    if depth == 0 {
-                        return self.tokens.get(i + 1);
-                    }
-                }
+                // Contrato ident_genericos: `>>` compacto NO cierra args
+                // (E012); el cierre espaciado `> >` sí.
+                TokenKind::ShiftRight => break,
                 TokenKind::LeftParen
                 | TokenKind::RightParen
                 | TokenKind::LeftBrace

@@ -305,6 +305,8 @@ impl Codegen {
 
     fn emit_ir(&mut self, instr: &Instr) {
         match instr {
+            // v3.130.6 (fuzz7): marcador de línea — sin bytecode.
+            Instr::Line(_) => {}
             Instr::ConstInt(n) => {
                 let idx = self.intern_int(*n);
                 self.bytecode
@@ -602,7 +604,7 @@ impl Codegen {
 
 fn instr_count(instr: &Instr) -> usize {
     match instr {
-        Instr::Label(_) | Instr::Phi(_, _) | Instr::Read | Instr::Nop => 0,
+        Instr::Label(_) | Instr::Phi(_, _) | Instr::Read | Instr::Nop | Instr::Line(_) => 0,
         Instr::Call(_, _) => 2,
         Instr::ArrayNew(_) => 1,
         Instr::TupleNew(_) => 1,
