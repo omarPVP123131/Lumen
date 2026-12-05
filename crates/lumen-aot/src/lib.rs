@@ -220,6 +220,11 @@ fn lw_builtin(name: &str) -> Option<(usize, usize)> {
         "__str_to_chars" | "__str_a_caracteres" => Some((LW_STR_CHARS, 1)),
         "__str_mayusculas" | "__str_upper" => Some((LW_STR_UPPER, 1)),
         "__str_minusculas" | "__str_lower" => Some((LW_STR_LOWER, 1)),
+        // v3.130.6 (t14): padding — la emisión LLVM ya appendea el flag
+        // start (1=inicio/0=fin) según el opcode; sin este mapeo el call
+        // no se emitía y la salida era "void|void".
+        "__str_padding_inicio" => Some((LW_STR_PAD_START, 3)),
+        "__str_padding_fin" => Some((LW_STR_PAD_END, 3)),
         "__str_ord" | "__str_codigo" => Some((LW_STR_ORD, 1)),
         "__str_subcadena_chars" | "__str_slice_chars" => Some((LW_STR_SUBCHARS, 3)),
         // v3.130.6 (deuda paridad t13): colecciones — sets/deques/heaps
@@ -1514,6 +1519,17 @@ impl AotCompiler {
         {
             let mut need: Vec<String> = func.params.clone();
             for n in &ref_targets {
+                // v3.130.6 (t_memoria): los objetivos MakeRef que son
+                // GLOBALES o celdas de captura NO llevan slot local —
+                // antes se les creaba una celda fresca por función y
+                // MakeRef/Load/Store de ESTA función apuntaban al slot
+                // local desconectado del lw_glob_* compartido (los
+                // cambios no se veían entre funciones: 1/20/1 en vez de
+                // 11/22/22). Esos nombres resuelven por cap_cell_for /
+                // global_names → la celda compartida.
+                if global_names.contains(n) || cap_cell_for(n).is_some() {
+                    continue;
+                }
                 if !need.iter().any(|x| x == n) {
                     need.push(n.clone());
                 }
@@ -2967,10 +2983,19 @@ impl AotCompiler {
                     // (paridad con el ternario del backend C; t04).
                     // Orden: scope PRIMERO (sombreado — t19: MakeRef de un
                     // `sea x` interior debe apuntar a la celda del bloque,
-                    // no a la del `x` externo), luego slots de función.
+                    // no a la del `x` externo), luego slots de función,
+                    // luego la celda GLOBAL/captura (t_memoria: MakeRef de
+                    // una top-level desde otra función debe aliasar el
+                    // lw_glob_* compartido, no un slot local fresco).
                     let ss = find_slot_cl(&scopes, n).or_else(|| slots.get(n).copied());
                     if let Some(ss) = ss {
                         let addr = builder.ins().stack_addr(i64, ss, 0);
+                        stack.push((self.lw_call(&mut builder, LW_MKREF_SLOT, &[addr]), 0));
+                    } else if let Some(cell) = cap_cell_for(n) {
+                        let addr = self.global_addr(&mut builder, &cell);
+                        stack.push((self.lw_call(&mut builder, LW_MKREF_SLOT, &[addr]), 0));
+                    } else if global_names.contains(n) {
+                        let addr = self.global_addr(&mut builder, n);
                         stack.push((self.lw_call(&mut builder, LW_MKREF_SLOT, &[addr]), 0));
                     } else {
                         // no debería pasar: el pre-pass crea celdas para todos
@@ -3862,6 +3887,9 @@ pub fn llvm_supported(program: &Program) -> Vec<String> {
                 // emisión LLVM (mapa builtin_name + decls) → fuera del
                 // rechazo. padding sigue sin emisión (el flag start no
                 // viene del IR) → sigue rechazado.
+                // v3.130.6 (t14): strings unicode + padding (ya con
+                // emisión: lw_builtin mapea pad y la emisión appendea el
+                // flag start según el opcode).
                 let llvm_str_ok = matches!(
                     n.as_str(),
                     "__str_to_chars"
@@ -4264,6 +4292,25 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
             }
         }
 
+        // v3.130.6 (t06/t_memoria): resolución de capturas (espejo de
+        // cap_cell_for de Cranelift) — la anidada lee/escribe la MISMA
+        // celda lw_glob_* calificada que el snapshot del closure.
+        let cap_cell_llvm = |cm: &HashMap<String, HashMap<String, String>>,
+                             cc: &std::collections::HashSet<String>,
+                             f: &str,
+                             n: &str|
+         -> Option<String> {
+            if let Some(m) = cm.get(f) {
+                if let Some(c) = m.get(n) {
+                    return Some(c.clone());
+                }
+            }
+            let own = format!("{}::{}", f, n);
+            if cc.contains(&own) {
+                return Some(own);
+            }
+            None
+        };
         // Celdas [72 x i8] para params y objetivos de MakeRef
         let mut cells: HashMap<String, String> = HashMap::new();
         {
@@ -4274,7 +4321,13 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                 // @lw_glob_* y Load/MakeRef leían %cell_* vacío → "Campo 'x'
                 // no encontrado"; t04). Los params SIEMPRE llevan su celda
                 // (sombreo local sobre la global).
-                if !need.iter().any(|x| x == n) && !llvm_global_names.contains(n) {
+                // t_memoria: las CELDAS DE CAPTURA (calificadas fn::var)
+                // tampoco — deben resolver a @lw_glob_* compartido; un
+                // %cell_ fresco queda desconectado (1/20/1 vs 11/22/22).
+                if !need.iter().any(|x| x == n)
+                    && !llvm_global_names.contains(n)
+                    && cap_cell_llvm(&captures, &cap_cells, fname, n).is_none()
+                {
                     need.push(n.clone());
                 }
             }
@@ -4304,13 +4357,24 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
             ));
         }
         for (pi, pname) in func.params.iter().enumerate() {
-            let cell = &cells[pname];
+            // v3.130.6 (t_memoria): param CAPTURADO → su celda global
+            // calificada (el snapshot y las anidadas leen @lw_glob_* —
+            // un %cell_ local quedaba desconectado → capturaba 0).
+            let cap = cap_cell_llvm(&captures, &cap_cells, fname, pname);
             let a = format!("%r{}", reg);
             reg += 1;
-            out.push_str(&format!(
-                "  {} = ptrtoint [{} x i8]* {} to i64\n",
-                a, LW_VAL_SIZE, cell
-            ));
+            match &cap {
+                Some(cell) => out.push_str(&format!(
+                    "  {} = ptrtoint [{} x i8]* @lw_glob_{} to i64\n",
+                    a,
+                    LW_VAL_SIZE,
+                    mangle(cell)
+                )),
+                None => out.push_str(&format!(
+                    "  {} = ptrtoint [{} x i8]* {} to i64\n",
+                    a, LW_VAL_SIZE, cells[pname]
+                )),
+            }
             out.push_str(&format!(
                 "  call void @_lw_store_slot_direct(i64 {}, i64 %p{})\n",
                 a, pi
@@ -4344,27 +4408,14 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         let scope_cell_for = |sc: &[HashMap<String, String>], n: &str| -> Option<String> {
             sc.iter().rev().find_map(|m| m.get(n).cloned())
         };
-        // v3.130.6 (t06): resolución de capturas (espejo de cap_cell_for
-        // de Cranelift) — la anidada lee/escribe la MISMA celda lw_glob_*
-        // calificada que el snapshot del closure.
-        let cap_cell_llvm = |cm: &HashMap<String, HashMap<String, String>>,
-                             cc: &std::collections::HashSet<String>,
-                             f: &str,
-                             n: &str|
-         -> Option<String> {
-            if let Some(m) = cm.get(f) {
-                if let Some(c) = m.get(n) {
-                    return Some(c.clone());
-                }
-            }
-            let own = format!("{}::{}", f, n);
-            if cc.contains(&own) {
-                return Some(own);
-            }
-            None
-        };
         for n in &used_names {
-            if cells.contains_key(n) || llvm_global_names.contains(n) {
+            // v3.130.6 (t_memoria): una CAPTURA no lleva %var_ local —
+            // si se crea (void), find_slot la pilla antes que la celda
+            // @lw_glob_* y la closure lee 0 (f(2)→2 en vez de 3).
+            if cells.contains_key(n)
+                || llvm_global_names.contains(n)
+                || cap_cell_llvm(&captures, &cap_cells, fname, n).is_some()
+            {
                 continue;
             }
             let slot = format!("%var_{}", mangle(n));
@@ -4637,17 +4688,6 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                             reg += 1;
                             out.push_str(&format!("  {} = call i64 @_lw_dcp(i64 {})\n", d, v));
                             out.push_str(&format!("  store i64 {}, i64* {}\n", d, slot));
-                        } else if let Some(cell) = cells.get(n) {
-                            let a = format!("%r{}", reg);
-                            reg += 1;
-                            out.push_str(&format!(
-                                "  {} = ptrtoint [{} x i8]* {} to i64\n",
-                                a, LW_VAL_SIZE, cell
-                            ));
-                            out.push_str(&format!(
-                                "  call void @_lw_store_slot(i64 {}, i64 {})\n",
-                                a, v
-                            ));
                         } else if let Some(cell) = cap_cell_llvm(&captures, &cap_cells, fname, n) {
                             // v3.130.6 (t06): escritura de una capturada →
                             // la MISMA celda que lee el snapshot/anidada.
@@ -4658,6 +4698,17 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 a,
                                 LW_VAL_SIZE,
                                 mangle(&cell)
+                            ));
+                            out.push_str(&format!(
+                                "  call void @_lw_store_slot(i64 {}, i64 {})\n",
+                                a, v
+                            ));
+                        } else if let Some(cell) = cells.get(n) {
+                            let a = format!("%r{}", reg);
+                            reg += 1;
+                            out.push_str(&format!(
+                                "  {} = ptrtoint [{} x i8]* {} to i64\n",
+                                a, LW_VAL_SIZE, cell
                             ));
                             out.push_str(&format!(
                                 "  call void @_lw_store_slot(i64 {}, i64 {})\n",
@@ -4877,18 +4928,23 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                     "  {} = bitcast [8 x i64]* {} to i64*\n",
                                     pp, ap
                                 ));
+                                // La declaraCIÓN es (i64,i64,i64): el puntero
+                                // de args va como dirección entera (ptrtoint).
+                                let ppi = format!("%ppi{}", reg);
+                                reg += 1;
+                                out.push_str(&format!("  {} = ptrtoint i64* {} to i64\n", ppi, pp));
                                 let r0 = format!("%r{}", reg);
                                 reg += 1;
                                 if cn.starts_with("__coro") {
                                     out.push_str(&format!(
-                                        "  {} = call i64 @_lw_coro_create_h({}, {}, i64 {})\n",
-                                        r0, c, pp, na
+                                        "  {} = call i64 @_lw_coro_create_h(i64 {}, i64 {}, i64 {})\n",
+                                        r0, c, ppi, na
                                     ));
                                     stack.push(r0);
                                 } else {
                                     out.push_str(&format!(
-                                        "  {} = call i64 @_lw_thr_spawn_h({}, {}, i64 {})\n",
-                                        r0, c, pp, na
+                                        "  {} = call i64 @_lw_thr_spawn_h(i64 {}, i64 {}, i64 {})\n",
+                                        r0, c, ppi, na
                                     ));
                                     // _lw_thr_spawn_h devuelve el id CRUDO;
                                     // boxear (paridad arm Cranelift LW_INT).
@@ -4911,7 +4967,9 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                     } else {
                                         0
                                     };
-                                    args.push(format!("i64 {flag}"));
+                                    // el loop de abajo anteponga "i64 " a
+                                    // CADA arg — pushear el valor CRUDO.
+                                    args.push(format!("{flag}"));
                                 }
                                 let arity = args.len();
                                 let mut fargs: Vec<String> = Vec::new();
@@ -4975,6 +5033,10 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                         Some(cell)
                     } else if let Some(cell) = cells.get(n) {
                         Some(cell.clone())
+                    } else if let Some(cell) = cap_cell_llvm(&captures, &cap_cells, fname, n) {
+                        // t_memoria: MakeRef de una capturada/definidora →
+                        // la celda @lw_glob_* compartida (no un %cell_).
+                        Some(format!("@lw_glob_{}", mangle(&cell)))
                     } else if llvm_global_names.contains(n) {
                         // v3.130.6: MakeRef de una global → su celda compartida.
                         Some(format!("@lw_glob_{}", mangle(n)))
@@ -5397,12 +5459,15 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 cells.len(),
                                 ap
                             ));
+                            let ppi = format!("%fpi{}", reg);
+                            reg += 1;
+                            out.push_str(&format!("  {} = ptrtoint i64* {} to i64\n", ppi, pp));
                             out.push_str(&format!(
                                 "  {} = call i64 @_lw_fref_snap(i64 {}, i64 {}, i64 {}, i64 {})\n",
                                 r,
                                 a,
                                 nm,
-                                pp,
+                                ppi,
                                 cells.len()
                             ));
                         }
@@ -5655,7 +5720,22 @@ const LW_RUNTIME: &str = r#"
      (join/canales) viajan como Val por valor, nunca como handle. */
 #include <setjmp.h>
 #define LW_ARENA_BLOCK (1 << 22)
-#define LW_GC_THRESHOLD (8 << 20)
+/* v3.130.6 (t21): el umbral es configurable por entorno — la paridad
+   exige LUMEN_GC_THRESHOLD=65536 (por defecto 8MB como antes). */
+static size_t lw_gc_threshold = (size_t)(8 << 20);
+static int lw_gc_thr_inited;
+static unsigned long lw_gc_count;
+static size_t lw_gc_threshold_get(void) {
+  if (!lw_gc_thr_inited) {
+    const char* e = getenv("LUMEN_GC_THRESHOLD");
+    if (e && *e) {
+      long long v = strtoll(e, 0, 10);
+      if (v > 0) lw_gc_threshold = (size_t)v;
+    }
+    lw_gc_thr_inited = 1;
+  }
+  return lw_gc_threshold;
+}
 typedef struct LwBlock { char* base; size_t cap; unsigned char* marks; struct LwBlock* next; } LwBlock;
 static LW_TLS LwBlock* lw_tls_blocks;
 static LW_TLS char* _lw_arena_cur;
@@ -5788,7 +5868,10 @@ static Val* _lw_box(Val v) {
     _lw_arena_cur = nb;
     _lw_arena_left = LW_ARENA_BLOCK;
   }
-  if (lw_tls_since_gc > LW_GC_THRESHOLD) {
+  if (lw_tls_since_gc > lw_gc_threshold_get()) {
+    lw_gc_count++;
+    /* t21: el test paridad exige el prefijo "[rt-gc] #" en stderr. */
+    if (getenv("LUMEN_GC_LOG")) fprintf(stderr, "[rt-gc] #%lu\n", lw_gc_count);
     lw_gc_collect();
     lw_tls_since_gc = 0;
   }
@@ -5902,7 +5985,7 @@ int64_t _lw_tup_get(int64_t h, int64_t i) {
   Val t = _lw_u(h);
   if (i < 0 || i >= t.argc) {
     char eb[96];
-    snprintf(eb, sizeof eb, "Indice %lld fuera de rango (largo: %d)", (long long)i, t.argc);
+    snprintf(eb, sizeof eb, "Índice %lld fuera de rango (largo: %d)", (long long)i, t.argc);
     _rt_throw(eb);
   }
   return _lw_h(t.items[i]);
@@ -6062,7 +6145,12 @@ int64_t _lw_fref_snap(int64_t addr, int64_t name_ptr, int64_t cell_ptrs, int64_t
   Val** cells = (Val**)malloc(sizeof(Val*) * (size_t)(n > 0 ? n : 1));
   Val* snaps = (Val*)malloc(sizeof(Val) * (size_t)(n > 0 ? n : 1));
   if (!cells || !snaps) { free(cells); free(snaps); return _lw_fref(addr, name_ptr); }
-  for (int k = 0; k < n; k++) { cells[k] = raw[k]; snaps[k] = _dcp(*raw[k]); }
+  for (int k = 0; k < n; k++) {
+    cells[k] = raw[k];
+    // v3.130.6 (t_memoria): snapshot del VALOR, no de un T_PTR (param
+    // prestado staged como referencia) — paridad con _vfref_snap/VM.
+    snaps[k] = _dcp(_deref(*raw[k]));
+  }
   union { Val (*fp)(void); int64_t i; } u; u.i = addr;
   return _lw_h(_vfref_c((const char*)(intptr_t)name_ptr, u.fp, cells, snaps, n));
 }
@@ -6514,7 +6602,10 @@ pub fn compile_to_c(program: &Program) -> String {
         // snapshot de la closure leía la celda gv (nunca escrita → 0).
         // Se acumula EN EL MOMENTO del StoreLocal (los scopes ya no existen
         // al final): la última escritura (más interior / posterior) gana.
-        let mut merged: HashMap<String, String> = HashMap::new();
+        // Los PARAMS viven en scopes[0] (insertados arriba, no vía
+        // StoreLocal) — sembrar merged con ellos; los StoreLocals posteriores
+        // (locales/anidados) sobreescriben (sombreado interior gana).
+        let mut merged: HashMap<String, String> = scopes[0].clone();
         let mut counter = 0usize;
         for ins in &func.instrs {
             match ins {
@@ -9221,6 +9312,24 @@ fn emit_func(
         }
     }
 
+    // v3.130.6 (t_memoria): params por ABI de registros que SON celda de
+    // captura — reflejar el arg en gv[key] en el prólogo. El snapshot
+    // (_vfref_snap) y las anidadas leen esa celda; antes quedaba void
+    // (el callee nunca escribía gv[key] — el caller no la estagiaba en
+    // ABI de registros) → la closure capturaba 0. Los params prestado
+    // llegan como T_PTR: se guarda el VALOR (deref) — igual que la VM,
+    // que captura el valor en el snapshot. Los no-reg ya los estagia el
+    // caller.
+    if is_reg {
+        for p in &func.params {
+            let key = format!("{}::{}", name, p);
+            if cap_keys.contains(&key) {
+                if let Some(pv) = pvmap.get(&key) {
+                    s.push_str(&format!("  {} = _deref({});\n", gv_of(&key), pv));
+                }
+            }
+        }
+    }
     // Resolvedor de slot por instrucción (params renombrados + sombreado)
     let var_at =
         |i: usize, n: &str| -> String { plan.get(&i).cloned().unwrap_or_else(|| n.to_string()) };

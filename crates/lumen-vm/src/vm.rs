@@ -1781,7 +1781,11 @@ impl VM {
             let path = args.first().map(|v| format!("{}", v)).unwrap_or_default();
             match std::fs::read_to_string(&path) {
                 Ok(content) => self.push(Value::Exito(Box::new(Value::str(content)))),
-                Err(e) => self.push(Value::Error(Box::new(Value::str(e.to_string())))),
+                // v3.130.6 (fuzz7/v399): mensaje estable (paridad con los
+                // backends) en vez del texto del SO.
+                Err(_) => self.push(Value::Error(Box::new(Value::str(
+                    "No se pudo leer archivo",
+                )))),
             }
             return Some(Ok(()));
         }
@@ -1791,7 +1795,9 @@ impl VM {
             let content = args.get(1).map(|v| format!("{}", v)).unwrap_or_default();
             match std::fs::write(&path, &content) {
                 Ok(_) => self.push(Value::Exito(Box::new(Value::Bool(true)))),
-                Err(e) => self.push(Value::Error(Box::new(Value::str(e.to_string())))),
+                Err(_) => self.push(Value::Error(Box::new(Value::str(
+                    "No se pudo escribir archivo",
+                )))),
             }
             return Some(Ok(()));
         }
@@ -6929,6 +6935,19 @@ impl VM {
                             Value::Ref { cell, owner } => Value::Ref { cell, owner },
                             other => Value::new_ref(other, Some((si, name))),
                         };
+                        // v3.130.6 (t_memoria): instalar la Ref en el slot
+                        // del LLAMADOR — antes solo se pasaba como arg y el
+                        // slot seguía con el valor viejo: las lecturas del
+                        // llamador dentro del callee (imprimir(estado))
+                        // veían la copia stale y en un THROW el write-back
+                        // de Ret nunca corría (mutaciones perdidas). Con la
+                        // Ref en el slot: alias inmediato (los dos args del
+                        // mismo var comparten celda por el branch de arriba)
+                        // y las mutaciones persisten aunque el frame se
+                        // desenrede por error.
+                        if !matches!(self.flat[slot as usize], Value::Ref { .. }) {
+                            self.flat[slot as usize] = ref_val.clone();
+                        }
                         self.push(ref_val);
                     }
                     None => return Err(VmError::UndefinedVariable(name)),
@@ -7080,6 +7099,35 @@ impl VM {
                                 other => other.clone(),
                             };
                             env.insert(k.clone(), std::sync::Arc::new(std::sync::Mutex::new(val)));
+                        }
+                    }
+                    // v3.130.6 (t_memoria): los scopes de PARAMS tienen el
+                    // mapa vacío (resolución posicional params[i] ↔
+                    // slots[i] vía scope_get) — antes la captura solo
+                    // leía scope.map y los params del definidor NO se
+                    // capturaban (p.ej. `prestado mut entero p` →
+                    // UndefinedVariable "p" al llamar la closure después
+                    // del return). El mapa del propio scope gana (mismo
+                    // nombre) y los params interiores sobreescriben los
+                    // exteriores (sombreado).
+                    if let Some(fi) = scope.param_func {
+                        let params = &self.bytecode.funcs[fi].params;
+                        for (i, pname) in params.iter().enumerate() {
+                            if scope.map.contains_key(pname) {
+                                continue;
+                            }
+                            if let Some(&slot) = scope.slots.get(i) {
+                                if let Some(v) = self.flat.get(slot as usize) {
+                                    let val = match v {
+                                        Value::Ref { cell, .. } => cell.lock().unwrap().clone(),
+                                        other => other.clone(),
+                                    };
+                                    env.insert(
+                                        pname.clone(),
+                                        std::sync::Arc::new(std::sync::Mutex::new(val)),
+                                    );
+                                }
+                            }
                         }
                     }
                 }
