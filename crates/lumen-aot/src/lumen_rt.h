@@ -1927,6 +1927,26 @@ static Val _str_codes(const char* s) {
   Val v = _arrn(xs, n); free(xs);
   return v;
 }
+
+/* v3.130.6 (deuda paridad t08): subcadena sobre lista de chars —
+   clamps de la VM (st<0→0, en<0→n, ambos a [0,n]; join Display). */
+static Val _str_subchars(Val cs, Val stv, Val env) {
+  int64_t n = (cs.t == T_ARR) ? cs.argc : 0;
+  int64_t a = (int64_t)_asf(stv);
+  int64_t b = (int64_t)_asf(env);
+  if (a < 0) a = 0;
+  if (a > n) a = n;
+  if (b < 0) b = n;
+  if (b > n) b = n;
+  if (b < a) b = a;
+  size_t total = 1;
+  for (int64_t i = a; i < b; i++) { char* p = _fmt(_arr_get(cs, i)); total += strlen(p); free(p); }
+  char* out = (char*)malloc(total);
+  if (!out) return _v_str("");
+  out[0] = 0;
+  for (int64_t i = a; i < b; i++) { char* p = _fmt(_arr_get(cs, i)); strcat(out, p); free(p); }
+  return _v_str(out);
+}
 static char* _replace(const char* s, const char* from, const char* to) {
   if (!from || !from[0]) { char* m = (char*)malloc(strlen(s) + 1); strcpy(m, s); return m; }
   size_t fl = strlen(from), tl = strlen(to), n = strlen(s), cap = n + 1, ln = 0;
