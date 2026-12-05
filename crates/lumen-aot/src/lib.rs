@@ -173,7 +173,24 @@ const LW_SET_INTER: usize = 100;
 const LW_DEQUE_FRONT: usize = 101;
 const LW_HEAP_ADD: usize = 102;
 const LW_HEAP_VER: usize = 103;
-const LW_COUNT: usize = 104;
+const LW_HASH_SHA256: usize = 104;
+const LW_JSON_TEXTO: usize = 105;
+const LW_JSON_PARSE: usize = 106;
+const LW_REGEX_MATCH: usize = 107;
+const LW_REGEX_REP: usize = 108;
+const LW_TRIM: usize = 109;
+const LW_REPLACE: usize = 110;
+const LW_STR_SPLIT: usize = 111;
+const LW_RODAJA: usize = 112;
+const LW_TO_INT: usize = 113;
+const LW_TRUTHY_B: usize = 114;
+const LW_STR_A_ENTERO: usize = 115;
+const LW_M_MIN: usize = 116;
+const LW_M_MAX: usize = 117;
+const LW_FILE_EXISTS: usize = 118;
+const LW_FILE_WRITE: usize = 119;
+const LW_FILE_READ: usize = 120;
+const LW_COUNT: usize = 121;
 
 /// sizeof(Val) en lumen_rt.h — tamaño de las celdas para variables
 /// referenciadas (prestado mut) y params en los backends nativos.
@@ -214,6 +231,36 @@ fn lw_builtin(name: &str) -> Option<(usize, usize)> {
         }
         "__monticulo_agregar" | "__heap_add" => Some((LW_HEAP_ADD, 2)),
         "__monticulo_ver" | "__heap_peek" => Some((LW_HEAP_VER, 1)),
+        // v3.130.6 (deuda paridad t14): sha/json/regex/strings.
+        "__hash_sha256" => Some((LW_HASH_SHA256, 1)),
+        "__json_texto" => Some((LW_JSON_TEXTO, 1)),
+        "__json_parsear" => Some((LW_JSON_PARSE, 1)),
+        "__regex_coincide" | "__regex_is_match" => Some((LW_REGEX_MATCH, 2)),
+        "__regex_reemplazar" | "__regex_replace" => Some((LW_REGEX_REP, 3)),
+        "__str_recortar" | "__str_trim" => Some((LW_TRIM, 1)),
+        "__str_reemplazar" | "__str_replace" => Some((LW_REPLACE, 3)),
+        "__str_split" | "__str_dividir" => Some((LW_STR_SPLIT, 2)),
+        // v3.130.6 (deuda paridad t15): slice `a[x..y]` (el builder lo
+        // baja a __rodaja con el flag inclusivo).
+        "__rodaja" => Some((LW_RODAJA, 4)),
+        // v3.130.6 (deuda paridad t17): casts/math.
+        "__cast_entero" => Some((LW_TO_INT, 1)),
+        "__cast_booleano" => Some((LW_TRUTHY_B, 1)),
+        "__str_a_entero" | "__texto_a_entero" => Some((LW_STR_A_ENTERO, 1)),
+        "min" | "minimo" => Some((LW_M_MIN, 2)),
+        "max" | "maximo" => Some((LW_M_MAX, 2)),
+        // v3.130.6 (deuda paridad t18): file I/O.
+        "__existe_archivo" | "__file_exists" => Some((LW_FILE_EXISTS, 1)),
+        "__escribir_archivo" | "__file_write" => Some((LW_FILE_WRITE, 2)),
+        "__leer_archivo" | "__file_read" => Some((LW_FILE_READ, 1)),
+        // v3.130.6 (t18): tiempo/calendario — idx para el emisor LLVM
+        // (Cranelift ya los maneja por la lista `special`).
+        "__calendario_hijri" | "__calendar_hijri" => Some((LW_CAL_HIJRI, 1)),
+        "__calendario_persa" | "__calendar_persian" => Some((LW_CAL_PERSA, 1)),
+        "__tiempo_ahora" | "__time_now" => Some((LW_TIME_NOW, 0)),
+        "__tiempo_formatear" | "__time_format" => Some((LW_TIME_FMT, 2)),
+        "__tiempo_diferencia" | "__time_diff" => Some((LW_TIME_DIFF, 2)),
+        "__tiempo_parsear" | "__tiempo_parse" | "__time_parse" => Some((LW_TIME_PARSE, 1)),
         "__str_concat_list" => Some((LW_CONCAT_LIST, 1)),
         "__lista_invertir" | "__list_reverse" => Some((LW_ARR_REV, 1)),
         "__lista_ordenar" | "__list_sort" => Some((LW_ARR_SORT, 1)),
@@ -651,6 +698,23 @@ impl AotCompiler {
         lw.push(decl(&mut module, "_lw_push_front", &[i, i], Some(i))); // LW_DEQUE_FRONT (idx 101)
         lw.push(decl(&mut module, "_lw_heap_agregar", &[i, i], Some(i))); // LW_HEAP_ADD (idx 102)
         lw.push(decl(&mut module, "_lw_heap_ver", &[i], Some(i))); // LW_HEAP_VER (idx 103)
+        lw.push(decl(&mut module, "_lw_hash_sha256", &[i], Some(i))); // LW_HASH_SHA256 (idx 104)
+        lw.push(decl(&mut module, "_lw_json_texto", &[i], Some(i))); // LW_JSON_TEXTO (idx 105)
+        lw.push(decl(&mut module, "_lw_json_parsear", &[i], Some(i))); // LW_JSON_PARSE (idx 106)
+        lw.push(decl(&mut module, "_lw_regex_match", &[i, i], Some(i))); // LW_REGEX_MATCH (idx 107)
+        lw.push(decl(&mut module, "_lw_regex_rep", &[i, i, i], Some(i))); // LW_REGEX_REP (idx 108)
+        lw.push(decl(&mut module, "_lw_trim_h", &[i], Some(i))); // LW_TRIM (idx 109)
+        lw.push(decl(&mut module, "_lw_replace_h", &[i, i, i], Some(i))); // LW_REPLACE (idx 110)
+        lw.push(decl(&mut module, "_lw_str_split_h", &[i, i], Some(i))); // LW_STR_SPLIT (idx 111)
+        lw.push(decl(&mut module, "_lw_rodaja", &[i, i, i, i], Some(i))); // LW_RODAJA (idx 112)
+        lw.push(decl(&mut module, "_lw_to_int", &[i], Some(i))); // LW_TO_INT (idx 113)
+        lw.push(decl(&mut module, "_lw_truthy_b", &[i], Some(i))); // LW_TRUTHY_B (idx 114)
+        lw.push(decl(&mut module, "_lw_str_a_entero", &[i], Some(i))); // LW_STR_A_ENTERO (idx 115)
+        lw.push(decl(&mut module, "_lw_m_min", &[i, i], Some(i))); // LW_M_MIN (idx 116)
+        lw.push(decl(&mut module, "_lw_m_max", &[i, i], Some(i))); // LW_M_MAX (idx 117)
+        lw.push(decl(&mut module, "_lw_file_exists", &[i], Some(i))); // LW_FILE_EXISTS (idx 118)
+        lw.push(decl(&mut module, "_lw_file_write", &[i, i], Some(i))); // LW_FILE_WRITE (idx 119)
+        lw.push(decl(&mut module, "_lw_file_read", &[i], Some(i))); // LW_FILE_READ (idx 120)
         debug_assert_eq!(lw.len(), LW_COUNT);
 
         Self {
@@ -3675,8 +3739,28 @@ pub fn llvm_supported(program: &Program) -> Vec<String> {
                         | "__str_upper"
                         | "__str_minusculas"
                         | "__str_lower"
+                        | "__str_padding_inicio"
+                        | "__str_padding_fin"
                 );
-                if thread_builtin(n) || (string_builtin(n) && !llvm_str_ok) {
+                // v3.130.6 (t18): tiempo/calendario YA se emiten en LLVM
+                // (mapa + decls) — fuera del rechazo de hilos.
+                let llvm_time_ok = matches!(
+                    n.as_str(),
+                    "__calendario_hijri"
+                        | "__calendar_hijri"
+                        | "__calendario_persa"
+                        | "__calendar_persian"
+                        | "__tiempo_ahora"
+                        | "__time_now"
+                        | "__tiempo_formatear"
+                        | "__time_format"
+                        | "__tiempo_diferencia"
+                        | "__time_diff"
+                        | "__tiempo_parsear"
+                        | "__tiempo_parse"
+                        | "__time_parse"
+                );
+                if (thread_builtin(n) && !llvm_time_ok) || (string_builtin(n) && !llvm_str_ok) {
                     note(&format!("concurrencia/strings en LLVM ({})", n));
                 }
             }
@@ -3767,6 +3851,10 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
             "_lw_str_subchars_h",
             "declare i64 @_lw_str_subchars_h(i64, i64, i64)",
         ),
+        (
+            "_lw_str_pad_h",
+            "declare i64 @_lw_str_pad_h(i64, i64, i64, i64)",
+        ),
         ("_lw_set_new", "declare i64 @_lw_set_new()"),
         ("_lw_set_add", "declare i64 @_lw_set_add(i64, i64)"),
         ("_lw_set_has", "declare i64 @_lw_set_has(i64, i64)"),
@@ -3778,6 +3866,29 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
             "declare i64 @_lw_heap_agregar(i64, i64)",
         ),
         ("_lw_heap_ver", "declare i64 @_lw_heap_ver(i64)"),
+        ("_lw_hash_sha256", "declare i64 @_lw_hash_sha256(i64)"),
+        ("_lw_json_texto", "declare i64 @_lw_json_texto(i64)"),
+        ("_lw_json_parsear", "declare i64 @_lw_json_parsear(i64)"),
+        ("_lw_regex_match", "declare i64 @_lw_regex_match(i64, i64)"),
+        ("_lw_regex_rep", "declare i64 @_lw_regex_rep(i64, i64, i64)"),
+        ("_lw_trim_h", "declare i64 @_lw_trim_h(i64)"),
+        ("_lw_replace_h", "declare i64 @_lw_replace_h(i64, i64, i64)"),
+        ("_lw_str_split_h", "declare i64 @_lw_str_split_h(i64, i64)"),
+        ("_lw_rodaja", "declare i64 @_lw_rodaja(i64, i64, i64, i64)"),
+        ("_lw_to_int", "declare i64 @_lw_to_int(i64)"),
+        ("_lw_truthy_b", "declare i64 @_lw_truthy_b(i64)"),
+        ("_lw_str_a_entero", "declare i64 @_lw_str_a_entero(i64)"),
+        ("_lw_m_min", "declare i64 @_lw_m_min(i64, i64)"),
+        ("_lw_m_max", "declare i64 @_lw_m_max(i64, i64)"),
+        ("_lw_file_exists", "declare i64 @_lw_file_exists(i64)"),
+        ("_lw_file_write", "declare i64 @_lw_file_write(i64, i64)"),
+        ("_lw_file_read", "declare i64 @_lw_file_read(i64)"),
+        ("_lw_cal_hijri_h", "declare i64 @_lw_cal_hijri_h(i64)"),
+        ("_lw_cal_persa_h", "declare i64 @_lw_cal_persa_h(i64)"),
+        ("_lw_time_now_h", "declare i64 @_lw_time_now_h()"),
+        ("_lw_time_fmt_h", "declare i64 @_lw_time_fmt_h(i64, i64)"),
+        ("_lw_time_diff_h", "declare i64 @_lw_time_diff_h(i64, i64)"),
+        ("_lw_time_parse_h", "declare i64 @_lw_time_parse_h(i64)"),
         ("_lw_concat_list", "declare i64 @_lw_concat_list(i64)"),
         ("_lw_some", "declare i64 @_lw_some(i64)"),
         ("_lw_ok", "declare i64 @_lw_ok(i64)"),
@@ -4412,6 +4523,8 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 Some(LW_STR_LOWER) => Some("_lw_str_lower_h"),
                                 Some(LW_STR_ORD) => Some("_lw_str_ord_h"),
                                 Some(LW_STR_SUBCHARS) => Some("_lw_str_subchars_h"),
+                                Some(LW_STR_PAD_START) => Some("_lw_str_pad_h"),
+                                Some(LW_STR_PAD_END) => Some("_lw_str_pad_h"),
                                 Some(LW_SET_NEW) => Some("_lw_set_new"),
                                 Some(LW_SET_ADD) => Some("_lw_set_add"),
                                 Some(LW_SET_HAS) => Some("_lw_set_has"),
@@ -4420,9 +4533,43 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 Some(LW_DEQUE_FRONT) => Some("_lw_push_front"),
                                 Some(LW_HEAP_ADD) => Some("_lw_heap_agregar"),
                                 Some(LW_HEAP_VER) => Some("_lw_heap_ver"),
+                                Some(LW_HASH_SHA256) => Some("_lw_hash_sha256"),
+                                Some(LW_JSON_TEXTO) => Some("_lw_json_texto"),
+                                Some(LW_JSON_PARSE) => Some("_lw_json_parsear"),
+                                Some(LW_REGEX_MATCH) => Some("_lw_regex_match"),
+                                Some(LW_REGEX_REP) => Some("_lw_regex_rep"),
+                                Some(LW_TRIM) => Some("_lw_trim_h"),
+                                Some(LW_REPLACE) => Some("_lw_replace_h"),
+                                Some(LW_STR_SPLIT) => Some("_lw_str_split_h"),
+                                Some(LW_RODAJA) => Some("_lw_rodaja"),
+                                Some(LW_TO_INT) => Some("_lw_to_int"),
+                                Some(LW_TRUTHY_B) => Some("_lw_truthy_b"),
+                                Some(LW_STR_A_ENTERO) => Some("_lw_str_a_entero"),
+                                Some(LW_M_MIN) => Some("_lw_m_min"),
+                                Some(LW_M_MAX) => Some("_lw_m_max"),
+                                Some(LW_FILE_EXISTS) => Some("_lw_file_exists"),
+                                Some(LW_FILE_WRITE) => Some("_lw_file_write"),
+                                Some(LW_FILE_READ) => Some("_lw_file_read"),
+                                Some(LW_CAL_HIJRI) => Some("_lw_cal_hijri_h"),
+                                Some(LW_CAL_PERSA) => Some("_lw_cal_persa_h"),
+                                Some(LW_TIME_NOW) => Some("_lw_time_now_h"),
+                                Some(LW_TIME_FMT) => Some("_lw_time_fmt_h"),
+                                Some(LW_TIME_DIFF) => Some("_lw_time_diff_h"),
+                                Some(LW_TIME_PARSE) => Some("_lw_time_parse_h"),
                                 _ => None,
                             };
                             if let Some(bn) = builtin_name {
+                                // v3.130.6 (t14): padding necesita el flag
+                                // `start` que el IR no lleva (1=inicio,
+                                // 0=fin) — el runtime lo recibe como 4o arg.
+                                if matches!(idx, Some(LW_STR_PAD_START) | Some(LW_STR_PAD_END)) {
+                                    let flag = if matches!(idx, Some(LW_STR_PAD_START)) {
+                                        1
+                                    } else {
+                                        0
+                                    };
+                                    args.push(format!("i64 {flag}"));
+                                }
                                 let arity = args.len();
                                 let mut fargs: Vec<String> = Vec::new();
                                 for k in 0..arity {
@@ -5707,6 +5854,42 @@ int64_t _lw_heap_ver(int64_t h) {
   Val v = _lw_u(h);
   return _lw_h(v.t == T_ARR && v.argc > 0 ? v.items[0] : _v_void());
 }
+/* v3.130.6 (deuda paridad t14): sha256/json/regex/strings. */
+int64_t _lw_hash_sha256(int64_t s) {
+  return _lw_h(_v_str(_hash_hex(_lw_cstr_of(_lw_u(s)), 256)));
+}
+int64_t _lw_json_texto(int64_t x) { return _lw_h(_v_str(_json_text(_lw_u(x)))); }
+int64_t _lw_json_parsear(int64_t s) {
+  return _lw_h(_json_parse(_lw_cstr_of(_lw_u(s))));
+}
+int64_t _lw_regex_match(int64_t p, int64_t s) {
+  return _lw_h(_regex_m_val(_lw_cstr_of(_lw_u(p)), _lw_cstr_of(_lw_u(s))));
+}
+int64_t _lw_regex_rep(int64_t p, int64_t t, int64_t r) {
+  return _lw_h(_v_str(_regex_rep(_lw_cstr_of(_lw_u(p)), _lw_cstr_of(_lw_u(t)),
+                                 _lw_cstr_of(_lw_u(r)))));
+}
+int64_t _lw_trim_h(int64_t s) { return _lw_h(_v_str(_trim(_lw_cstr_of(_lw_u(s))))); }
+int64_t _lw_replace_h(int64_t s, int64_t f, int64_t to) {
+  return _lw_h(_v_str(_replace(_lw_cstr_of(_lw_u(s)), _lw_cstr_of(_lw_u(f)),
+                               _lw_cstr_of(_lw_u(to)))));
+}
+int64_t _lw_str_split_h(int64_t t, int64_t d) {
+  return _lw_h(_str_split(_lw_cstr_of(_lw_u(t)), _lw_cstr_of(_lw_u(d))));
+}
+int64_t _lw_rodaja(int64_t c, int64_t s, int64_t e, int64_t inc) {
+  return _lw_h(_rodaja(_lw_u(c), _lw_u(s), _lw_u(e), _lw_u(inc)));
+}
+int64_t _lw_to_int(int64_t x) { return _lw_h(_to_int(_lw_u(x))); }
+int64_t _lw_truthy_b(int64_t x) { return _lw_h(_v_bool(_truthy(_lw_u(x)))); }
+int64_t _lw_str_a_entero(int64_t x) { return _lw_h(_str_a_entero(_lw_u(x))); }
+int64_t _lw_m_min(int64_t a, int64_t b) { return _lw_h(_m_min(_lw_u(a), _lw_u(b))); }
+int64_t _lw_m_max(int64_t a, int64_t b) { return _lw_h(_m_max(_lw_u(a), _lw_u(b))); }
+int64_t _lw_file_exists(int64_t p) { return _lw_h(_file_exists_v(_lw_u(p))); }
+int64_t _lw_file_write(int64_t p, int64_t c) {
+  return _lw_h(_file_write_v(_lw_u(p), _lw_u(c)));
+}
+int64_t _lw_file_read(int64_t p) { return _lw_h(_file_read_v(_lw_u(p))); }
 "#;
 
 /// Base del shim de link (Cranelift/LLVM): runtime C probado (lumen_rt.h)
@@ -9321,6 +9504,14 @@ fn emit_func(
                     s.push_str("  PUSH(_to_flt(POP()));\n");
                 } else if n == "__cast_booleano" {
                     s.push_str("  PUSH(_v_bool(_truthy(POP())));\n");
+                } else if n == "__str_a_entero" || n == "__texto_a_entero" {
+                    s.push_str("  PUSH(_str_a_entero(POP()));\n");
+                } else if n == "__existe_archivo" || n == "__file_exists" {
+                    s.push_str("  PUSH(_file_exists_v(POP()));\n");
+                } else if n == "__escribir_archivo" || n == "__file_write" {
+                    s.push_str("  { Val _c = POP(); Val _p = POP(); PUSH(_file_write_v(_p, _c)); }\n");
+                } else if n == "__leer_archivo" || n == "__file_read" {
+                    s.push_str("  PUSH(_file_read_v(POP()));\n");
                 } else if n == "__rodaja" {
                     s.push_str(
                         "  { Val _inc = POP(); Val _e = POP(); Val _s = POP(); Val _c = POP(); PUSH(_rodaja(_c, _s, _e, _inc)); }\n",
