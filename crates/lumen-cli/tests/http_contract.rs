@@ -21,7 +21,14 @@ fn serve_local(listener: TcpListener, response: Vec<u8>) -> thread::JoinHandle<V
         let deadline = Instant::now() + Duration::from_secs(30);
         let mut stream = loop {
             match listener.accept() {
-                Ok((stream, _)) => break stream,
+                Ok((stream, _)) => {
+                    // macOS/BSD: el socket aceptado HEREDA O_NONBLOCK del
+                    // listener → read_exact devolvería WouldBlock (code 35)
+                    // aunque aún no lleguen datos. Linux no lo hereda (por
+                    // eso solo fallaba en el runner macOS).
+                    let _ = stream.set_nonblocking(false);
+                    break stream;
+                }
                 Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                     assert!(Instant::now() < deadline, "no llegó el cliente HTTP");
                     thread::sleep(Duration::from_millis(5));
@@ -37,10 +44,32 @@ fn serve_local(listener: TcpListener, response: Vec<u8>) -> thread::JoinHandle<V
             .unwrap();
         let mut request = Vec::new();
         let mut byte = [0];
+        let read_deadline = Instant::now() + Duration::from_secs(10);
         while !request.ends_with(b"\r\n\r\n") {
-            stream.read_exact(&mut byte).unwrap();
-            request.push(byte[0]);
-            assert!(request.len() < 8192);
+            match stream.read_exact(&mut byte) {
+                Ok(()) => {
+                    request.push(byte[0]);
+                    assert!(request.len() < 8192);
+                }
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::WouldBlock
+                            | std::io::ErrorKind::TimedOut
+                            | std::io::ErrorKind::Interrupted
+                    ) =>
+                {
+                    // timeout del socket en macOS = WouldBlock; reintentar
+                    // hasta el deadline en vez de matar el hilo servidor.
+                    assert!(
+                        Instant::now() < read_deadline,
+                        "timeout leyendo request ({} bytes)",
+                        request.len()
+                    );
+                    thread::sleep(Duration::from_millis(5));
+                }
+                Err(e) => panic!("read request: {e} ({} bytes)", request.len()),
+            }
         }
         let size = String::from_utf8_lossy(&request)
             .lines()
