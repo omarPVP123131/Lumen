@@ -2516,19 +2516,32 @@ fn build_native(
                 clang_args.push("--target");
                 clang_args.push(target);
             }
+            // v3.130.6: el link FALLIDO ya no sale en silencio con exit 0
+            // (Windows: clang invocado pero sin binario → el test creía que
+            // el build succeed y luego no encontraba el .exe). Rechazo
+            // ruidoso, igual que el chequeo de unsupported arriba.
             let s = std::process::Command::new(clang_bin)
                 .args(&clang_args)
-                .status();
+                .output();
             match s {
-                Ok(st) if st.success() => {
+                Ok(out) if out.status.success() => {
                     let _ = fs::remove_file(&shim_path);
                     println!(
                         "✓ Binario optimizado con LLVM (-O3): {}",
                         exe_name.display()
                     );
                 }
-                _ => {
-                    println!("✓ Archivo LLVM IR generado (.ll): {}", ll_path.display());
+                Ok(out) => {
+                    eprintln!("✗ Link LLVM falló ({}):", clang_bin);
+                    eprint!("{}", String::from_utf8_lossy(&out.stderr));
+                    eprint!("{}", String::from_utf8_lossy(&out.stdout));
+                    eprintln!("  .ll conservado en: {}", ll_path.display());
+                    process::exit(1);
+                }
+                Err(e) => {
+                    eprintln!("✗ No se pudo ejecutar {clang_bin}: {e}");
+                    eprintln!("  .ll conservado en: {}", ll_path.display());
+                    process::exit(1);
                 }
             }
         }
