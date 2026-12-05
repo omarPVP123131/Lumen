@@ -1128,11 +1128,23 @@ jobs:
     - uses: Swatinem/rust-cache@v2
     - run: sudo apt-get update && sudo apt-get install -y gcc
     - name: Fuzzing de paridad VM vs binario nativo
-      run: 'chmod +x scripts/fuzz_paridad.ps1 2>/dev/null || true
-
-        pwsh -NoProfile -File scripts/fuzz_paridad.ps1 2>&1 | tail -n 50 || true
-
-        '
+      # v3.5.42: sin `tail` (antes truncaba el log a50 líneas → imposible
+      # diagnosticar el exit143 del run171); `timeout` acota cualquier hang
+      # (p.ej. espera de stdin en cargo/lumen) a10min < timeout-minutes:15;
+      # stdin=/dev/null evita bloqueos heredados. El paso sigue siendo
+      # informativo (exit0): el gate real de paridad es differential_parity.
+      run: |
+        chmod +x scripts/fuzz_paridad.ps1 2>/dev/null || true
+        set +e
+        timeout --kill-after=30 600 pwsh -NoProfile -File scripts/fuzz_paridad.ps1 </dev/null 2>&1
+        rc=$?
+        set -e
+        if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+          echo "::warning title=parity::fuzz_paridad terminado por timeout (rc=$rc)"
+        elif [ "$rc" -ne 0 ]; then
+          echo "::warning title=parity::fuzz_paridad rc=$rc"
+        fi
+        exit 0
   bench-niveles:
     name: 📈 Bench niveles CPU (nativo + QEMU-HP)
     needs:
