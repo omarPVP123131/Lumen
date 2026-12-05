@@ -1179,6 +1179,11 @@ static Val _push_front(Val a, Val x) {
   ns[0] = x;
   for (int i = 0; i < a.argc; i++) ns[i + 1] = a.items[i];
   a.argc++;
+  /* v3.130.6 (deuda paridad t13): SIN cap actualizado, el siguiente
+     _dcp reservaba `cap` (< argc) y escribía argc items → corrupción
+     de heap ("malloc(): invalid size") en push_front sobre listas
+     existentes. cap = argc (el buffer recién malloc'ado es exacto). */
+  a.cap = a.argc;
   a.items = ns;
   return a;
 }
