@@ -163,7 +163,9 @@ const LW_CONCAT3_LEN_I: usize = 90;
 const LW_MKREF_SLOT: usize = 91;
 const LW_SHL_R: usize = 92;
 const LW_SHR_R: usize = 93;
-const LW_COUNT: usize = 94;
+const LW_STR_ORD: usize = 94;
+const LW_STR_SUBCHARS: usize = 95;
+const LW_COUNT: usize = 96;
 
 /// sizeof(Val) en lumen_rt.h — tamaño de las celdas para variables
 /// referenciadas (prestado mut) y params en los backends nativos.
@@ -181,6 +183,14 @@ fn lw_builtin(name: &str) -> Option<(usize, usize)> {
         "a_texto" | "to_texto" | "__str_from" => Some((LW_TO_TEXT, 1)),
         "__tipo_de" | "__typeof" => Some((LW_TYPEOF, 1)),
         "__str_subcadena" => Some((LW_SUB, 3)),
+        // v3.130.6 (deuda paridad t08): unicode — comparten el mapa
+        // lw_builtin con el emisor LLVM (idx → nombre) y el fallback
+        // genérico de Cranelift (lw_call(idx, args)).
+        "__str_to_chars" | "__str_a_caracteres" => Some((LW_STR_CHARS, 1)),
+        "__str_mayusculas" | "__str_upper" => Some((LW_STR_UPPER, 1)),
+        "__str_minusculas" | "__str_lower" => Some((LW_STR_LOWER, 1)),
+        "__str_ord" | "__str_codigo" => Some((LW_STR_ORD, 1)),
+        "__str_subcadena_chars" | "__str_slice_chars" => Some((LW_STR_SUBCHARS, 3)),
         "__str_concat_list" => Some((LW_CONCAT_LIST, 1)),
         "__lista_invertir" | "__list_reverse" => Some((LW_ARR_REV, 1)),
         "__lista_ordenar" | "__list_sort" => Some((LW_ARR_SORT, 1)),
@@ -608,6 +618,8 @@ impl AotCompiler {
         lw.push(decl(&mut module, "_lw_mkref_slot", &[i], Some(i))); // LW_MKREF_SLOT (idx 91)
         lw.push(decl(&mut module, "_lw_shl_r", &[i, i], Some(i))); // LW_SHL_R (idx 92)
         lw.push(decl(&mut module, "_lw_shr_r", &[i, i], Some(i))); // LW_SHR_R (idx 93)
+        lw.push(decl(&mut module, "_lw_str_ord_h", &[i], Some(i))); // LW_STR_ORD (idx 94)
+        lw.push(decl(&mut module, "_lw_str_subchars_h", &[i, i, i], Some(i))); // LW_STR_SUBCHARS (idx 95)
         debug_assert_eq!(lw.len(), LW_COUNT);
 
         Self {
@@ -3620,7 +3632,20 @@ pub fn llvm_supported(program: &Program) -> Vec<String> {
     for func in program.funcs.values() {
         for ins in &func.instrs {
             if let Instr::Call(n, _) = ins {
-                if thread_builtin(n) || string_builtin(n) {
+                // v3.130.6 (t08): to_chars/mayusculas/minusculas YA tienen
+                // emisión LLVM (mapa builtin_name + decls) → fuera del
+                // rechazo. padding sigue sin emisión (el flag start no
+                // viene del IR) → sigue rechazado.
+                let llvm_str_ok = matches!(
+                    n.as_str(),
+                    "__str_to_chars"
+                        | "__str_a_caracteres"
+                        | "__str_mayusculas"
+                        | "__str_upper"
+                        | "__str_minusculas"
+                        | "__str_lower"
+                );
+                if thread_builtin(n) || (string_builtin(n) && !llvm_str_ok) {
                     note(&format!("concurrencia/strings en LLVM ({})", n));
                 }
             }
@@ -3703,6 +3728,14 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         ("_lw_typeof", "declare i64 @_lw_typeof(i64)"),
         ("_lw_to_text", "declare i64 @_lw_to_text(i64)"),
         ("_lw_sub", "declare i64 @_lw_sub(i64, i64, i64)"),
+        ("_lw_str_chars_h", "declare i64 @_lw_str_chars_h(i64)"),
+        ("_lw_str_upper_h", "declare i64 @_lw_str_upper_h(i64)"),
+        ("_lw_str_lower_h", "declare i64 @_lw_str_lower_h(i64)"),
+        ("_lw_str_ord_h", "declare i64 @_lw_str_ord_h(i64)"),
+        (
+            "_lw_str_subchars_h",
+            "declare i64 @_lw_str_subchars_h(i64, i64, i64)",
+        ),
         ("_lw_concat_list", "declare i64 @_lw_concat_list(i64)"),
         ("_lw_some", "declare i64 @_lw_some(i64)"),
         ("_lw_ok", "declare i64 @_lw_ok(i64)"),
@@ -4329,6 +4362,14 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 Some(LW_FLOOR) => Some("_lw_floor"),
                                 Some(LW_CEIL) => Some("_lw_ceil"),
                                 Some(LW_ROUND) => Some("_lw_round"),
+                                // v3.130.6 (t08): strings unicode — la
+                                // aridad del IR coincide con el runtime
+                                // (pad NO: el IR no lleva el flag start).
+                                Some(LW_STR_CHARS) => Some("_lw_str_chars_h"),
+                                Some(LW_STR_UPPER) => Some("_lw_str_upper_h"),
+                                Some(LW_STR_LOWER) => Some("_lw_str_lower_h"),
+                                Some(LW_STR_ORD) => Some("_lw_str_ord_h"),
+                                Some(LW_STR_SUBCHARS) => Some("_lw_str_subchars_h"),
                                 _ => None,
                             };
                             if let Some(bn) = builtin_name {
@@ -5565,6 +5606,43 @@ int64_t _lw_str_pad_h(int64_t s, int64_t w, int64_t f, int64_t start) {
   Val sv = _lw_u(s), wv = _lw_u(w), fv = _lw_u(f);
   const char* fill = (fv.t == T_STR && fv.s && fv.s[0]) ? fv.s : " ";
   return _lw_h(_v_str(_pad_str(_lw_cstr_of(sv), (int64_t)_asf(wv), fill, (int)start)));
+}
+/* v3.130.6 (deuda paridad t08): codepoints (paridad VM: format!("{}",v)
+   → chars → i64) y subcadena sobre lista de chars (clamps de la VM:
+   st<0→0, en<0→n, ambos a [0,n]). */
+int64_t _lw_str_ord_h(int64_t s) {
+  Val v = _lw_u(s);
+  if (v.t == T_STR) return _lw_h(_str_codes(v.s ? v.s : ""));
+  char* t = _fmt(v);
+  Val r = _str_codes(t);
+  free(t);
+  return _lw_h(r);
+}
+int64_t _lw_str_subchars_h(int64_t cs, int64_t st, int64_t en) {
+  Val list = _lw_u(cs);
+  int64_t n = (list.t == T_ARR) ? list.argc : 0;
+  int64_t a = _asf(_lw_u(st));
+  int64_t b = _asf(_lw_u(en));
+  if (a < 0) a = 0;
+  if (a > n) a = n;
+  if (b < 0) b = n;
+  if (b > n) b = n;
+  if (b < a) b = a;
+  size_t total = 1;
+  for (int64_t i = a; i < b; i++) {
+    char* p = _fmt(_arr_get(list, i));
+    total += strlen(p);
+    free(p);
+  }
+  char* out = (char*)malloc(total);
+  if (!out) return _lw_h(_v_str(""));
+  out[0] = 0;
+  for (int64_t i = a; i < b; i++) {
+    char* p = _fmt(_arr_get(list, i));
+    strcat(out, p);
+    free(p);
+  }
+  return _lw_h(_v_str(out));
 }
 "#;
 
@@ -9368,6 +9446,8 @@ fn emit_func(
                     s.push_str("  { Val _p = POP(); Val _s = POP(); PUSH(_v_bool(strncmp(_s.s, _p.s, strlen(_p.s)) == 0)); }\n");
                 } else if n == "__str_codigo" || n == "__str_ord" {
                     s.push_str("  { Val _s = POP(); PUSH(_str_codes(_s.s)); }\n");
+                } else if n == "__str_subcadena_chars" || n == "__str_slice_chars" {
+                    s.push_str("  { Val _en = POP(); Val _st = POP(); Val _cs = POP(); PUSH(_str_subchars(_cs, _st, _en)); }\n");
                 } else if n == "__str_reemplazar" || n == "__str_replace" {
                     s.push_str("  { Val _t = POP(); Val _f = POP(); Val _s = POP(); PUSH(_v_str(_replace(_s.s, _f.s, _t.s))); }\n");
                 } else if n == "__str_concat_list" || n == "__str_concatenar_lista" {
