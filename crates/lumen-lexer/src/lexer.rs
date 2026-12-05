@@ -7,6 +7,10 @@ pub struct Lexer {
     line: usize,
     col: usize,
     errors: Vec<LexError>,
+    /// Comentarios recolectados (línea, texto) — fmt7: el formateador
+    /// los reinserta; el stream de tokens NO los lleva (el parser no
+    /// los espera).
+    comments: Vec<(usize, String)>,
 }
 
 impl Lexer {
@@ -17,10 +21,18 @@ impl Lexer {
             line: 1,
             col: 1,
             errors: Vec::new(),
+            comments: Vec::new(),
         }
     }
 
-    pub fn tokenize(mut self) -> (Vec<Token>, Vec<LexError>) {
+    pub fn tokenize(self) -> (Vec<Token>, Vec<LexError>) {
+        let (tokens, errors, _) = self.tokenize_with_comments();
+        (tokens, errors)
+    }
+
+    /// Igual que `tokenize` pero devuelve también los comentarios
+    /// recolectados (línea, texto) para el formateador (fmt7).
+    pub fn tokenize_with_comments(mut self) -> (Vec<Token>, Vec<LexError>, Vec<(usize, String)>) {
         let mut tokens = Vec::new();
         loop {
             self.skip_whitespace();
@@ -29,29 +41,39 @@ impl Lexer {
                     TokenKind::Eof,
                     Span::new(self.current_pos(), self.current_pos()),
                 ));
-                return (tokens, self.errors);
+                return (tokens, self.errors, self.comments);
             }
 
             match self.advance() {
                 // Single-line comment
                 Some('/') if self.peek() == Some('/') => {
+                    let start_line = self.line;
+                    // El primer `/` ya lo consumió el `advance()` del
+                    // match; el bucle agrega el segundo — iniciar con
+                    // UNA sola barra para no producir `///`.
+                    let mut text = String::from("/");
                     while let Some(ch) = self.peek() {
                         if ch == '\n' || ch == '\r' {
                             break;
                         }
+                        text.push(ch);
                         self.advance();
                     }
+                    self.comments.push((start_line, text));
                 }
                 // Block comment
                 Some('/') if self.peek() == Some('*') => {
+                    let start_line = self.line;
+                    let mut text = String::from("/*");
                     self.advance();
                     loop {
                         match self.advance() {
                             Some('*') if self.peek() == Some('/') => {
+                                text.push_str("*/");
                                 self.advance();
                                 break;
                             }
-                            Some(_) => {}
+                            Some(ch) => text.push(ch),
                             None => {
                                 self.errors.push(LexError {
                                     code: "E003".to_string(),
@@ -63,6 +85,7 @@ impl Lexer {
                             }
                         }
                     }
+                    self.comments.push((start_line, text));
                 }
                 // String literal
                 Some('"') => {
@@ -350,7 +373,7 @@ impl Lexer {
                         suggestion: "Revisa la ortografía del código".to_string(),
                     });
                 }
-                None => return (tokens, self.errors),
+                None => return (tokens, self.errors, self.comments),
             }
         }
     }
