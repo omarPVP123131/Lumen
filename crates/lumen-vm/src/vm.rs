@@ -3392,8 +3392,32 @@ impl VM {
         // ██ Coroutine builtins ██
         if name == "__coro_crear" || name == "__coro_create" {
             let fn_name = args.first().map(|v| format!("{}", v)).unwrap_or_default();
-            if let Some(func) = self.find_func(&fn_name) {
-                let coro = Coroutine::new(&fn_name, func.start);
+            let meta = self
+                .func_index_cache
+                .get(&fn_name)
+                .copied()
+                .and_then(|i| self.bytecode.funcs.get(i).map(|fi| (i, fi.start)));
+            if let Some((func_idx, start)) = meta {
+                // v3.130.6 (t20): estado inicial CON los args ligados como
+                // params (paridad de la llamada normal vía push_params_scope)
+                // — sin esto el cuerpo corría con los params undefined
+                // (UndefinedVariable "ch_c" en t20_concurrency).
+                let saved_stack = std::mem::take(&mut self.stack);
+                let saved_locals = std::mem::take(&mut self.locals);
+                let saved_flat = std::mem::take(&mut self.flat);
+                let saved_free = std::mem::take(&mut self.free_slots);
+                let saved_ip = self.ip;
+                self.push_params_scope(func_idx, &args[1..]);
+                let mut coro = Coroutine::new(&fn_name, start);
+                coro.stack = std::mem::take(&mut self.stack);
+                coro.locals = std::mem::take(&mut self.locals);
+                coro.flat = std::mem::take(&mut self.flat);
+                coro.free_slots = std::mem::take(&mut self.free_slots);
+                self.stack = saved_stack;
+                self.locals = saved_locals;
+                self.flat = saved_flat;
+                self.free_slots = saved_free;
+                self.ip = saved_ip;
                 let coro_id = format!("coro_{}", self.coroutines.len());
                 self.coroutines.insert(coro_id.clone(), coro);
                 self.push(Value::str(coro_id));
