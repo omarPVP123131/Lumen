@@ -1084,8 +1084,21 @@ static Val _map_set(Val m, Val k, Val x) {
      n)). El buffer anterior no se libera (sin recuento de referencias), así
      que mapas muy grandes en AOT-C consumen O(n²) de memoria — usar la VM
      para mapas masivos. Ver AUDITORIA_V39424.md, ítem 8. */
-  Val nv = m;
   int n = m.argc;
+  /* v3.130.6 (deuda paridad): si la clave YA existe, reemplazar su valor.
+     Antes se siempre se anexaba un par nuevo y `_map_get` devolvía la
+     PRIMERA aparición → sobrescritura silenciosamente perdida (t02). */
+  for (int i = 0; i < n; i++) {
+    if (_eq(m.items[2 * i], k)) {
+      Val nv = m;
+      Val* ni = (Val*)malloc(sizeof(Val) * (size_t)n * 2);
+      for (int j = 0; j < n * 2; j++) ni[j] = m.items[j];
+      ni[2 * i + 1] = x;
+      nv.items = ni;
+      return nv;
+    }
+  }
+  Val nv = m;
   Val* ni = (Val*)malloc(sizeof(Val) * ((size_t)n + 1) * 2);
   for (int i = 0; i < n * 2; i++) ni[i] = m.items[i];
   ni[2 * n] = k; ni[2 * n + 1] = x;
