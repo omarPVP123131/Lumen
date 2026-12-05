@@ -2533,8 +2533,30 @@ fn build_native(
                 }
                 Ok(out) => {
                     eprintln!("✗ Link LLVM falló ({}):", clang_bin);
-                    eprint!("{}", String::from_utf8_lossy(&out.stderr));
-                    eprint!("{}", String::from_utf8_lossy(&out.stdout));
+                    // Solo líneas de error (el stderr de clang en Windows
+                    // trae cientos de líneas de warnings y el límite de
+                    // anotaciones de GHA trunca a ~4K).
+                    let se = String::from_utf8_lossy(&out.stderr);
+                    let err_lines: Vec<&str> = se
+                        .lines()
+                        .filter(|l| {
+                            let ll = l.to_lowercase();
+                            ll.contains("error") || ll.contains("lnk")
+                        })
+                        .collect();
+                    if err_lines.is_empty() {
+                        for l in se.lines().rev().take(15).rev() {
+                            eprintln!("{l}");
+                        }
+                    } else {
+                        for l in err_lines.iter().take(30) {
+                            eprintln!("{l}");
+                        }
+                    }
+                    let so = String::from_utf8_lossy(&out.stdout);
+                    if !so.trim().is_empty() {
+                        eprint!("{so}");
+                    }
                     eprintln!("  .ll conservado en: {}", ll_path.display());
                     process::exit(1);
                 }
