@@ -165,7 +165,15 @@ const LW_SHL_R: usize = 92;
 const LW_SHR_R: usize = 93;
 const LW_STR_ORD: usize = 94;
 const LW_STR_SUBCHARS: usize = 95;
-const LW_COUNT: usize = 96;
+const LW_SET_NEW: usize = 96;
+const LW_SET_ADD: usize = 97;
+const LW_SET_HAS: usize = 98;
+const LW_SET_UNION: usize = 99;
+const LW_SET_INTER: usize = 100;
+const LW_DEQUE_FRONT: usize = 101;
+const LW_HEAP_ADD: usize = 102;
+const LW_HEAP_VER: usize = 103;
+const LW_COUNT: usize = 104;
 
 /// sizeof(Val) en lumen_rt.h — tamaño de las celdas para variables
 /// referenciadas (prestado mut) y params en los backends nativos.
@@ -191,6 +199,21 @@ fn lw_builtin(name: &str) -> Option<(usize, usize)> {
         "__str_minusculas" | "__str_lower" => Some((LW_STR_LOWER, 1)),
         "__str_ord" | "__str_codigo" => Some((LW_STR_ORD, 1)),
         "__str_subcadena_chars" | "__str_slice_chars" => Some((LW_STR_SUBCHARS, 3)),
+        // v3.130.6 (deuda paridad t13): colecciones — sets/deques/heaps
+        // son T_ARR por debajo (lumen_rt.h) → wrappers del runtime C.
+        "__conjunto_nuevo" | "__set_new" | "__deque_nuevo" | "__monticulo_nuevo"
+        | "__enlazada_nuevo" => Some((LW_SET_NEW, 0)),
+        "__conjunto_agregar" | "__set_add" => Some((LW_SET_ADD, 2)),
+        "__conjunto_tiene" | "__set_has" => Some((LW_SET_HAS, 2)),
+        "__conjunto_unir" | "__set_union" => Some((LW_SET_UNION, 2)),
+        "__conjunto_interseccion" | "__set_inter" => Some((LW_SET_INTER, 2)),
+        "__deque_agregar_frente" | "__deque_push_front" => Some((LW_DEQUE_FRONT, 2)),
+        "__deque_agregar_final" | "__deque_push_back" => Some((LW_ARR_PUSH, 2)),
+        "__deque_longitud" | "__deque_len" | "__monticulo_longitud" | "__monticulo_len" => {
+            Some((LW_ARR_LEN, 1))
+        }
+        "__monticulo_agregar" | "__heap_add" => Some((LW_HEAP_ADD, 2)),
+        "__monticulo_ver" | "__heap_peek" => Some((LW_HEAP_VER, 1)),
         "__str_concat_list" => Some((LW_CONCAT_LIST, 1)),
         "__lista_invertir" | "__list_reverse" => Some((LW_ARR_REV, 1)),
         "__lista_ordenar" | "__list_sort" => Some((LW_ARR_SORT, 1)),
@@ -620,6 +643,14 @@ impl AotCompiler {
         lw.push(decl(&mut module, "_lw_shr_r", &[i, i], Some(i))); // LW_SHR_R (idx 93)
         lw.push(decl(&mut module, "_lw_str_ord_h", &[i], Some(i))); // LW_STR_ORD (idx 94)
         lw.push(decl(&mut module, "_lw_str_subchars_h", &[i, i, i], Some(i))); // LW_STR_SUBCHARS (idx 95)
+        lw.push(decl(&mut module, "_lw_set_new", &[], Some(i))); // LW_SET_NEW (idx 96)
+        lw.push(decl(&mut module, "_lw_set_add", &[i, i], Some(i))); // LW_SET_ADD (idx 97)
+        lw.push(decl(&mut module, "_lw_set_has", &[i, i], Some(i))); // LW_SET_HAS (idx 98)
+        lw.push(decl(&mut module, "_lw_set_union", &[i, i], Some(i))); // LW_SET_UNION (idx 99)
+        lw.push(decl(&mut module, "_lw_set_inter", &[i, i], Some(i))); // LW_SET_INTER (idx 100)
+        lw.push(decl(&mut module, "_lw_push_front", &[i, i], Some(i))); // LW_DEQUE_FRONT (idx 101)
+        lw.push(decl(&mut module, "_lw_heap_agregar", &[i, i], Some(i))); // LW_HEAP_ADD (idx 102)
+        lw.push(decl(&mut module, "_lw_heap_ver", &[i], Some(i))); // LW_HEAP_VER (idx 103)
         debug_assert_eq!(lw.len(), LW_COUNT);
 
         Self {
@@ -3736,6 +3767,17 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
             "_lw_str_subchars_h",
             "declare i64 @_lw_str_subchars_h(i64, i64, i64)",
         ),
+        ("_lw_set_new", "declare i64 @_lw_set_new()"),
+        ("_lw_set_add", "declare i64 @_lw_set_add(i64, i64)"),
+        ("_lw_set_has", "declare i64 @_lw_set_has(i64, i64)"),
+        ("_lw_set_union", "declare i64 @_lw_set_union(i64, i64)"),
+        ("_lw_set_inter", "declare i64 @_lw_set_inter(i64, i64)"),
+        ("_lw_push_front", "declare i64 @_lw_push_front(i64, i64)"),
+        (
+            "_lw_heap_agregar",
+            "declare i64 @_lw_heap_agregar(i64, i64)",
+        ),
+        ("_lw_heap_ver", "declare i64 @_lw_heap_ver(i64)"),
         ("_lw_concat_list", "declare i64 @_lw_concat_list(i64)"),
         ("_lw_some", "declare i64 @_lw_some(i64)"),
         ("_lw_ok", "declare i64 @_lw_ok(i64)"),
@@ -4370,6 +4412,14 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 Some(LW_STR_LOWER) => Some("_lw_str_lower_h"),
                                 Some(LW_STR_ORD) => Some("_lw_str_ord_h"),
                                 Some(LW_STR_SUBCHARS) => Some("_lw_str_subchars_h"),
+                                Some(LW_SET_NEW) => Some("_lw_set_new"),
+                                Some(LW_SET_ADD) => Some("_lw_set_add"),
+                                Some(LW_SET_HAS) => Some("_lw_set_has"),
+                                Some(LW_SET_UNION) => Some("_lw_set_union"),
+                                Some(LW_SET_INTER) => Some("_lw_set_inter"),
+                                Some(LW_DEQUE_FRONT) => Some("_lw_push_front"),
+                                Some(LW_HEAP_ADD) => Some("_lw_heap_agregar"),
+                                Some(LW_HEAP_VER) => Some("_lw_heap_ver"),
                                 _ => None,
                             };
                             if let Some(bn) = builtin_name {
@@ -5643,6 +5693,19 @@ int64_t _lw_str_subchars_h(int64_t cs, int64_t st, int64_t en) {
     free(p);
   }
   return _lw_h(_v_str(out));
+}
+/* v3.130.6 (deuda paridad t13): colecciones — wrappers sobre los
+   helpers de lumen_rt.h (sets/deques/heaps = T_ARR-backed). */
+int64_t _lw_set_new(void) { return _lw_h(_set_new()); }
+int64_t _lw_set_add(int64_t s, int64_t x) { return _lw_h(_set_add(_lw_u(s), _lw_unbox(x))); }
+int64_t _lw_set_has(int64_t s, int64_t x) { return _lw_h(_set_has(_lw_u(s), _lw_unbox(x))); }
+int64_t _lw_set_union(int64_t a, int64_t b) { return _lw_h(_set_union(_lw_u(a), _lw_u(b))); }
+int64_t _lw_set_inter(int64_t a, int64_t b) { return _lw_h(_set_inter(_lw_u(a), _lw_u(b))); }
+int64_t _lw_push_front(int64_t d, int64_t x) { return _lw_h(_push_front(_lw_u(d), _lw_unbox(x))); }
+int64_t _lw_heap_agregar(int64_t h, int64_t x) { return _lw_h(_heap_agregar(_lw_u(h), _lw_unbox(x))); }
+int64_t _lw_heap_ver(int64_t h) {
+  Val v = _lw_u(h);
+  return _lw_h(v.t == T_ARR && v.argc > 0 ? v.items[0] : _v_void());
 }
 "#;
 

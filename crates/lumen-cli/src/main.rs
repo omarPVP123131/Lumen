@@ -2503,9 +2503,12 @@ fn build_native(
                 "-O3",
                 "-o",
                 exe_name.to_str().unwrap(),
-                "-lm",
             ];
             if !cfg!(windows) {
+                // v3.130.6: -lm SOLO fuera de Windows — clang con target
+                // MSVC traduce -lm a `m.lib` → LNK1181 (la matemática
+                // vive en el CRT). (gcc/mingw sí lo toleraba.)
+                clang_args.push("-lm");
                 clang_args.push("-lpthread"); // v3.5.10: hilos reales (__hilo_lanzar)
             }
             if simd {
