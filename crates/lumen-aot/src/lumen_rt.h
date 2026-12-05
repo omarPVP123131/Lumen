@@ -2080,6 +2080,18 @@ static Val _ffi_call(Val h, const char* nm, Val args, const char* ret) {
 
 /* corutinas (reanudables, un hilo por corutina, un solo hilo activo a la vez) */
 static int _coro_seq = 0;
+/* v3.130.6 (t20): staging de args de corutina — el creador (hilo
+   principal) deja aquí los handles; _coro_thread los copia al TLS
+   lw_thr_args antes del dispatch (paridad gv[] del backend C). */
+static Val lw_coro_args[8];
+static int lw_coro_argc;
+static void _lw_coro_stage(Val* args, int argc) {
+  lw_coro_argc = argc > 8 ? 8 : argc;
+  if (lw_coro_argc < 0) lw_coro_argc = 0;
+  for (int k = 0; k < lw_coro_argc; k++) lw_coro_args[k] = args[k];
+}
+static void _lw_coro_stage_tls(void); /* fwd — se define con lw_thr_args */
+static Val _call_by_name_thread(const char* nm); /* fwd — tabla _lft/_ft_ */
 static const char* _coro_names[256];
 static char _coro_done[256];
 static volatile int _coro_active = -1;
@@ -2094,7 +2106,11 @@ static DWORD WINAPI _coro_thread(LPVOID p) {
     ResetEvent(_coro_ev_resume[i]);
     if (_coro_done[i]) break;
     _coro_active = i;
-    Val r = _call_by_name(_coro_names[i]);
+    _lw_coro_stage_tls(); /* args estagiados → TLS de este hilo */
+    /* v3.130.6 (t20): dispatch por _call_by_name_thread — los trampolines
+       _ft_/__lumen_ft_ copian lw_thr_args a los slots estáticos de params.
+       _call_by_name (sin staging) dejaba los params en 0 (gv[2]=0). */
+    Val r = _call_by_name_thread(_coro_names[i]);
     if (_coro_active == i) { _coro_active = -1; _coro_done[i] = 1; }
     (void)r;
     SetEvent(_coro_ev_cede[i]);
@@ -2157,7 +2173,11 @@ static void* _coro_thread(void* p) {
     pthread_mutex_unlock(&_coro_mx[i]);
     if (done) break;
     _coro_active = i;
-    Val r = _call_by_name(_coro_names[i]);
+    _lw_coro_stage_tls(); /* args estagiados → TLS de este hilo */
+    /* v3.130.6 (t20): dispatch por _call_by_name_thread — los trampolines
+       _ft_/__lumen_ft_ copian lw_thr_args a los slots estáticos de params.
+       _call_by_name (sin staging) dejaba los params en 0 (gv[2]=0). */
+    Val r = _call_by_name_thread(_coro_names[i]);
     if (_coro_active == i) { _coro_active = -1; _coro_done[i] = 1; }
     (void)r;
     pthread_mutex_lock(&_coro_mx[i]);
@@ -2511,6 +2531,11 @@ static Val _call_by_name_thread(const char* nm); /* tabla _lft (wrappers _ft_) *
 static void _init(void);                          /* registro por hilo (TLS) */
 static LW_TLS Val lw_thr_args[8];
 static LW_TLS int lw_thr_argc;
+/* v3.130.6 (t20): define de la fwd de la sección corutinas. */
+static void _lw_coro_stage_tls(void) {
+  lw_thr_argc = lw_coro_argc;
+  for (int k = 0; k < lw_coro_argc; k++) lw_thr_args[k] = lw_coro_args[k];
+}
 
 typedef struct {
   const char* fn;
