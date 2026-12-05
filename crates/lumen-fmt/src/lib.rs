@@ -30,7 +30,7 @@ pub fn load_config() -> FmtConfig {
 
 pub fn format_source_with_config(source: &str, config: &FmtConfig) -> Result<String, Vec<String>> {
     let lexer = Lexer::new(source);
-    let (tokens, lex_errors) = lexer.tokenize();
+    let (tokens, lex_errors, comments) = lexer.tokenize_with_comments();
     if !lex_errors.is_empty() {
         return Err(lex_errors
             .iter()
@@ -43,6 +43,10 @@ pub fn format_source_with_config(source: &str, config: &FmtConfig) -> Result<Str
             .collect());
     }
 
+    // v3.130.6 (fmt7): los comentarios NO viven en el AST — el lexer
+    // los recolecta aparte (los `//` dentro de cadenas son parte del
+    // string, no comentarios — las URLs no se confunden) y aquí se
+    // reinsertan por línea durante la impresión.
     let parser = Parser::new(tokens);
     let (program, parse_errors) = parser.parse();
     if !parse_errors.is_empty() {
@@ -58,6 +62,7 @@ pub fn format_source_with_config(source: &str, config: &FmtConfig) -> Result<Str
     }
 
     let mut fmt = Formatter::new(config.indent_spaces);
+    fmt.comments = comments;
     fmt.fmt_program(&program);
     Ok(fmt.output.trim_end().to_string() + "\n")
 }
@@ -66,6 +71,9 @@ struct Formatter {
     output: String,
     indent: usize,
     indent_spaces: usize,
+    /// Comentarios pendientes (línea, texto) en orden de aparición.
+    comments: Vec<(usize, String)>,
+    cidx: usize,
 }
 
 impl Formatter {
@@ -74,6 +82,41 @@ impl Formatter {
             output: String::new(),
             indent: 0,
             indent_spaces,
+            comments: Vec::new(),
+            cidx: 0,
+        }
+    }
+
+    /// Emite los comentarios pendientes anteriores a `line` (exclusive).
+    fn flush_comments_before(&mut self, line: usize) {
+        while self.cidx < self.comments.len() && self.comments[self.cidx].0 < line {
+            let text = self.comments[self.cidx].1.clone();
+            self.push_indent();
+            self.push(&text);
+            self.newline();
+            self.cidx += 1;
+        }
+    }
+
+    /// Emite los comentarios pendientes hasta `line` (inclusive).
+    fn flush_comments_upto(&mut self, line: usize) {
+        while self.cidx < self.comments.len() && self.comments[self.cidx].0 <= line {
+            let text = self.comments[self.cidx].1.clone();
+            self.push_indent();
+            self.push(&text);
+            self.newline();
+            self.cidx += 1;
+        }
+    }
+
+    /// Emite todos los comentarios que queden (fin de archivo).
+    fn flush_all_comments(&mut self) {
+        while self.cidx < self.comments.len() {
+            let text = self.comments[self.cidx].1.clone();
+            self.push_indent();
+            self.push(&text);
+            self.newline();
+            self.cidx += 1;
         }
     }
 
@@ -104,9 +147,17 @@ impl Formatter {
             }
             self.fmt_decl_or_stmt(node);
         }
+        self.flush_all_comments();
     }
 
     fn fmt_decl_or_stmt(&mut self, node: &DeclOrStmt) {
+        let (start_line, end_line) = decl_or_stmt_lines(node);
+        self.flush_comments_before(start_line);
+        self.fmt_decl_or_stmt_inner(node);
+        self.flush_comments_upto(end_line);
+    }
+
+    fn fmt_decl_or_stmt_inner(&mut self, node: &DeclOrStmt) {
         match node {
             DeclOrStmt::Decl(d) => self.fmt_decl(d),
             DeclOrStmt::Stmt(s) => self.fmt_stmt(s, true),
@@ -122,8 +173,15 @@ impl Formatter {
                 ..
             } => {
                 self.push_indent();
-                self.push(&format_type(var_type));
-                self.push(" ");
+                // `sea x = ...` sin tipo usa Type::Struct("Infer") —
+                // imprimir "Infer x" producía código inválido (y rompía
+                // la ida-vuelta del corpus fmt7).
+                if matches!(var_type, Type::Struct(s) if s == "Infer") {
+                    self.push("sea ");
+                } else {
+                    self.push(&format_type(var_type));
+                    self.push(" ");
+                }
                 self.push(name);
                 if let Some(val) = init {
                     self.push(" = ");
@@ -154,22 +212,39 @@ impl Formatter {
                 params,
                 body,
                 type_params,
+                type_param_bounds,
+                is_async,
                 ..
             } => {
                 if !type_params.is_empty() {
                     self.push_indent();
+                    if *is_async {
+                        self.push("async ");
+                    }
                     self.push("funcion ");
                     self.push(&format_type(return_type));
                     self.push(" ");
                     self.push(name);
                     self.push("<");
-                    self.push(&type_params.join(", "));
+                    for (i, tp) in type_params.iter().enumerate() {
+                        if i > 0 {
+                            self.push(", ");
+                        }
+                        self.push(tp);
+                        if let Some((_, bound)) = type_param_bounds.iter().find(|(n, _)| n == tp) {
+                            self.push(": ");
+                            self.push(bound);
+                        }
+                    }
                     self.push(">");
                     self.push("(");
                     self.fmt_params(params);
                     self.push(") ");
                 } else {
                     self.push_indent();
+                    if *is_async {
+                        self.push("async ");
+                    }
                     self.push("funcion ");
                     self.push(&format_type(return_type));
                     self.push(" ");
@@ -180,10 +255,30 @@ impl Formatter {
                 }
                 self.fmt_block(body);
             }
-            Decl::Struct { name, fields, .. } => {
+            Decl::Struct {
+                name,
+                fields,
+                type_params,
+                type_param_bounds,
+                ..
+            } => {
                 self.push_indent();
                 self.push("estructura ");
                 self.push(name);
+                if !type_params.is_empty() {
+                    self.push("<");
+                    for (i, tp) in type_params.iter().enumerate() {
+                        if i > 0 {
+                            self.push(", ");
+                        }
+                        self.push(tp);
+                        if let Some((_, bound)) = type_param_bounds.iter().find(|(n, _)| n == tp) {
+                            self.push(": ");
+                            self.push(bound);
+                        }
+                    }
+                    self.push(">");
+                }
                 self.push(" {");
                 self.newline();
                 self.indent_inc();
@@ -224,13 +319,31 @@ impl Formatter {
                 self.push(" }");
                 self.newline();
             }
-            Decl::Rasgo { name, methods, .. } => {
+            Decl::Rasgo {
+                name,
+                methods,
+                associated_types,
+                ..
+            } => {
                 self.push_indent();
                 self.push("rasgo ");
                 self.push(name);
                 self.push(" {");
                 self.newline();
                 self.indent_inc();
+                // v3.130.6 (fmt7): tipos asociados `tipo Item;` /
+                // `tipo Error=texto;` — antes se borraban.
+                for at in associated_types {
+                    self.push_indent();
+                    self.push("tipo ");
+                    self.push(&at.name);
+                    if let Some(ref ty) = at.default {
+                        self.push(" = ");
+                        self.push(&format_type(ty));
+                    }
+                    self.push(";");
+                    self.newline();
+                }
                 for m in methods {
                     self.push_indent();
                     self.push("funcion ");
@@ -238,14 +351,7 @@ impl Formatter {
                     self.push(" ");
                     self.push(&m.name);
                     self.push("(");
-                    for (j, p) in m.params.iter().enumerate() {
-                        if j > 0 {
-                            self.push(", ");
-                        }
-                        self.push(&p.name);
-                        self.push(": ");
-                        self.push(&format_type(&p.param_type));
-                    }
+                    self.fmt_params(&m.params);
                     self.push(");");
                     self.newline();
                 }
@@ -346,20 +452,21 @@ impl Formatter {
                 }
                 self.fmt_expr(cond);
                 self.push(" ");
-                let has_else = else_body.as_ref().map(|eb| !eb.is_empty()).unwrap_or(false);
+                // v3.130.6 (fmt7): la PRESENCIA del sino decide el
+                // formato aunque su cuerpo esté vacío — `si a {} sino {}`
+                // perdía el `sino` (data loss).
+                let has_else = else_body.is_some();
                 self.fmt_block_inline(then_body, !has_else);
                 if let Some(ref eb) = else_body {
-                    if !eb.is_empty() {
-                        self.push(" sino ");
-                        if eb.len() == 1 {
-                            if let DeclOrStmt::Stmt(s @ Stmt::If { .. }) = &eb[0] {
-                                self.fmt_stmt(s, false);
-                            } else {
-                                self.fmt_block(eb);
-                            }
+                    self.push(" sino ");
+                    if eb.len() == 1 {
+                        if let DeclOrStmt::Stmt(s @ Stmt::If { .. }) = &eb[0] {
+                            self.fmt_stmt(s, false);
                         } else {
                             self.fmt_block(eb);
                         }
+                    } else {
+                        self.fmt_block(eb);
                     }
                 }
             }
@@ -448,7 +555,12 @@ impl Formatter {
                 self.push(";");
                 self.newline();
             }
-            Stmt::Match { expr, arms, .. } => {
+            Stmt::Match {
+                expr,
+                arms,
+                default,
+                span,
+            } => {
                 if top_level {
                     self.push_indent();
                 }
@@ -461,14 +573,47 @@ impl Formatter {
                     self.push_indent();
                     self.push("caso ");
                     self.fmt_expr(&arm.value);
+                    // v3.130.6 (fmt7): valores alternativos `caso 1 | 2`
+                    // — antes se ignoraban (data loss en la ida-vuelta).
+                    for av in &arm.alt_values {
+                        self.push(" | ");
+                        self.fmt_expr(av);
+                    }
                     if let Some(ref guard) = arm.guard {
                         self.push(" si ");
                         self.fmt_expr(guard);
                     }
                     self.push(": ");
-                    self.fmt_block(&arm.body);
+                    // v3.130.6 (fmt7): distinguir el bloque explícito
+                    // `{ ... }` de una secuencia de brazo — envolver la
+                    // secuencia en `{}` añadía una capa por pasada
+                    // (`caso 1: {{...}}`, no idempotente).
+                    if arm.body.len() == 1
+                        && matches!(&arm.body[0], DeclOrStmt::Stmt(Stmt::Block { .. }))
+                    {
+                        self.fmt_decl_or_stmt(&arm.body[0]);
+                    } else {
+                        for node in &arm.body {
+                            self.fmt_decl_or_stmt(node);
+                        }
+                    }
+                }
+                // v3.130.6 (fmt7): el brazo `defecto:` vive en el campo
+                // `default` del Match — antes se ignoraba y se PERDÍA.
+                if let Some(ref db) = default {
+                    self.push_indent();
+                    self.push("defecto: ");
+                    if db.len() == 1 && matches!(&db[0], DeclOrStmt::Stmt(Stmt::Block { .. })) {
+                        self.fmt_decl_or_stmt(&db[0]);
+                    } else {
+                        for node in db {
+                            self.fmt_decl_or_stmt(node);
+                        }
+                    }
                 }
                 self.indent_dec();
+                // comentarios que van antes de cerrar el `}` del elegir
+                self.flush_comments_before(span.end.line);
                 self.push_indent();
                 self.push("}");
                 self.newline();
@@ -698,9 +843,14 @@ impl Formatter {
                 || p.name == "este"
                 || matches!(&p.param_type, Type::Struct(s) if s == "Self");
             let is_mut_receiver = matches!(&p.param_type, Type::Prestado { mutable: true, .. });
+            let receiver_self = matches!(
+                &p.param_type,
+                Type::Prestado { inner, mutable: true, .. }
+                    if matches!(inner.as_ref(), Type::Struct(s) if s == "Self")
+            );
             if is_receiver && !is_mut_receiver {
                 self.push(&p.name);
-            } else if is_mut_receiver {
+            } else if is_mut_receiver && receiver_self {
                 // `prestado mut este`: el interior es el placeholder Self del
                 // parser; la forma canónica usa solo el nombre del receptor
                 self.push("prestado mut ");
@@ -709,6 +859,11 @@ impl Formatter {
                 self.push(&format_type(&p.param_type));
                 self.push(" ");
                 self.push(&p.name);
+            }
+            // v3.130.6 (fmt7): valor por defecto del parámetro.
+            if let Some(ref d) = p.default {
+                self.push(" = ");
+                self.fmt_expr(d);
             }
         }
     }
@@ -754,13 +909,15 @@ impl Formatter {
                 self.fmt_expr(callee);
                 if !type_args.is_empty() {
                     self.push("<");
+                    let mut body = String::new();
                     for (i, t) in type_args.iter().enumerate() {
                         if i > 0 {
-                            self.push(", ");
+                            body.push_str(", ");
                         }
-                        self.push(&format_type(t));
+                        body.push_str(&format_type(t));
                     }
-                    self.push(">");
+                    self.push(&body);
+                    self.push(&close_generic(&body));
                 }
                 self.push("(");
                 for (i, a) in args.iter().enumerate() {
@@ -853,9 +1010,22 @@ impl Formatter {
             Expr::StructInit {
                 struct_name: name,
                 fields,
+                type_args,
                 ..
             } => {
                 self.push(name);
+                if !type_args.is_empty() {
+                    self.push("<");
+                    let mut body = String::new();
+                    for (i, ty) in type_args.iter().enumerate() {
+                        if i > 0 {
+                            body.push_str(", ");
+                        }
+                        body.push_str(&format_type(ty));
+                    }
+                    self.push(&body);
+                    self.push(&close_generic(&body));
+                }
                 self.push(" { ");
                 for (i, (fname, fexpr)) in fields.iter().enumerate() {
                     if i > 0 {
@@ -868,9 +1038,16 @@ impl Formatter {
                 self.push(" }");
             }
             Expr::Grouping { expr, .. } => {
-                self.push("(");
-                self.fmt_expr(expr);
-                self.push(")");
+                // El Cast ya emite sus propios paréntesis — envolver otro
+                // grupo alrededor hacía `((x como T))` en cada pasada
+                // (no idempotente, fmt7).
+                if matches!(expr.as_ref(), Expr::Cast { .. }) {
+                    self.fmt_expr(expr);
+                } else {
+                    self.push("(");
+                    self.fmt_expr(expr);
+                    self.push(")");
+                }
             }
             Expr::Cast {
                 expr, cast_type, ..
@@ -964,6 +1141,20 @@ impl Formatter {
     }
 }
 
+/// Cierra un genérico: si el contenido termina en `>` (anidado), emite
+/// `> >` con espacio — `>>` se lexea como ShiftRight y rompe el reparse
+/// (fmt7: ida-vuelta estricta de tipos anidados).
+fn close_generic(inner: &str) -> String {
+    // El contenido YA trae el `>` interno; aquí va SOLO el cerrador
+    // externo, con espacio si el anterior termina en `>` (si no, `>>`
+    // se lexea como ShiftRight).
+    if inner.ends_with('>') {
+        " >".to_string()
+    } else {
+        ">".to_string()
+    }
+}
+
 fn format_type(t: &Type) -> String {
     match t {
         Type::Entero => "entero".to_string(),
@@ -971,11 +1162,20 @@ fn format_type(t: &Type) -> String {
         Type::Texto => "texto".to_string(),
         Type::Booleano => "booleano".to_string(),
         Type::Numero => "numero".to_string(),
-        Type::Lista(inner) => format!("lista<{}>", format_type(inner)),
-        Type::Resultado { ok, err } => {
-            format!("Resultado<{}, {}>", format_type(ok), format_type(err))
+        Type::Lista(inner) => {
+            let it = format_type(inner);
+            format!("lista<{}{}", it, close_generic(&it))
         }
-        Type::Opcion(inner) => format!("Opcion<{}>", format_type(inner)),
+        Type::Resultado { ok, err } => {
+            let o = format_type(ok);
+            let e = format_type(err);
+            let body = format!("{}, {}", o, e);
+            format!("resultado<{}{}", body, close_generic(&body))
+        }
+        Type::Opcion(inner) => {
+            let it = format_type(inner);
+            format!("opcion<{}{}", it, close_generic(&it))
+        }
         Type::Func {
             param_types,
             return_type,
@@ -992,7 +1192,20 @@ fn format_type(t: &Type) -> String {
             let inner: Vec<String> = types.iter().map(format_type).collect();
             format!("({})", inner.join(", "))
         }
-        Type::GenericStruct { name, .. } => name.clone(),
+        Type::GenericStruct { name, args } => {
+            if args.is_empty() {
+                name.clone()
+            } else {
+                let mut body = String::new();
+                for (i, a) in args.iter().enumerate() {
+                    if i > 0 {
+                        body.push_str(", ");
+                    }
+                    body.push_str(&format_type(a));
+                }
+                format!("{}<{}{}", name, body, close_generic(&body))
+            }
+        }
         Type::ImplTrait(name) => format!("impl {}", name),
         Type::Prestado { inner, mutable } => {
             if *mutable {
@@ -1154,5 +1367,53 @@ mod tests_v338 {
             once
         );
         assert_eq!(once, fmt_of(&once), "fmt no es idempotente");
+    }
+}
+
+/// Líneas (inicio, fin) del nodo — para reinsertar comentarios (fmt7).
+fn decl_or_stmt_lines(node: &DeclOrStmt) -> (usize, usize) {
+    match node {
+        DeclOrStmt::Decl(d) => decl_lines(d),
+        DeclOrStmt::Stmt(s) => stmt_lines(s),
+    }
+}
+
+fn decl_lines(d: &Decl) -> (usize, usize) {
+    match d {
+        Decl::Variable { span, .. }
+        | Decl::Destructure { span, .. }
+        | Decl::Function { span, .. }
+        | Decl::Struct { span, .. }
+        | Decl::Enum { span, .. }
+        | Decl::Const { span, .. }
+        | Decl::Rasgo { span, .. }
+        | Decl::ImplRasgo { span, .. } => (span.start.line, span.end.line),
+    }
+}
+
+fn stmt_lines(s: &Stmt) -> (usize, usize) {
+    match s {
+        Stmt::Assignment { span, .. }
+        | Stmt::If { span, .. }
+        | Stmt::IfLet { span, .. }
+        | Stmt::GuardLet { span, .. }
+        | Stmt::While { span, .. }
+        | Stmt::For { span, .. }
+        | Stmt::Return { span, .. }
+        | Stmt::Break { span, .. }
+        | Stmt::Continue { span, .. }
+        | Stmt::Match { span, .. }
+        | Stmt::Expr { span, .. }
+        | Stmt::FieldAssign { span, .. }
+        | Stmt::ArraySet { span, .. }
+        | Stmt::Block { span, .. }
+        | Stmt::Import { span, .. }
+        | Stmt::ForEach { span, .. }
+        | Stmt::Destructure { span, .. }
+        | Stmt::Posponer { span, .. }
+        | Stmt::TryCatch { span, .. }
+        | Stmt::InlineAsm { span, .. }
+        | Stmt::InlineC { span, .. }
+        | Stmt::InlineRust { span, .. } => (span.start.line, span.end.line),
     }
 }
