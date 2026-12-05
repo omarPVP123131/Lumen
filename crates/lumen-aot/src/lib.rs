@@ -196,7 +196,11 @@ const LW_CORO_RESUME: usize = 123;
 const LW_FREF_SNAP: usize = 124;
 const LW_FREF_ENTER: usize = 125;
 const LW_FREF_LEAVE: usize = 126;
-const LW_COUNT: usize = 127;
+// v3.130.6 (fuzz7/selfhost): lexer nativo portado a C (paridad con native_lex).
+const LW_LEXER_NATIVO: usize = 127;
+// v3.130.6 (fuzz7/selfhost): escritura de bytes a archivo (paridad VM).
+const LW_FILE_WRITE_BIN: usize = 128;
+const LW_COUNT: usize = 129;
 
 /// sizeof(Val) en lumen_rt.h — tamaño de las celdas para variables
 /// referenciadas (prestado mut) y params en los backends nativos.
@@ -292,6 +296,9 @@ fn lw_builtin(name: &str) -> Option<(usize, usize)> {
         "__map_contiene" => Some((LW_MAP_HAS, 2)),
         "__map_longitud" => Some((LW_MAP_LEN, 1)),
         "__map_claves" | "__map_keys" => Some((LW_MAP_KEYS, 1)),
+        // v3.130.6 (fuzz7/selfhost): lexer nativo (paridad con native_lex).
+        "__lexer_nativo" | "__lex_native" => Some((LW_LEXER_NATIVO, 1)),
+        "__escribir_archivo_bin" | "__file_write_binary" => Some((LW_FILE_WRITE_BIN, 2)),
         // Matematicas (paridad VM: los builtins tienen prioridad sobre funcs usuario)
         "abs" | "absoluto" => Some((LW_ABS, 1)),
         "raiz" | "sqrt" => Some((LW_SQRT, 1)),
@@ -356,7 +363,12 @@ fn instr_depth_delta(ins: &Instr) -> i32 {
         Instr::Return | Instr::Halt => -1,
         Instr::Jmp(_) => 0,
         Instr::JmpIf(_) => -1,
-        Instr::Label(_) | Instr::Phi(..) | Instr::Nop | Instr::ScopePush | Instr::ScopePop => 0,
+        Instr::Label(_)
+        | Instr::Phi(..)
+        | Instr::Nop
+        | Instr::Line(_)
+        | Instr::ScopePush
+        | Instr::ScopePop => 0,
     }
 }
 
@@ -743,6 +755,8 @@ impl AotCompiler {
         lw.push(decl(&mut module, "_lw_fref_snap", &[i, i, i, i], Some(i))); // LW_FREF_SNAP (124)
         lw.push(decl(&mut module, "_lw_fref_enter", &[i], Some(i))); // LW_FREF_ENTER (125)
         lw.push(decl(&mut module, "_lw_fref_leave", &[i, i], Some(i))); // LW_FREF_LEAVE (126)
+        lw.push(decl(&mut module, "_lw_lexer_nativo", &[i], Some(i))); // LW_LEXER_NATIVO (127)
+        lw.push(decl(&mut module, "_lw_file_write_bin", &[i, i], Some(i))); // LW_FILE_WRITE_BIN (128)
         debug_assert_eq!(lw.len(), LW_COUNT);
 
         Self {
@@ -3524,7 +3538,7 @@ impl AotCompiler {
                         // el fallthrough continúa con el stack intacto
                     }
                 }
-                Instr::Phi(_, _) | Instr::Nop => {}
+                Instr::Phi(_, _) | Instr::Nop | Instr::Line(_) => {}
                 _ => {}
             }
             // Chequeo de error tras operación riesgosa (paridad _ERRCHK/_ERRPROP
@@ -4091,6 +4105,11 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         ("_lw_map_has", "declare i64 @_lw_map_has(i64, i64)"),
         ("_lw_map_len", "declare i64 @_lw_map_len(i64)"),
         ("_lw_map_keys", "declare i64 @_lw_map_keys(i64)"),
+        ("_lw_lexer_nativo", "declare i64 @_lw_lexer_nativo(i64)"),
+        (
+            "_lw_file_write_bin",
+            "declare i64 @_lw_file_write_bin(i64, i64)",
+        ),
         ("_lw_try_begin", "declare void @_lw_try_begin()"),
         ("_lw_try_end", "declare void @_lw_try_end()"),
         ("_lw_err_active", "declare i64 @_lw_err_active()"),
@@ -4171,6 +4190,9 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         let name = format!("lw_str_{}", idx);
         strings.insert(s.to_string(), name);
     }
+    // v3.130.6 (fuzz7): marcas (posición en `out`, línea, función) para
+    // adjuntar !dbg a las instrucciones que siguen a cada marcador.
+    let mut line_marks: Vec<(usize, u32, String)> = Vec::new();
     for func in program.funcs.values() {
         for ins in &func.instrs {
             match ins {
@@ -4466,6 +4488,11 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         let mut open_block = true;
 
         for ins in &func.instrs {
+            // v3.130.6 (fuzz7): marcador de línea — recoger para !dbg.
+            if let Instr::Line(n) = ins {
+                line_marks.push((out.matches('\n').count(), *n, func.name.clone()));
+                continue;
+            }
             if let Instr::Label(n) = ins {
                 if open_block && !terminated {
                     let _mg = store_merge(&stack, &void0, *n);
@@ -4826,6 +4853,8 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 Some(LW_MAP_HAS) => Some("_lw_map_has"),
                                 Some(LW_MAP_LEN) => Some("_lw_map_len"),
                                 Some(LW_MAP_KEYS) => Some("_lw_map_keys"),
+                                Some(LW_LEXER_NATIVO) => Some("_lw_lexer_nativo"),
+                                Some(LW_FILE_WRITE_BIN) => Some("_lw_file_write_bin"),
                                 Some(LW_ABS) => Some("_lw_abs"),
                                 Some(LW_SQRT) => Some("_lw_sqrt"),
                                 Some(LW_POW) => Some("_lw_pow"),
@@ -5582,7 +5611,7 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                         // el fallthrough continúa con el stack intacto
                     }
                 }
-                Instr::Phi(..) | Instr::Nop => {}
+                Instr::Phi(..) | Instr::Nop | Instr::Line(_) => {}
                 _ => {}
             }
             // Chequeo de error tras operación riesgosa (paridad Cranelift/C)
@@ -5678,6 +5707,150 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         out.push_str(&format!("  %res = call i64 @lum_{}()\n", mangle(&entry)));
     }
     out.push_str("  ret i32 0\n}\n");
+
+    // ── v3.130.6 (fuzz7/line-tables): DWARF LineTablesOnly ──
+    // 1) Adjunta `!dbg` a call/ret/store/br dentro de cada región marcada.
+    // 2) Emite DICompileUnit / DIFile / DISubprogram / DILocation.
+    if let Some(sf) = &program.src_file {
+        if !line_marks.is_empty() {
+            // Subprogramas (uno por función con marcas) y locs únicos.
+            let mut subs: Vec<(String, u32)> = Vec::new();
+            let mut locs: Vec<(String, u32)> = Vec::new();
+            for (_, n, f) in &line_marks {
+                if !subs.iter().any(|(x, _)| x == f) {
+                    subs.push((f.clone(), *n));
+                }
+                if !locs.iter().any(|(x, y)| x == f && y == n) {
+                    locs.push((f.clone(), *n));
+                }
+            }
+            let base_sub = 8usize;
+            let base_loc = base_sub + subs.len();
+            let sub_id = |f: &str| -> usize {
+                base_sub + subs.iter().position(|(x, _)| x == f).unwrap_or(0)
+            };
+            let loc_id = |f: &str, l: u32| -> usize {
+                base_loc
+                    + locs
+                        .iter()
+                        .position(|(x, y)| x == f && *y == l)
+                        .unwrap_or(0)
+            };
+
+            // Post-proceso: appendear `, !dbg !id` a las instrucciones.
+            let mut marks = line_marks.clone();
+            marks.sort_by_key(|(pos, _, _)| *pos);
+            let mut lines: Vec<String> = out.split('\n').map(|s| s.to_string()).collect();
+            // mapa mangleado → nombre crudo (para validar la función activa)
+            let mut m2r: std::collections::HashMap<String, String> =
+                std::collections::HashMap::new();
+            for (f, _) in &subs {
+                m2r.insert(format!("lum_{}", mangle(f)), f.clone());
+            }
+            let mut cur_fn: Option<String> = None;
+            // Marca activa por función (la anterior más reciente).
+            let mut active: Option<usize> = None; // índice en marks
+            for (li, line_ref) in lines.iter_mut().enumerate() {
+                if let Some(rest) = line_ref.strip_prefix("define ") {
+                    if let Some(open) = rest.find('(') {
+                        let head = &rest[..open];
+                        // "i64 @lum_nombre" → "lum_nombre"
+                        let fname = head.rsplit('@').next().unwrap_or("");
+                        cur_fn = m2r.get(fname).cloned();
+                        // primera marca de esta función como activa
+                        active = marks
+                            .iter()
+                            .position(|(_, _, f)| Some(f) == cur_fn.as_ref());
+                    }
+                }
+                if cur_fn.is_none() {
+                    continue;
+                }
+                // actualizar la marca activa según la posición
+                for (mi, (pos, _, f)) in marks.iter().enumerate() {
+                    if Some(f) == cur_fn.as_ref() && *pos <= li {
+                        active = Some(mi);
+                    }
+                }
+                let tr = line_ref.trim_start();
+                let debuggable = (tr.starts_with('%') && tr.contains(" = call "))
+                    || tr.starts_with("ret ")
+                    || tr.starts_with("store ")
+                    || tr.starts_with("br ")
+                    || (tr.starts_with('%') && tr.contains(" = call i64 @lum_"));
+                if !debuggable || line_ref.contains("!dbg") {
+                    continue;
+                }
+                if let Some(mi) = active {
+                    let (_, n, fname) = &marks[mi];
+                    if Some(fname) == cur_fn.as_ref() {
+                        let lid = loc_id(fname, *n);
+                        *line_ref = format!("{}, !dbg !{}", line_ref, lid);
+                    }
+                }
+            }
+            out = lines.join("\n");
+
+            // Metadata DWARF.
+            let (fname, dir) = match sf.rsplit_once('/') {
+                Some((d, f)) => (f.to_string(), d.to_string()),
+                None => (sf.clone(), ".".to_string()),
+            };
+            out.push_str("\n!llvm.dbg.cu = !{!0}\n");
+            out.push_str("!llvm.module.flags = !{!4, !5}\n");
+            out.push_str(
+                "!0 = distinct !DICompileUnit(language: DW_LANG_C99, file: !1, \
+                 producer: \"lumen\", isOptimized: false, runtimeVersion: 0, \
+                 emissionKind: LineTablesOnly, splitDebugInlining: false, \
+                 nameTableKind: None)\n",
+            );
+            out.push_str(&format!(
+                "!1 = !DIFile(filename: {:?}, directory: {:?})\n",
+                fname, dir
+            ));
+            out.push_str("!2 = !DIBasicType(name: \"i64\", size: 64, encoding: DW_ATE_signed)\n");
+            out.push_str("!3 = !DISubroutineType(types: !{!2})\n");
+            out.push_str("!4 = !{i32 2, !\"Debug Info Version\", i32 3}\n");
+            out.push_str("!5 = !{i32 7, !\"Dwarf Version\", i32 4}\n");
+            for (k, (f, fl)) in subs.iter().enumerate() {
+                out.push_str(&format!(
+                    "!{} = distinct !DISubprogram(name: {:?}, scope: !1, file: !1, \
+                     line: {}, type: !3, spFlags: DISPFlagDefinition, unit: !0)\n",
+                    base_sub + k,
+                    format!("lum_{}", mangle(f)),
+                    fl
+                ));
+            }
+            for (k, (f, l)) in locs.iter().enumerate() {
+                out.push_str(&format!(
+                    "!{} = !DILocation(line: {}, column: 1, scope: !{})\n",
+                    base_loc + k,
+                    l,
+                    sub_id(f)
+                ));
+            }
+            // Asociar cada `define` con su DISubprogram (requerido para que
+            // clang emita las filas .debug_line de ese ámbito).
+            let mut defs: Vec<String> = Vec::new();
+            for (f, _) in &subs {
+                defs.push(format!("define i64 @lum_{}(", mangle(f)));
+            }
+            let mut lines2: Vec<String> = out.split('\n').map(|s| s.to_string()).collect();
+            for l in lines2.iter_mut() {
+                for (fi, dpref) in defs.iter().enumerate() {
+                    if l.starts_with(dpref) && !l.contains("!dbg") {
+                        let sid = base_sub + fi;
+                        // insertar ` !dbg !N` antes del `{` final
+                        if let Some(br) = l.find(" {") {
+                            l.insert_str(br, &format!(" !dbg !{}", sid));
+                        }
+                        break;
+                    }
+                }
+            }
+            out = lines2.join("\n");
+        }
+    }
 
     out
 }
@@ -6449,6 +6622,14 @@ int64_t _lw_file_write(int64_t p, int64_t c) {
   return _lw_h(_file_write_v(_lw_u(p), _lw_u(c)));
 }
 int64_t _lw_file_read(int64_t p) { return _lw_h(_file_read_v(_lw_u(p))); }
+
+int64_t _lw_lexer_nativo(int64_t h) { return _lw_h(_lexer_nativo_v(_lw_u(h))); }
+
+
+
+int64_t _lw_file_write_bin(int64_t p, int64_t c) {
+  return _lw_h(_file_write_bin_v(_lw_u(p), _lw_u(c)));
+}
 "#;
 
 /// Base del shim de link (Cranelift/LLVM): runtime C probado (lumen_rt.h)
@@ -7314,7 +7495,13 @@ pub fn compile_to_c(program: &Program) -> String {
 }
 
 fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('"', "\\\"")
+    // v3.130.6 (fuzz7): también escapar saltos de línea y tabuladores —
+    // un "\n" real dentro del literal rompía el C emitido (estack path).
+    s.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+        .replace('\t', "\\t")
 }
 
 /// Plan de slots por instrucción: resuelve cada Load/Store/StoreLocal/
@@ -7560,6 +7747,7 @@ fn collect_ref_args(
             | Instr::PushHandler(_)
             | Instr::PopHandler
             | Instr::Nop
+            | Instr::Line(_)
             | Instr::Phi(_, _) => {}
         }
     }
@@ -7633,6 +7821,8 @@ fn builtin_no_throw(name: &str) -> bool {
             | "__map_len"
             | "__map_claves"
             | "__map_keys"
+            | "__lexer_nativo"
+            | "__lex_native"
             | "__canal_nuevo"
             | "__channel_new"
             | "__canal_enviar"
@@ -7757,6 +7947,7 @@ fn instr_pops_pushes(ins: &Instr) -> (usize, usize) {
         | Instr::Label(_)
         | Instr::Phi(..)
         | Instr::Nop
+        | Instr::Line(_)
         | Instr::ScopePush
         | Instr::ScopePop => (0, 0),
         Instr::JmpIf(_) => (1, 0),
@@ -8307,7 +8498,11 @@ fn cr_params_int_analysis(
                         st.pop();
                         st.clear();
                     }
-                    Instr::ScopePush | Instr::ScopePop | Instr::Nop | Instr::Phi(..) => {}
+                    Instr::ScopePush
+                    | Instr::ScopePop
+                    | Instr::Nop
+                    | Instr::Line(_)
+                    | Instr::Phi(..) => {}
                     other => {
                         let (pops, pushes) = instr_pops_pushes(other);
                         for _ in 0..pops {
@@ -8510,7 +8705,11 @@ fn cr_returns_int_analysis(
                         }
                         st.clear();
                     }
-                    Instr::ScopePush | Instr::ScopePop | Instr::Nop | Instr::Phi(..) => {}
+                    Instr::ScopePush
+                    | Instr::ScopePop
+                    | Instr::Nop
+                    | Instr::Line(_)
+                    | Instr::Phi(..) => {}
                     other => {
                         let (pops, pushes) = instr_pops_pushes(other);
                         for _ in 0..pops {
@@ -9129,7 +9328,11 @@ fn int_promotion_analysis(
                         st.pop();
                         st.clear();
                     }
-                    Instr::ScopePush | Instr::ScopePop | Instr::Nop | Instr::Phi(..) => {}
+                    Instr::ScopePush
+                    | Instr::ScopePop
+                    | Instr::Nop
+                    | Instr::Line(_)
+                    | Instr::Phi(..) => {}
                     _ => st.clear(),
                 }
             }
@@ -9768,6 +9971,12 @@ fn emit_func(
                 let a = if ka != 0 { format!("_v_int({})", a) } else { a };
                 estack.push((format!("_arr_len({})", a), ra, true, 0, true));
             }
+            // v3.130.6 (fuzz7/line-tables): marcador → directiva #line.
+            Instr::Line(n) => {
+                if let Some(f) = &program.src_file {
+                    s.push_str(&format!("#line {} \"{}\"\n", n, f));
+                }
+            }
             Instr::ScopePush | Instr::ScopePop | Instr::Nop | Instr::Phi(..) => {
                 // sin efecto en la pila de valores ni en el emisor C
             }
@@ -10004,6 +10213,13 @@ fn emit_func(
         // pagan el ERRCHK.
         let risky = instr_throws(instr, no_throw, program);
         match instr {
+            // v3.130.6 (fuzz7/line-tables): marcador de línea → directiva #line
+            // (el compilador C la convierte en filas .debug_line reales).
+            Instr::Line(n) => {
+                if let Some(f) = &program.src_file {
+                    s.push_str(&format!("#line {} \"{}\"\n", n, f));
+                }
+            }
             Instr::ConstInt(n) => s.push_str(&format!("  PUSH(_v_int({}));\n", n)),
             Instr::ConstFloat(f) => {
                 if f.is_finite() {
@@ -10101,6 +10317,8 @@ fn emit_func(
                     s.push_str("  PUSH(_str_a_entero(POP()));\n");
                 } else if n == "__existe_archivo" || n == "__file_exists" {
                     s.push_str("  PUSH(_file_exists_v(POP()));\n");
+                } else if n == "__escribir_archivo_bin" || n == "__file_write_binary" {
+                    s.push_str("  { Val _c = POP(); Val _p = POP(); PUSH(_file_write_bin_v(_p, _c)); }\n");
                 } else if n == "__escribir_archivo" || n == "__file_write" {
                     s.push_str("  { Val _c = POP(); Val _p = POP(); PUSH(_file_write_v(_p, _c)); }\n");
                 } else if n == "__leer_archivo" || n == "__file_read" {
@@ -10131,6 +10349,8 @@ fn emit_func(
                     s.push_str("  { Val _m = POP(); PUSH(_map_len(_m)); }\n");
                 } else if n == "__map_claves" || n == "__map_keys" {
                     s.push_str("  { Val _m = POP(); PUSH(_map_keys(_m)); }\n");
+                } else if n == "__lexer_nativo" || n == "__lex_native" {
+                    s.push_str("  { Val _s = POP(); PUSH(_lexer_nativo_v(_s)); }\n");
                 } else if n == "__lista_invertir" || n == "__list_reverse" {
                     s.push_str("  { Val _a = POP(); PUSH(_arr_rev(_a)); }\n");
                 } else if n == "__lista_ordenar" || n == "__list_sort" {

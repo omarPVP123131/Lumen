@@ -85,6 +85,9 @@ pub enum Instr {
     Label(usize),
     Phi(usize, usize),
     Nop,
+    /// v3.130.6 (fuzz7/line-tables): marcador de línea de fuente — sin
+    /// efecto en runtime; los backends C/LLVM lo traducen a `#line` / !dbg.
+    Line(u32),
     Halt,
     PushHandler(usize),
     PopHandler,
@@ -110,6 +113,9 @@ pub struct Func {
 pub struct Program {
     pub funcs: BTreeMap<String, Func>,
     pub entry: String,
+    /// v3.130.6 (fuzz7/line-tables): archivo fuente original (para #line /
+    /// DWARF en los backends nativos). `None` = sin info de depuración.
+    pub src_file: Option<String>,
     /// v3.5.15: función anidada -> función contenedora (para resolución de
     /// capturas en los backends nativos). Vacío para funciones top-level.
     pub parents: BTreeMap<String, String>,
@@ -120,6 +126,7 @@ impl Program {
         Self {
             funcs: BTreeMap::new(),
             entry: String::new(),
+            src_file: None,
             parents: BTreeMap::new(),
         }
     }

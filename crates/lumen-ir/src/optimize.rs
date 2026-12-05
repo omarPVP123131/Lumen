@@ -273,6 +273,11 @@ fn optimize_func(func: &mut Func) {
                 out.push(ins.clone());
                 st.push((Abs::Unknown, None));
             }
+            // v3.130.6 (fuzz7): marcador de línea — transparente para el
+            // stack abstracto; se conserva en la salida.
+            Instr::Line(n) => {
+                out.push(Instr::Line(*n));
+            }
             other => {
                 // Regla general por delta de profundidad de pila.
                 let delta: i32 = match other {
@@ -294,6 +299,7 @@ fn optimize_func(func: &mut Func) {
                     | Instr::PopHandler
                     | Instr::ScopePush
                     | Instr::ScopePop
+                    | Instr::Line(_)
                     | Instr::Nop => 0,
                     Instr::ConstInt(_)
                     | Instr::ConstFloat(_)
