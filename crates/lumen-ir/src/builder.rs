@@ -2876,5 +2876,4 @@ imprimir(x);";
         assert!(matches!(func.instrs[2], Instr::Nop));
         assert!(matches!(func.instrs[3], Instr::Store(_)));
     }
-
 }
