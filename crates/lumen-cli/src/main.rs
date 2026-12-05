@@ -2545,7 +2545,9 @@ fn build_native(
                         })
                         .collect();
                     if err_lines.is_empty() {
-                        for l in se.lines().rev().take(15).rev() {
+                        let all: Vec<&str> = se.lines().collect();
+                        let start = all.len().saturating_sub(15);
+                        for l in &all[start..] {
                             eprintln!("{l}");
                         }
                     } else {
