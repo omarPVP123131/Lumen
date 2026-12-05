@@ -115,7 +115,7 @@ const LW_ENM_NEW: usize = 46;
 const LW_ENM_VARIANT_IS: usize = 47;
 const LW_FREF: usize = 48;
 const LW_FREF_ADDR: usize = 49;
-const LW_MKREF: usize = 50;
+// idx 50 reservado (LW_MKREF legado — el código usa LW_MKREF_SLOT);
 const LW_LOAD_SLOT: usize = 51;
 const LW_STORE_SLOT: usize = 52;
 const LW_STORE_SLOT_DIRECT: usize = 53;
@@ -160,7 +160,8 @@ const LW_TO_TEXT_I: usize = 87;
 const LW_CONCAT3: usize = 88;
 const LW_CONCAT3_I: usize = 89;
 const LW_CONCAT3_LEN_I: usize = 90;
-const LW_COUNT: usize = 91;
+const LW_MKREF_SLOT: usize = 91;
+const LW_COUNT: usize = 92;
 
 /// sizeof(Val) en lumen_rt.h — tamaño de las celdas para variables
 /// referenciadas (prestado mut) y params en los backends nativos.
@@ -602,6 +603,7 @@ impl AotCompiler {
         lw.push(decl(&mut module, "_lw_concat3", &[i, i, i], Some(i))); // LW_CONCAT3
         lw.push(decl(&mut module, "_lw_concat3_i", &[i, i, i], Some(i))); // LW_CONCAT3_I
         lw.push(decl(&mut module, "_lw_concat3_len_i", &[i, i, i], Some(i))); // LW_CONCAT3_LEN_I
+        lw.push(decl(&mut module, "_lw_mkref_slot", &[i], Some(i))); // LW_MKREF_SLOT (idx 91)
         debug_assert_eq!(lw.len(), LW_COUNT);
 
         Self {
@@ -2756,10 +2758,13 @@ impl AotCompiler {
                     } // if !cr_done
                 }
                 Instr::MakeRef(n) => {
-                    // prestado mut: referencia a la celda estable de la variable
+                    // prestado mut: referencia a la celda estable de la variable.
+                    // v3.130.6: si la celda YA contiene una referencia
+                    // (parámetro prestado) propagarla — `_lw_mkref_slot`
+                    // (paridad con el ternario del backend C; t04).
                     if let Some(&ss) = slots.get(n) {
                         let addr = builder.ins().stack_addr(i64, ss, 0);
-                        stack.push((self.lw_call(&mut builder, LW_MKREF, &[addr]), 0));
+                        stack.push((self.lw_call(&mut builder, LW_MKREF_SLOT, &[addr]), 0));
                     } else {
                         // no debería pasar: el pre-pass crea celdas para todos
                         // los objetivos de MakeRef
@@ -3704,6 +3709,7 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         ("_lw_fref_addr", "declare i64 @_lw_fref_addr(i64)"),
         ("_lw_mkref", "declare i64 @_lw_mkref(i64)"),
         ("_lw_load_slot", "declare i64 @_lw_load_slot(i64)"),
+        ("_lw_mkref_slot", "declare i64 @_lw_mkref_slot(i64)"),
         ("_lw_store_slot", "declare void @_lw_store_slot(i64, i64)"),
         (
             "_lw_store_slot_direct",
@@ -3856,7 +3862,12 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         {
             let mut need: Vec<String> = func.params.clone();
             for n in &ref_targets {
-                if !need.iter().any(|x| x == n) {
+                // v3.130.6 (deuda paridad): objetivos MakeRef GLOBALES viven
+                // en @lw_glob_* — no se les crea celda local (Store iba a
+                // @lw_glob_* y Load/MakeRef leían %cell_* vacío → "Campo 'x'
+                // no encontrado"; t04). Los params SIEMPRE llevan su celda
+                // (sombreo local sobre la global).
+                if !need.iter().any(|x| x == n) && !llvm_global_names.contains(n) {
                     need.push(n.clone());
                 }
             }
@@ -3899,7 +3910,8 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
             ));
         }
         for n in &ref_targets {
-            if !func.params.iter().any(|x| x == n) {
+            // v3.130.6: ref_target global → sin celda local (ver arriba).
+            if !func.params.iter().any(|x| x == n) && !llvm_global_names.contains(n) {
                 let cell = &cells[n];
                 let a = format!("%r{}", reg);
                 reg += 1;
@@ -4305,14 +4317,22 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                 Instr::MakeRef(n) => {
                     let r = format!("%r{}", reg);
                     reg += 1;
-                    if let Some(cell) = cells.get(n) {
+                    let cell = if let Some(cell) = cells.get(n) {
+                        Some(cell.clone())
+                    } else if llvm_global_names.contains(n) {
+                        // v3.130.6: MakeRef de una global → su celda compartida.
+                        Some(format!("@lw_glob_{}", mangle(n)))
+                    } else {
+                        None
+                    };
+                    if let Some(cell) = cell {
                         let a = format!("%r{}", reg);
                         reg += 1;
                         out.push_str(&format!(
                             "  {} = ptrtoint [{} x i8]* {} to i64\n",
                             a, LW_VAL_SIZE, cell
                         ));
-                        out.push_str(&format!("  {} = call i64 @_lw_mkref(i64 {})\n", r, a));
+                        out.push_str(&format!("  {} = call i64 @_lw_mkref_slot(i64 {})\n", r, a));
                         stack.push(r);
                     } else {
                         out.push_str(&format!("  {} = call i64 @_lw_void()\n", r));
@@ -5307,6 +5327,15 @@ int64_t _lw_fref_addr(int64_t h) {
 int64_t _lw_mkref(int64_t addr) {
   Val v = _v_int(0); v.t = T_PTR; v.p = (Val*)(intptr_t)addr;
   return _lw_h(v);
+}
+/* v3.130.6 (deuda paridad t04): MakeRef de una VARIABLE que YA contiene
+   una referencia (parámetro prestado) — propagar esa referencia; si no,
+   crear puntero a la celda (comportamiento clásico). Espejo del ternario
+   del backend C: `(pv.t == T_PTR ? pv : _v_ptr(&pv))`. */
+int64_t _lw_mkref_slot(int64_t addr) {
+  Val cell = *(Val*)(intptr_t)addr;
+  if (cell.t == T_PTR && cell.p) return _lw_h(cell);
+  return _lw_mkref(addr);
 }
 /* lee la celda (sigue T_PTR si la celda contiene una referencia) */
 int64_t _lw_load_slot(int64_t addr) {
@@ -8432,7 +8461,18 @@ fn emit_func(
                 // se ejecuta.
             }
             Instr::MakeRef(n) => {
-                estack.push((format!("_v_ptr(&{})", slot_of(i, n)), false, true, 0, true));
+                // v3.130.6 (deuda paridad): si `n` es un PARÁMETRO, su valor
+                // C (`_pvN`) puede SER ya un puntero (prestado mut) — en ese
+                // caso hay que propagarlo tal cual; apilar `_v_ptr(&gv[reg])`
+                // apuntaba al slot del REGISTRO y la mutación se perdía
+                // (t04: cadena_ref → inc_escalar no reenviaba la referencia).
+                // Param de valor: dirección de la copia local (paridad VM).
+                let k = format!("{}::{}", name, n);
+                let expr = match pvmap.get(&k) {
+                    Some(pv) => format!("({pv}.t == T_PTR ? {pv} : _v_ptr(&{pv}))"),
+                    None => format!("_v_ptr(&{})", slot_of(i, n)),
+                };
+                estack.push((expr, false, true, 0, true));
             }
             Instr::FuncRef(fn_name) => {
                 // v3.5.42 (bug fuzz closure_multi): si el closure captura,
@@ -9404,10 +9444,16 @@ fn emit_func(
             }
             Instr::ArrayPush => s.push_str("  { Val _x = POP(); Val _a = POP(); PUSH(_arr_push(_a, _x)); }\n"),
             Instr::MakeRef(vname) => {
-                // prestado mut (bug #6): apilar puntero al slot gv[] de la variable.
-                // El slot gv es estático → la dirección es estable durante todo el run.
-                // (Los objetivos de MakeRef nunca se promueven → siempre gv.)
-                s.push_str(&format!("  PUSH(_v_ptr(&{}));\n", slot_of(i, vname)));
+                // prestado mut (bug #6): apilar puntero al slot gv[] de la
+                // variable. Si es parámetro, propagar `_pvN` cuando ya es
+                // T_PTR (prestado) — ver MakeRef en la rama de expresión.
+                let k = format!("{}::{}", name, vname);
+                match pvmap.get(&k) {
+                    Some(pv) => s.push_str(&format!(
+                        "  PUSH({pv}.t == T_PTR ? {pv} : _v_ptr(&{pv}));\n"
+                    )),
+                    None => s.push_str(&format!("  PUSH(_v_ptr(&{}));\n", slot_of(i, vname))),
+                }
             }
             Instr::PushHandler(catch_label) => {
                 // intentar/atrapar sin unwinding: guardar SP; los chequeos

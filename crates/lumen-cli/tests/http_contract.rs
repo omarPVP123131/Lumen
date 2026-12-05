@@ -358,10 +358,14 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
             } else {
                 command.args(["build", "--aot", mode]);
             }
+            // Fuente RELATIVA + current_dir (patrón de test1, que sí
+            // funciona en el runner Windows): con la ruta absoluta (que en
+            // los runners puede llevar el alias 8.3 RUNNER~1) el binario
+            // no aparecía donde el test lo buscaba.
             let out = command
                 .arg("-L")
                 .arg(root.join("stdlib"))
-                .arg(&source)
+                .arg("caso.nv")
                 .output()
                 .unwrap();
             assert!(out.status.success(), "{mode}: {out:?}");
@@ -385,7 +389,21 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
                         Err(e) => panic!("spawn {}: {e}", exe.display()),
                     }
                 }
-                res.unwrap_or_else(|| panic!("spawn {} tras reintentos", exe.display()))
+                res.unwrap_or_else(|| {
+                    let entries: Vec<String> = fs::read_dir(&dir)
+                        .map(|rd| {
+                            rd.filter_map(|e| {
+                                e.ok().map(|e| e.file_name().to_string_lossy().into_owned())
+                            })
+                            .collect()
+                        })
+                        .unwrap_or_default();
+                    panic!(
+                        "spawn {} tras reintentos; dir contiene: {:?}",
+                        exe.display(),
+                        entries
+                    )
+                })
             };
             assert!(out.status.success());
             let expected = if mode == "vm" { expected_vm } else { expected_native };
