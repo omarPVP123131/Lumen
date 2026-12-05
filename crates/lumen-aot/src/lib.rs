@@ -2762,7 +2762,11 @@ impl AotCompiler {
                     // v3.130.6: si la celda YA contiene una referencia
                     // (parámetro prestado) propagarla — `_lw_mkref_slot`
                     // (paridad con el ternario del backend C; t04).
-                    if let Some(&ss) = slots.get(n) {
+                    // Orden: scope PRIMERO (sombreado — t19: MakeRef de un
+                    // `sea x` interior debe apuntar a la celda del bloque,
+                    // no a la del `x` externo), luego slots de función.
+                    let ss = find_slot_cl(&scopes, n).or_else(|| slots.get(n).copied());
+                    if let Some(ss) = ss {
                         let addr = builder.ins().stack_addr(i64, ss, 0);
                         stack.push((self.lw_call(&mut builder, LW_MKREF_SLOT, &[addr]), 0));
                     } else {
@@ -3929,6 +3933,14 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         // Variables SSA no-celda: alloca i64 en scope 0 con void.
         // Las globales viven en data compartida (@lw_glob_*), no en alloca.
         let mut scopes: Vec<HashMap<String, String>> = vec![HashMap::new()];
+        // v3.130.6 (deuda paridad t19): bindings SOMBRREADOS que son
+        // objetivos de MakeRef necesitan su propia celda Val por scope —
+        // con una sola celda por nombre, MakeRef del `x` interior apuntaba
+        // al `x` exterior y la mutación del prestado se perdía.
+        let mut scope_cells: Vec<HashMap<String, String>> = vec![HashMap::new()];
+        let scope_cell_for = |sc: &[HashMap<String, String>], n: &str| -> Option<String> {
+            sc.iter().rev().find_map(|m| m.get(n).cloned())
+        };
         for n in &used_names {
             if cells.contains_key(n) || llvm_global_names.contains(n) {
                 continue;
@@ -4043,7 +4055,20 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                 Instr::Load(n) => {
                     let r = format!("%r{}", reg);
                     reg += 1;
-                    if let Some(slot) = find_slot(&scopes, n) {
+                    if let Some(cell) = scope_cell_for(&scope_cells, n) {
+                        // v3.130.6 (t19): binding sombreado con celda propia.
+                        let a = format!("%r{}", reg);
+                        reg += 1;
+                        out.push_str(&format!(
+                            "  {} = ptrtoint [{} x i8]* {} to i64\n",
+                            a, LW_VAL_SIZE, cell
+                        ));
+                        let h = format!("%r{}", reg);
+                        reg += 1;
+                        out.push_str(&format!("  {} = call i64 @_lw_load_slot(i64 {})\n", h, a));
+                        stack.push(h);
+                        let _ = r;
+                    } else if let Some(slot) = find_slot(&scopes, n) {
                         let t = format!("%r{}", reg);
                         reg += 1;
                         out.push_str(&format!("  {} = load i64, i64* {}\n", t, slot));
@@ -4110,6 +4135,24 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                                 "  call void @_lw_store_slot(i64 {}, i64 {})\n",
                                 a, v
                             ));
+                        } else if scopes.len() > 1 && ref_targets.contains(n) {
+                            // v3.130.6 (t19): binding sombreado objetivo de
+                            // MakeRef → celda Val PROPIA del scope (paridad
+                            // con el `x` externo en cells).
+                            let cell = format!("%scell_{}_{}", mangle(n), reg);
+                            reg += 1;
+                            out.push_str(&format!("  {} = alloca [{} x i8]\n", cell, LW_VAL_SIZE));
+                            let a = format!("%r{}", reg);
+                            reg += 1;
+                            out.push_str(&format!(
+                                "  {} = ptrtoint [{} x i8]* {} to i64\n",
+                                a, LW_VAL_SIZE, cell
+                            ));
+                            out.push_str(&format!(
+                                "  call void @_lw_store_slot(i64 {}, i64 {})\n",
+                                a, v
+                            ));
+                            scope_cells.last_mut().unwrap().insert(n.clone(), cell);
                         } else {
                             let slot = format!("%var_{}_{}", mangle(n), reg);
                             reg += 1;
@@ -4124,7 +4167,20 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                 }
                 Instr::Store(n) => {
                     if let Some(v) = stack.pop() {
-                        if let Some(slot) = find_slot(&scopes, n) {
+                        if let Some(cell) = scope_cell_for(&scope_cells, n) {
+                            // v3.130.6 (t19): asignación al binding sombreado
+                            // con celda propia del scope.
+                            let a = format!("%r{}", reg);
+                            reg += 1;
+                            out.push_str(&format!(
+                                "  {} = ptrtoint [{} x i8]* {} to i64\n",
+                                a, LW_VAL_SIZE, cell
+                            ));
+                            out.push_str(&format!(
+                                "  call void @_lw_store_slot(i64 {}, i64 {})\n",
+                                a, v
+                            ));
+                        } else if let Some(slot) = find_slot(&scopes, n) {
                             let d = format!("%r{}", reg);
                             reg += 1;
                             out.push_str(&format!("  {} = call i64 @_lw_dcp(i64 {})\n", d, v));
@@ -4317,7 +4373,11 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                 Instr::MakeRef(n) => {
                     let r = format!("%r{}", reg);
                     reg += 1;
-                    let cell = if let Some(cell) = cells.get(n) {
+                    let cell = if let Some(cell) = scope_cell_for(&scope_cells, n) {
+                        // v3.130.6 (t19): MakeRef del binding sombreado →
+                        // la celda de SU scope (no la del nombre externo).
+                        Some(cell)
+                    } else if let Some(cell) = cells.get(n) {
                         Some(cell.clone())
                     } else if llvm_global_names.contains(n) {
                         // v3.130.6: MakeRef de una global → su celda compartida.
@@ -4351,16 +4411,13 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                             "  {} = call i64 @_lw_arr_push_ip(i64 {}, i64 {})\n",
                             r, t, x
                         ));
-                        // v3.5.42 (bug fuzz gen_ref): write-through si el slot
-                        // es T_PTR (prestado mut) — antes: store directo que
-                        // sobreescribía la referencia y perdía la mutación.
-                        let a = format!("%r{}", reg);
-                        reg += 1;
-                        out.push_str(&format!("  {} = ptrtoint i64* {} to i64\n", a, slot));
-                        out.push_str(&format!(
-                            "  call void @_lw_store_slot(i64 {}, i64 {})\n",
-                            a, r
-                        ));
+                        // v3.130.6 (deuda paridad): el slot es un `alloca i64`
+                        // (8 bytes, solo el HANDLE) — escribir con
+                        // `_lw_store_slot` metía un Val COMPLETO (80B) en un
+                        // alloca de 8B → stack smash / SIGSEGV (t02: xs.agregar).
+                        // Aquí no hay referencia que propagar (los objetivos
+                        // prestado viven en celdas, no en slots i64).
+                        out.push_str(&format!("  store i64 {}, i64* {}\n", r, slot));
                     } else if let Some(cell) = cells.get(n) {
                         let a = format!("%r{}", reg);
                         reg += 1;
@@ -4745,10 +4802,14 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                 }
                 Instr::ScopePush => {
                     scopes.push(HashMap::new());
+                    scope_cells.push(HashMap::new());
                 }
                 Instr::ScopePop => {
                     if scopes.len() > 1 {
                         scopes.pop();
+                    }
+                    if scope_cells.len() > 1 {
+                        scope_cells.pop();
                     }
                 }
                 Instr::Return => {

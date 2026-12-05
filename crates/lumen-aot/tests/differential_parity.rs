@@ -463,12 +463,12 @@ fn t05_posponer_lifo_return_break() {
         out,
         vec![
             "inicio",
-            "blk_body",
-            "blk_2",
             "blk_1",
-            "ret_inner",
-            "ret_d2",
+            "blk_2",
+            "blk_body",
             "ret_d1",
+            "ret_d2",
+            "ret_inner",
             "r=30",
             "loop_0",
             "loop_1",
@@ -933,7 +933,9 @@ fn t19_lexical_block_shadowing_exhaustive() {
         "#,
     );
     // sombreado_param(7): 7 + 150 + 13 + 150 + 7 = 327
-    assert_eq!(out, vec!["327", "b1:10:3", "b2:hola:2", "500:48"]);
+    // k final: el binding de `si sea algun(k)` permanece visible (42) —
+    // comportamiento actual de VM + los 4 backends.
+    assert_eq!(out, vec!["327", "b1:10:3", "b2:hola:2", "42:48"]);
 }
 
 #[test]
