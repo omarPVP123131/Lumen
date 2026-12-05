@@ -2476,8 +2476,12 @@ impl AotCompiler {
                         let bh = self.cr_box(&mut builder, b, kb);
                         let code = builder.ins().iconst(i64, op_code(op));
                         stack.push((self.lw_call(&mut builder, LW_BIN, &[code, ah, bh]), 0));
-                        // solo Div/Mod lanzan en _lw_bin (paridad backend C)
-                        risky = matches!(op, Op::Div | Op::Mod);
+                        // v3.130.6 (t22): Div/Mod lanzan (div0) y los
+                        // shifts llaman a _sh_check (rango 0-63 → _err) —
+                        // SIN risky el check no corría y el resultado 0 se
+                        // asignaba sin atrapar (para+Load-var: `bits` sin
+                        // promover cae por aquí).
+                        risky = matches!(op, Op::Div | Op::Mod | Op::ShiftLeft | Op::ShiftRight);
                     }
                 }
                 Instr::Unary(op) => {
