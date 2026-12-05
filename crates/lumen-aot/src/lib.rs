@@ -193,7 +193,10 @@ const LW_FILE_READ: usize = 120;
 const LW_CORO_CREATE: usize = 121;
 const LW_CORO_CEDE: usize = 122;
 const LW_CORO_RESUME: usize = 123;
-const LW_COUNT: usize = 124;
+const LW_FREF_SNAP: usize = 124;
+const LW_FREF_ENTER: usize = 125;
+const LW_FREF_LEAVE: usize = 126;
+const LW_COUNT: usize = 127;
 
 /// sizeof(Val) en lumen_rt.h — tamaño de las celdas para variables
 /// referenciadas (prestado mut) y params en los backends nativos.
@@ -732,6 +735,9 @@ impl AotCompiler {
         lw.push(decl(&mut module, "_lw_coro_create_h", &[i, i, i], Some(i))); // LW_CORO_CREATE (idx 121)
         lw.push(decl(&mut module, "_lw_coro_cede_h", &[], Some(i))); // LW_CORO_CEDE (idx 122)
         lw.push(decl(&mut module, "_lw_coro_resume_h", &[i], Some(i))); // LW_CORO_RESUME (idx 123)
+        lw.push(decl(&mut module, "_lw_fref_snap", &[i, i, i, i], Some(i))); // LW_FREF_SNAP (124)
+        lw.push(decl(&mut module, "_lw_fref_enter", &[i], Some(i))); // LW_FREF_ENTER (125)
+        lw.push(decl(&mut module, "_lw_fref_leave", &[i, i], Some(i))); // LW_FREF_LEAVE (126)
         debug_assert_eq!(lw.len(), LW_COUNT);
 
         Self {
@@ -3259,7 +3265,52 @@ impl AotCompiler {
                         let nm_id = self.get_string_ptr(fn_name);
                         let nm_gv = self.module.declare_data_in_func(nm_id, builder.func);
                         let nm_ptr = builder.ins().global_value(i64, nm_gv);
-                        stack.push((self.lw_call(&mut builder, LW_FREF, &[addr, nm_ptr]), 0));
+                        // v3.130.6 (t06): si la función CAPTURA celdas gv,
+                        // crear el closure CON snapshot (paridad VM: estado
+                        // por instanciación; sin esto todas las instancias
+                        // comparten la misma celda).
+                        let mut cells: Vec<String> = captures
+                            .get(fn_name)
+                            .map(|cm| {
+                                let mut v: Vec<String> = cm.values().cloned().collect();
+                                v.sort();
+                                v.dedup();
+                                v
+                            })
+                            .unwrap_or_default();
+                        cells.retain(|c| cap_cells.contains(c));
+                        if cells.is_empty() {
+                            stack.push((self.lw_call(&mut builder, LW_FREF, &[addr, nm_ptr]), 0));
+                        } else {
+                            let size = (cells.len() * 8) as u32;
+                            let ss = builder.create_sized_stack_slot(
+                                cranelift::codegen::ir::StackSlotData {
+                                    kind: cranelift::codegen::ir::StackSlotKind::ExplicitSlot,
+                                    size,
+                                    align_shift: 3,
+                                    key: None,
+                                },
+                            );
+                            for (k, cell) in cells.iter().enumerate() {
+                                // Dirección de la celda lw_glob_* (el mismo
+                                // almacén que leen/escriben Load/Store del
+                                // lambda y del definidor).
+                                let sptr = self.global_addr(&mut builder, cell);
+                                let dst = builder.ins().stack_addr(i64, ss, (k * 8) as i32);
+                                builder.ins().store(
+                                    cranelift::codegen::ir::MemFlags::trusted(),
+                                    sptr,
+                                    dst,
+                                    0,
+                                );
+                            }
+                            let arr = builder.ins().stack_addr(i64, ss, 0);
+                            let cnt = builder.ins().iconst(i64, cells.len() as i64);
+                            stack.push((
+                                self.lw_call(&mut builder, LW_FREF_SNAP, &[addr, nm_ptr, arr, cnt]),
+                                0,
+                            ));
+                        }
                     } else {
                         record_unsupported_builtin(fn_name);
                         stack.push((self.void_handle(&mut builder), 0));
@@ -3273,6 +3324,10 @@ impl AotCompiler {
                     }
                     args.reverse();
                     let fref_h = self.pop_handle(&mut builder, &mut stack);
+                    // v3.130.6 (t06): enter/leave instalan y restauran el
+                    // snapshot del closure alrededor de la llamada indirecta
+                    // (equivalente a _fref_call del backend C).
+                    let _ent = self.lw_call(&mut builder, LW_FREF_ENTER, &[fref_h]);
                     let addr = self.lw_call(&mut builder, LW_FREF_ADDR, &[fref_h]);
                     let mut sig = self.module.make_signature();
                     for _ in 0..*argc {
@@ -3286,8 +3341,9 @@ impl AotCompiler {
                     }
                     let call = builder.ins().call_indirect(sig_ref, addr, &dargs);
                     let res = builder.inst_results(call)[0];
+                    let res2 = self.lw_call(&mut builder, LW_FREF_LEAVE, &[fref_h, res]);
                     // llamada indirecta: el resultado siempre es handle
-                    stack.push((res, 0));
+                    stack.push((res2, 0));
                     risky = true;
                 }
                 Instr::ScopePush => {
@@ -3911,6 +3967,8 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
     let program = lower_arraysetvar(program);
     // v3.5.7: backend LLVM IR textual con el MISMO modelo de handles opacos
     // que el backend Cranelift (runtime _lw_*). Paridad de cobertura.
+    // v3.130.6 (t06): capturas para el snapshot de closures (FuncRef).
+    let (captures, cap_cells) = compute_captures(&program);
     let mut out = String::new();
     out.push_str("; ModuleID = 'lumen'\n");
     out.push_str("source_filename = \"lumen.nv\"\n");
@@ -4062,6 +4120,12 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         ),
         ("_lw_coro_cede_h", "declare i64 @_lw_coro_cede_h()"),
         ("_lw_coro_resume_h", "declare i64 @_lw_coro_resume_h(i64)"),
+        (
+            "_lw_fref_snap",
+            "declare i64 @_lw_fref_snap(i64, i64, i64, i64)",
+        ),
+        ("_lw_fref_enter", "declare i64 @_lw_fref_enter(i64)"),
+        ("_lw_fref_leave", "declare i64 @_lw_fref_leave(i64, i64)"),
     ];
     for (_, d) in decls {
         out.push_str(d);
@@ -4143,6 +4207,18 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         ));
     }
     if !llvm_global_names.is_empty() {
+        out.push('\n');
+    }
+    // v3.130.6 (t06): celdas de capturas (cualquier función que un anidado
+    // capture) — Load/Store de las anidadas las resuelven a @lw_glob_*.
+    for c in &cap_cells {
+        out.push_str(&format!(
+            "@lw_glob_{} = global [{} x i8] zeroinitializer, align 8\n",
+            mangle(c),
+            LW_VAL_SIZE
+        ));
+    }
+    if !cap_cells.is_empty() {
         out.push('\n');
     }
 
@@ -4267,6 +4343,25 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
         let mut scope_cells: Vec<HashMap<String, String>> = vec![HashMap::new()];
         let scope_cell_for = |sc: &[HashMap<String, String>], n: &str| -> Option<String> {
             sc.iter().rev().find_map(|m| m.get(n).cloned())
+        };
+        // v3.130.6 (t06): resolución de capturas (espejo de cap_cell_for
+        // de Cranelift) — la anidada lee/escribe la MISMA celda lw_glob_*
+        // calificada que el snapshot del closure.
+        let cap_cell_llvm = |cm: &HashMap<String, HashMap<String, String>>,
+                             cc: &std::collections::HashSet<String>,
+                             f: &str,
+                             n: &str|
+         -> Option<String> {
+            if let Some(m) = cm.get(f) {
+                if let Some(c) = m.get(n) {
+                    return Some(c.clone());
+                }
+            }
+            let own = format!("{}::{}", f, n);
+            if cc.contains(&own) {
+                return Some(own);
+            }
+            None
         };
         for n in &used_names {
             if cells.contains_key(n) || llvm_global_names.contains(n) {
@@ -4412,6 +4507,21 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                         reg += 1;
                         out.push_str(&format!("  {} = call i64 @_lw_load_slot(i64 {})\n", h, a));
                         stack.push(h);
+                    } else if let Some(cell) = cap_cell_llvm(&captures, &cap_cells, fname, n) {
+                        // v3.130.6 (t06): capturada por un anidado → celda
+                        // lw_glob calificada (paridad Cranelift/snapshot).
+                        let a = format!("%r{}", reg);
+                        reg += 1;
+                        out.push_str(&format!(
+                            "  {} = ptrtoint [{} x i8]* @lw_glob_{} to i64\n",
+                            a,
+                            LW_VAL_SIZE,
+                            mangle(&cell)
+                        ));
+                        let h = format!("%r{}", reg);
+                        reg += 1;
+                        out.push_str(&format!("  {} = call i64 @_lw_load_slot(i64 {})\n", h, a));
+                        stack.push(h);
                     } else if llvm_global_names.contains(n) {
                         let a = format!("%r{}", reg);
                         reg += 1;
@@ -4436,6 +4546,21 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                             reg += 1;
                             out.push_str(&format!("  {} = call i64 @_lw_dcp(i64 {})\n", d, v));
                             out.push_str(&format!("  store i64 {}, i64* {}\n", d, slot));
+                        } else if let Some(cell) = cap_cell_llvm(&captures, &cap_cells, fname, n) {
+                            // v3.130.6 (t06): el DEFINIDOR escribe la celda
+                            // calificada que el snapshot/la anidada leen.
+                            let a = format!("%r{}", reg);
+                            reg += 1;
+                            out.push_str(&format!(
+                                "  {} = ptrtoint [{} x i8]* @lw_glob_{} to i64\n",
+                                a,
+                                LW_VAL_SIZE,
+                                mangle(&cell)
+                            ));
+                            out.push_str(&format!(
+                                "  call void @_lw_store_slot(i64 {}, i64 {})\n",
+                                a, v
+                            ));
                         } else if scopes.len() == 1 && is_entry_fn && llvm_global_names.contains(n)
                         {
                             let a = format!("%r{}", reg);
@@ -4518,6 +4643,21 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                             out.push_str(&format!(
                                 "  {} = ptrtoint [{} x i8]* {} to i64\n",
                                 a, LW_VAL_SIZE, cell
+                            ));
+                            out.push_str(&format!(
+                                "  call void @_lw_store_slot(i64 {}, i64 {})\n",
+                                a, v
+                            ));
+                        } else if let Some(cell) = cap_cell_llvm(&captures, &cap_cells, fname, n) {
+                            // v3.130.6 (t06): escritura de una capturada →
+                            // la MISMA celda que lee el snapshot/anidada.
+                            let a = format!("%r{}", reg);
+                            reg += 1;
+                            out.push_str(&format!(
+                                "  {} = ptrtoint [{} x i8]* @lw_glob_{} to i64\n",
+                                a,
+                                LW_VAL_SIZE,
+                                mangle(&cell)
                             ));
                             out.push_str(&format!(
                                 "  call void @_lw_store_slot(i64 {}, i64 {})\n",
@@ -5205,10 +5345,67 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                             mangle(fn_name)
                         ));
                         let nm = str_ptr(&mut out, &mut reg, &strings, fn_name);
-                        out.push_str(&format!(
-                            "  {} = call i64 @_lw_fref(i64 {}, i64 {})\n",
-                            r, a, nm
-                        ));
+                        // v3.130.6 (t06): closures con capturas → snapshot
+                        // de celdas gv (paridad VM; espejo del backend C).
+                        let mut cells: Vec<String> = captures
+                            .get(fn_name)
+                            .map(|cm| {
+                                let mut v: Vec<String> = cm.values().cloned().collect();
+                                v.sort();
+                                v.dedup();
+                                v
+                            })
+                            .unwrap_or_default();
+                        cells.retain(|c| cap_cells.contains(c));
+                        if cells.is_empty() {
+                            out.push_str(&format!(
+                                "  {} = call i64 @_lw_fref(i64 {}, i64 {})\n",
+                                r, a, nm
+                            ));
+                        } else {
+                            let ap = format!("%fa{}", reg);
+                            reg += 1;
+                            out.push_str(&format!("  {} = alloca [{} x i64]\n", ap, cells.len()));
+                            for (k, cell) in cells.iter().enumerate() {
+                                // Dirección de la celda @lw_glob_* (mismo
+                                // almacén que leen/escriben Load/Store).
+                                let sp = format!("%cg{}", reg);
+                                reg += 1;
+                                out.push_str(&format!(
+                                    "  {} = ptrtoint [{} x i8]* @lw_glob_{} to i64\n",
+                                    sp,
+                                    LW_VAL_SIZE,
+                                    mangle(cell)
+                                ));
+                                let el = format!("%fe{}", reg);
+                                reg += 1;
+                                out.push_str(&format!(
+                                    "  {} = getelementptr [{} x i64], [{} x i64]* {}, i64 0, i64 {}\n",
+                                    el,
+                                    cells.len(),
+                                    cells.len(),
+                                    ap,
+                                    k
+                                ));
+                                out.push_str(&format!("  store i64 {}, i64* {}\n", sp, el));
+                            }
+                            let pp = format!("%fp{}", reg);
+                            reg += 1;
+                            out.push_str(&format!(
+                                "  {} = bitcast [{} x i64]* {} to i64*\n",
+                                pp,
+                                cells.len(),
+                                ap
+                            ));
+                            out.push_str(&format!(
+                                "  {} = call i64 @_lw_fref_snap(i64 {}, i64 {}, i64 {}, i64 {})\n",
+                                r,
+                                a,
+                                nm,
+                                pp,
+                                cells.len()
+                            ));
+                        }
                         stack.push(r);
                     } else {
                         record_unsupported_builtin(fn_name);
@@ -5223,6 +5420,13 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                     }
                     args.reverse();
                     let fref = stack.pop().unwrap_or_else(|| void0.clone());
+                    // v3.130.6 (t06): enter/leave del snapshot (paridad C).
+                    let _ent = format!("%r{}", reg);
+                    reg += 1;
+                    out.push_str(&format!(
+                        "  {} = call i64 @_lw_fref_enter(i64 {})\n",
+                        _ent, fref
+                    ));
                     let a = format!("%r{}", reg);
                     reg += 1;
                     out.push_str(&format!(
@@ -5245,13 +5449,19 @@ pub fn compile_to_llvm_ir(program: &Program) -> String {
                         out.push_str(&format!("  {} = call i64 @_lw_dcp(i64 {})\n", d, av));
                         fargs.push(format!("i64 {}", d));
                     }
-                    let r = format!("%r{}", reg);
+                    let r0 = format!("%r{}", reg);
                     reg += 1;
                     out.push_str(&format!(
                         "  {} = call i64 {}({})\n",
-                        r,
+                        r0,
                         fp,
                         fargs.join(", ")
+                    ));
+                    let r = format!("%r{}", reg);
+                    reg += 1;
+                    out.push_str(&format!(
+                        "  {} = call i64 @_lw_fref_leave(i64 {}, i64 {})\n",
+                        r, fref, r0
                     ));
                     stack.push(r);
                     risky = true;
@@ -5840,6 +6050,53 @@ int64_t _lw_fref_addr(int64_t h) {
   union { Val (*fp)(void); int64_t i; } u; u.fp = v.fp;
   return u.i;
 }
+/* v3.130.6 (t06): closures con capturas en los backends de HANDLE —
+   _lw_fref_snap crea el closure CON snapshot de las celdas gv (espejo de
+   _vfref_snap del backend C). Sin esto todas las instancias comparten la
+   misma celda (divergencia VM: estado por instanciación). */
+int64_t _lw_fref_snap(int64_t addr, int64_t name_ptr, int64_t cell_ptrs, int64_t count) {
+  /* cell_ptrs: arreglo de DIRECCIONES de las celdas (lw_glob_* de los
+     backends de handles — NO nombres para _fv/gv que es del backend C). */
+  Val** raw = (Val**)(intptr_t)cell_ptrs;
+  int n = (int)count;
+  Val** cells = (Val**)malloc(sizeof(Val*) * (size_t)(n > 0 ? n : 1));
+  Val* snaps = (Val*)malloc(sizeof(Val) * (size_t)(n > 0 ? n : 1));
+  if (!cells || !snaps) { free(cells); free(snaps); return _lw_fref(addr, name_ptr); }
+  for (int k = 0; k < n; k++) { cells[k] = raw[k]; snaps[k] = _dcp(*raw[k]); }
+  union { Val (*fp)(void); int64_t i; } u; u.i = addr;
+  return _lw_h(_vfref_c((const char*)(intptr_t)name_ptr, u.fp, cells, snaps, n));
+}
+/* enter/leave envuelven la llamada indirecta (CallValue): instala el
+   snapshot → llama → actualiza el snapshot → restaura el estado del
+   llamador (equivalente a _fref_call del backend C). TLS: anidamiento
+   LIFO por hilo. */
+static LW_TLS Val* _lw_fstk[64];
+static LW_TLS int _lw_fd;
+int64_t _lw_fref_enter(int64_t h) {
+  Val v = _lw_u(h);
+  if (v.t == T_FRE && v.p && v.i > 0 && _lw_fd < 64) {
+    Val** cells = (Val**)v.p;
+    int n = (int)v.i;
+    Val* saved = (Val*)malloc(sizeof(Val) * (size_t)n);
+    if (saved) {
+      for (int k = 0; k < n; k++) { saved[k] = *cells[k]; *cells[k] = ((Val*)v.en)[k]; }
+      _lw_fstk[_lw_fd++] = saved;
+    }
+  }
+  return h;
+}
+int64_t _lw_fref_leave(int64_t h, int64_t r) {
+  Val v = _lw_u(h);
+  if (v.t == T_FRE && v.p && v.i > 0 && _lw_fd > 0) {
+    Val** cells = (Val**)v.p;
+    Val* snaps = (Val*)v.en;
+    int n = (int)v.i;
+    Val* saved = _lw_fstk[--_lw_fd];
+    for (int k = 0; k < n; k++) { snaps[k] = *cells[k]; *cells[k] = saved[k]; }
+    free(saved);
+  }
+  return r;
+}
 /* ── referencias (prestado mut): celdas Val estables en el stack frame ── */
 int64_t _lw_mkref(int64_t addr) {
   Val v = _v_int(0); v.t = T_PTR; v.p = (Val*)(intptr_t)addr;
@@ -6250,6 +6507,14 @@ pub fn compile_to_c(program: &Program) -> String {
         for (raw, key) in param_renames {
             scopes[0].insert(raw.clone(), key.clone());
         }
+        // v3.130.6 (t06): TODOS los bindings visibles (el interior gana) —
+        // antes solo devolvía scopes[0] y un `sea` dentro de un bloque/para
+        // (p.ej. `factor` del bucle) se perdió al hacer ScopePop → cap_refs
+        // no lo contenía → el plan lo ponía en un local de stack mientras el
+        // snapshot de la closure leía la celda gv (nunca escrita → 0).
+        // Se acumula EN EL MOMENTO del StoreLocal (los scopes ya no existen
+        // al final): la última escritura (más interior / posterior) gana.
+        let mut merged: HashMap<String, String> = HashMap::new();
         let mut counter = 0usize;
         for ins in &func.instrs {
             match ins {
@@ -6275,12 +6540,15 @@ pub fn compile_to_c(program: &Program) -> String {
                             counter += 1;
                             top.insert(n.clone(), format!("{}::{}#{}", fname, n, counter));
                         }
+                        if let Some(k) = top.get(n) {
+                            merged.insert(n.clone(), k.clone());
+                        }
                     }
                 }
                 _ => {}
             }
         }
-        scopes.into_iter().next().unwrap_or_default()
+        merged
     }
 
     // v3.5.17: GLOBALES (paridad Cranelift/LLVM). Variables declaradas con
@@ -9344,10 +9612,7 @@ fn emit_func(
                 } else {
                     let e = if ke != 0 { format!("_v_int({})", e) } else { e };
                     xe_spill(&mut s, &mut estack, &handler_labels, fn_ret_int);
-                    s.push_str(&format!(
-                        "  {{ Val _r = ({}); if (_r.t == T_FRE && _r.p && _r.i > 0) {{ for (int _k = 0; _k < (int)_r.i; _k++) ((Val*)_r.en)[_k] = _dcp(*((Val**)_r.p)[_k]); }} SP = _sb; return _r; }}\n",
-                        e
-                    ));
+                    s.push_str(&format!("  {{ Val _r = ({}); SP = _sb; return _r; }}\n", e));
                 }
             }
             Instr::Print if !estack.is_empty() => {
@@ -10095,7 +10360,7 @@ fn emit_func(
                     // v3.5.42: refrescar el snapshot de un closure retornado
                     // con el estado final de sus celdas capturadas.
                     s.push_str(
-                        "  { Val _r = POP(); if (_r.t == T_FRE && _r.p && _r.i > 0) { for (int _k = 0; _k < (int)_r.i; _k++) ((Val*)_r.en)[_k] = _dcp(*((Val**)_r.p)[_k]); } SP = _sb; return _r; }\n",
+                        "  { Val _r = POP(); SP = _sb; return _r; }\n",
                     )
                 }
             }
