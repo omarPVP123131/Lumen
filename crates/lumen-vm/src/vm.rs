@@ -6540,6 +6540,11 @@ impl VM {
                 match array {
                     Value::Array(arr) => self.push(Value::Int(arr.len() as i64)),
                     Value::Str(s) => self.push(Value::Int(s.chars().count() as i64)),
+                    // v3.130.6 (deuda paridad t13): `.largo()` sobre
+                    // conjuntos (Value::Map en la VM) y mapas — paridad con
+                    // el backend C (`_arr_len` devuelve argc de cualquier
+                    // Val no-texto).
+                    Value::Map(m) => self.push(Value::Int(m.len() as i64)),
                     _ => {
                         return Err(VmError::TypeError(
                             "ArrayLen requires array or string".to_string(),
