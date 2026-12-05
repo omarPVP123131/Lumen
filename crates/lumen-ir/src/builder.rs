@@ -249,7 +249,10 @@ impl IRBuilder {
                     if matches!(Self::last_significant(&main_func.instrs), Some(Instr::Halt)) {
                         // Remove the last significant Halt (handle trailing Label/Nop)
                         if let Some(pos) = main_func.instrs.iter().rposition(|i| {
-                            !matches!(i, Instr::Label(_) | Instr::Nop | Instr::Phi(_, _))
+                            !matches!(
+                                i,
+                                Instr::Label(_) | Instr::Nop | Instr::Line(_) | Instr::Phi(_, _)
+                            )
                         }) {
                             if matches!(main_func.instrs[pos], Instr::Halt) {
                                 main_func.instrs.remove(pos);
@@ -266,6 +269,13 @@ impl IRBuilder {
     }
 
     fn gen_decl_or_stmt(&mut self, node: &DeclOrStmt) {
+        // v3.130.6 (fuzz7/line-tables): marcador de línea de fuente para
+        // #line (C) y !dbg (LLVM). Sin efecto en runtime.
+        let line = match node {
+            DeclOrStmt::Decl(d) => d.span().start.line,
+            DeclOrStmt::Stmt(s) => s.span().start.line,
+        };
+        self.emit(Instr::Line(line as u32));
         match node {
             DeclOrStmt::Decl(d) => self.gen_decl(d),
             DeclOrStmt::Stmt(s) => self.gen_stmt(s),
@@ -301,8 +311,11 @@ impl IRBuilder {
                     self.emit_store_local(target.name.clone())
                 }
             }
-            Decl::Function { name, body, .. } => {
+            Decl::Function {
+                name, body, span, ..
+            } => {
                 self.finalize_func(); // Guarda las instrucciones de la función actual (que podría ser __main__) antes de cambiar de contexto!
+                let fn_line = span.start.line as u32;
                 let prev_func_name = self.current_func.take();
                 let saved_temp = self.temp_counter;
                 let saved_loop = std::mem::take(&mut self.loop_labels);
@@ -319,6 +332,8 @@ impl IRBuilder {
                 self.temp_counter = 0;
                 self.loop_labels = Vec::new();
                 self.is_in_lambda = false;
+                // v3.130.6 (fuzz7): `#line <decl>` al inicio del cuerpo.
+                self.emit(Instr::Line(fn_line));
                 for node in body {
                     self.gen_decl_or_stmt(node);
                 }
@@ -1939,10 +1954,12 @@ impl IRBuilder {
     }
 
     fn last_significant(instrs: &[Instr]) -> Option<&Instr> {
-        instrs
-            .iter()
-            .rev()
-            .find(|i| !matches!(i, Instr::Label(_) | Instr::Nop | Instr::Phi(_, _)))
+        instrs.iter().rev().find(|i| {
+            !matches!(
+                i,
+                Instr::Label(_) | Instr::Nop | Instr::Line(_) | Instr::Phi(_, _)
+            )
+        })
     }
 
     fn needs_return(&self) -> bool {
@@ -1955,10 +1972,12 @@ impl IRBuilder {
         // quedaba huérfano.
         let last = Self::last_significant(&self.current_instrs);
         if matches!(last, Some(Instr::Return)) {
-            let last_pos = self
-                .current_instrs
-                .iter()
-                .rposition(|i| !matches!(i, Instr::Label(_) | Instr::Nop | Instr::Phi(_, _)));
+            let last_pos = self.current_instrs.iter().rposition(|i| {
+                !matches!(
+                    i,
+                    Instr::Label(_) | Instr::Nop | Instr::Line(_) | Instr::Phi(_, _)
+                )
+            });
             if let Some(p) = last_pos {
                 return self.current_instrs[p + 1..]
                     .iter()

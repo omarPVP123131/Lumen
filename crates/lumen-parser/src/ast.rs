@@ -71,6 +71,21 @@ pub enum Decl {
         span: Span,
     },
 }
+impl Decl {
+    /// v3.130.6 (fuzz7/line-tables): línea de inicio de la declaración.
+    pub fn span(&self) -> Span {
+        match self {
+            Decl::Variable { span, .. } => *span,
+            Decl::Destructure { span, .. } => *span,
+            Decl::Function { span, .. } => *span,
+            Decl::Struct { span, .. } => *span,
+            Decl::Enum { span, .. } => *span,
+            Decl::Const { span, .. } => *span,
+            Decl::Rasgo { span, .. } => *span,
+            Decl::ImplRasgo { span, .. } => *span,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StructField {
@@ -238,6 +253,35 @@ pub enum Stmt {
         code: String,
         span: Span,
     },
+}
+impl Stmt {
+    /// v3.130.6 (fuzz7/line-tables): línea de inicio de la sentencia.
+    pub fn span(&self) -> Span {
+        match self {
+            Stmt::Assignment { span, .. } => *span,
+            Stmt::If { span, .. } => *span,
+            Stmt::IfLet { span, .. } => *span,
+            Stmt::GuardLet { span, .. } => *span,
+            Stmt::While { span, .. } => *span,
+            Stmt::For { span, .. } => *span,
+            Stmt::Return { span, .. } => *span,
+            Stmt::Break { span, .. } => *span,
+            Stmt::Continue { span, .. } => *span,
+            Stmt::Match { span, .. } => *span,
+            Stmt::Expr { span, .. } => *span,
+            Stmt::FieldAssign { span, .. } => *span,
+            Stmt::ArraySet { span, .. } => *span,
+            Stmt::Block { span, .. } => *span,
+            Stmt::Import { span, .. } => *span,
+            Stmt::ForEach { span, .. } => *span,
+            Stmt::Destructure { span, .. } => *span,
+            Stmt::Posponer { span, .. } => *span,
+            Stmt::TryCatch { span, .. } => *span,
+            Stmt::InlineAsm { span, .. } => *span,
+            Stmt::InlineC { span, .. } => *span,
+            Stmt::InlineRust { span, .. } => *span,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
