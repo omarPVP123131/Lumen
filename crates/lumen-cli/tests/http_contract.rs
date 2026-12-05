@@ -349,7 +349,9 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
                 }
             }
             // Sin -o (retirado): salida por defecto <stem> junto a la fuente.
-            let exe = dir.join(if cfg!(windows) { "caso.exe" } else { "caso" });
+            // (se re-resuelve tras el build: en Windows el nombre puede
+            // variar y el antivirus tardar en dejar el archivo visible)
+            let exe_default = dir.join(if cfg!(windows) { "caso.exe" } else { "caso" });
             let mut command = Command::new(env!("CARGO_BIN_EXE_lumen"));
             command.env("PKG_CONFIG", dir.join("no_existe"));
             command.current_dir(&dir);
@@ -369,6 +371,11 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
                 .output()
                 .unwrap();
             assert!(out.status.success(), "{mode}: {out:?}");
+            let exe = ["caso.exe", "caso"]
+                .iter()
+                .map(|n| dir.join(n))
+                .find(|p| p.exists())
+                .unwrap_or_else(|| exe_default.clone());
             let out = if mode == "vm" {
                 out
             } else {
@@ -377,16 +384,26 @@ fn funcion_propia_y_modulo_sin_uso_no_requieren_libcurl() {
                 // (NotFound/accidental) — reintento breve (patrón
                 // entrypoint.rs/visitante.rs).
                 let mut res = None;
-                for attempt in 0..4 {
+                for attempt in 0..12 {
                     match Command::new(&exe).output() {
                         Ok(o) => {
                             res = Some(o);
                             break;
                         }
-                        Err(e) if e.kind() == std::io::ErrorKind::NotFound && attempt < 3 => {
-                            std::thread::sleep(std::time::Duration::from_millis(300));
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound && attempt < 11 => {
+                            std::thread::sleep(std::time::Duration::from_millis(500));
                         }
-                        Err(e) => panic!("spawn {}: {e}", exe.display()),
+                        Err(e) => {
+                            let listing = fs::read_dir(&dir)
+                                .map(|rd| {
+                                    rd.filter_map(|e| e.ok())
+                                        .map(|e| e.file_name().to_string_lossy().into_owned())
+                                        .collect::<Vec<_>>()
+                                        .join(", ")
+                                })
+                                .unwrap_or_default();
+                            panic!("spawn {} (dir: {listing}): {e}", exe.display());
+                        }
                     }
                 }
                 res.unwrap_or_else(|| {
