@@ -117,16 +117,31 @@ jobs:
           cp dist/compiler-v5/compiler_v5.nvc "dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}.nvc"
           echo "✓ Compiler v5 built: dist/compiler-v5/compiler_v5.nvc"
 
+      - name: Generate fixpoint (self-compile)
+        run: |
+          # compiler_v5.nv deriva el output de la ruta de entrada (no respeta -o
+          # de forma fiable en todos los contextos): usamos /tmp como el script
+          # build-compiler-v5.sh y copiamos el resultado.
+          VERSION="${{ steps.set-version.outputs.version }}"
+          cp stdlib/compiler/compiler_v5.nv /tmp/compiler_v5_fixpoint_src.nv
+          ./target/release/lumen run dist/compiler-v5/compiler_v5.nvc /tmp/compiler_v5_fixpoint_src.nv
+          test -s /tmp/compiler_v5_fixpoint_src.nvc
+          cp /tmp/compiler_v5_fixpoint_src.nvc "dist/compiler-v5/compiler_v5_${VERSION}_fixpoint.nvc"
+          rm -f /tmp/compiler_v5_fixpoint_src.nv /tmp/compiler_v5_fixpoint_src.nvc
+          echo "✓ Fixpoint: dist/compiler-v5/compiler_v5_${VERSION}_fixpoint.nvc"
+
       - name: Verify .nvc output exists and is non-empty
         run: |
           test -s dist/compiler-v5/compiler_v5.nvc && echo "✓ .nvc file is valid (non-empty)"
           wc -c dist/compiler-v5/compiler_v5.nvc
 
-      - name: Upload compiler bytecode
+      - name: Upload compiler bytecode + fixpoint
         uses: actions/upload-artifact@v4
         with:
           name: compiler-v5-bytecode-${{ steps.set-version.outputs.version }}
-          path: dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}.nvc
+          path: |
+            dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}.nvc
+            dist/compiler-v5/compiler_v5_${{ steps.set-version.outputs.version }}_fixpoint.nvc
           retention-days: 30
 
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
