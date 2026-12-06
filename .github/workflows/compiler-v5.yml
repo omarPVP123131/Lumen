@@ -409,6 +409,27 @@ jobs:
       - name: Package compiler v5
         run: |
           VERSION="${{ needs.build-compiler-v5.outputs.version }}"
+          echo "VERSION=${VERSION}"
+          echo "--- dist/compiler-v5 ---"
+          ls -la dist/compiler-v5/ || true
+          echo "--- required ---"
+          ls -la "dist/compiler-v5/compiler_v5_${VERSION}.nvc" || echo "MISSING main"
+          ls -la "dist/compiler-v5/compiler_v5_${VERSION}_fixpoint.nvc" || echo "MISSING fixpoint"
+          # Si falta fixpoint (subida/estructura de artefacto), regenerarlo aquí
+          if [[ ! -s "dist/compiler-v5/compiler_v5_${VERSION}_fixpoint.nvc" ]]; then
+            echo "Fixpoint ausente — regenerando en package job"
+            LUMEN=""
+            for c in ./target/release/lumen ./lumen dist/compiler-v5/lumen; do
+              if [[ -x "$c" ]]; then LUMEN="$c"; break; fi
+            done
+            if [[ -z "$LUMEN" ]]; then
+              echo "No hay binario lumen para regenerar fixpoint"; exit1
+            fi
+            cp stdlib/compiler/compiler_v5.nv /tmp/fp_src.nv
+            "$LUMEN" run "dist/compiler-v5/compiler_v5_${VERSION}.nvc" /tmp/fp_src.nv
+            test -s /tmp/fp_src.nvc
+            cp /tmp/fp_src.nvc "dist/compiler-v5/compiler_v5_${VERSION}_fixpoint.nvc"
+          fi
           bash scripts/release/package-compiler-v5.sh "${VERSION}" dist/compiler-v5
           echo "package_path=dist/compiler-v5/lumen-compiler-v5-${VERSION}.tar.gz" >> $GITHUB_OUTPUT
 
