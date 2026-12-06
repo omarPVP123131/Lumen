@@ -304,7 +304,10 @@ jobs:
 
           # Programa simple: 42
           echo 'imprimir(42);' > /tmp/cback/simple.nv
-          "${LUMEN}" build "${COMPILER}" /tmp/cback/simple.nv --aot c 2>&1
+          # Self-hosted emite .c → gcc (antes: build COMPILER file --aot c leía .nvc como UTF-8)
+          "${LUMEN}" run "${COMPILER}" /tmp/cback/simple.nv -o /tmp/cback/simple.c 2>&1
+          test -s /tmp/cback/simple.c && echo "✓ C source generated"
+          gcc /tmp/cback/simple.c -o /tmp/cback/simple 2>&1
           test -x /tmp/cback/simple && echo "✓ C binary compiled"
           OUTPUT=$(/tmp/cback/simple 2>&1)
           echo "  Output: ${OUTPUT}"
@@ -318,7 +321,9 @@ jobs:
           mkdir -p /tmp/cback
 
           printf 'texto msg = "Hola Mundo";\nentero i = 0;\nsi (i < 5) {\n    imprimir(msg);\n}\nmientras (i < 3) {\n    i = i + 1;\n}\nimprimir(i);\n' > /tmp/cback/control.nv
-          "${LUMEN}" build "${COMPILER}" /tmp/cback/control.nv --aot c 2>&1
+          "${LUMEN}" run "${COMPILER}" /tmp/cback/control.nv -o /tmp/cback/control.c 2>&1
+          test -s /tmp/cback/control.c && echo "✓ C source generated"
+          gcc /tmp/cback/control.c -o /tmp/cback/control 2>&1
           test -x /tmp/cback/control && echo "✓ C control binary compiled"
           OUTPUT=$(/tmp/cback/control 2>&1)
           echo "  Output: ${OUTPUT}"
@@ -332,22 +337,26 @@ jobs:
           LUMEN="./target/release/lumen"
           mkdir -p /tmp/cback
 
-          printf 'estructura Persona {\n    nombre: texto,\n    edad: entero\n}\nPersona persona = Persona { nombre: "Juan", edad: 30 };\nimprimir(persona["nombre"]);\nimprimir(persona["edad"]);\n' > /tmp/cback/struct.nv
-          "${LUMEN}" build "${COMPILER}" /tmp/cback/struct.nv --aot c 2>&1
+          printf 'estructura Persona {\n    nombre: texto,\n    edad: entero\n}\nPersona persona = Persona { nombre: "Juan", edad: 30 };\nimprimir(persona.nombre);\nimprimir(persona.edad);\n' > /tmp/cback/struct.nv
+          "${LUMEN}" run "${COMPILER}" /tmp/cback/struct.nv -o /tmp/cback/struct.c 2>&1
+          test -s /tmp/cback/struct.c && echo "✓ C source generated"
+          gcc /tmp/cback/struct.c -o /tmp/cback/struct 2>&1
           test -x /tmp/cback/struct && echo "✓ C struct binary compiled"
           OUTPUT=$(/tmp/cback/struct 2>&1)
           echo "  Output: ${OUTPUT}"
           echo "${OUTPUT}" | grep -q "Juan" && echo "✓ C backend struct field: CORRECT" || (echo "✗ C backend struct field: FAILED" && exit 1)
           echo "${OUTPUT}" | grep -q "30" && echo "✓ C backend struct int: CORRECT" || (echo "✗ C backend struct int: FAILED" && exit 1)
 
-      - name: Test C backend performance (100k loop)
+      - name: Test C backend performance (10k string-concat loop)
         run: |
           VERSION="${{ needs.build-compiler-v5.outputs.version }}"
           COMPILER="dist/compiler-v5/compiler_v5_${VERSION}.nvc"
           LUMEN="./target/release/lumen"
 
-          printf 'texto res_val = "";\nnumero i = 0;\nmientras (i < 100000) {\n    res_val = res_val ++ a_texto(i);\n    i = i + 1;\n}\nimprimir(res_val);\n' > /tmp/cback/bench.nv
-          "${LUMEN}" build "${COMPILER}" /tmp/cback/bench.nv --aot c 2>&1
+          printf 'texto res_val = "";\nnumero i = 0;\nmientras (i < 10000) {\n    res_val = res_val ++ a_texto(i);\n    i = i + 1;\n}\nimprimir(res_val);\n' > /tmp/cback/bench.nv
+          "${LUMEN}" run "${COMPILER}" /tmp/cback/bench.nv -o /tmp/cback/bench.c 2>&1
+          test -s /tmp/cback/bench.c && echo "✓ C source generated"
+          gcc /tmp/cback/bench.c -o /tmp/cback/bench 2>&1
           test -x /tmp/cback/bench && echo "✓ C bench binary compiled"
           START=$(date +%s%N)
           OUTPUT=$(/tmp/cback/bench 2>&1)

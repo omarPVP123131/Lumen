@@ -4092,7 +4092,7 @@ funcion texto c_gen_expr_text(numero expr) {
             texto fnm = a_texto(__map_obtener(fitem, "nombre"));
             numero fval = __map_obtener(fitem, "valor");
             texto fvexpr = c_gen_expr_text(fval);
-            res_val = res_val ++ "lumen_struct_set(&tmp_struct, \"" ++ fnm ++ "\", \"" ++ fvexpr ++ "); ";
+            res_val = res_val ++ "lumen_struct_set(&tmp_struct, \"" ++ fnm ++ "\", " ++ fvexpr ++ "); ";
             fi = fi + 1;
         }
         res_val = res_val ++ "tmp_struct; } )";
@@ -4299,6 +4299,7 @@ funcion texto _cg_c_generate(numero ast) {
     codigo = codigo ++ "    v.struct_field_cnt = field_cnt;\n";
     codigo = codigo ++ "    for (int k = 0; k < field_cnt; k++) {\n";
     codigo = codigo ++ "        v.struct_fields[k].name = NULL;\n";
+    codigo = codigo ++ "        v.struct_fields[k].value = (lumen_val*)malloc(sizeof(lumen_val));\n";
     codigo = codigo ++ "        v.struct_fields[k].value->tipo = LUMEN_INT;\n";
     codigo = codigo ++ "        v.struct_fields[k].value->int_val = 0;\n";
     codigo = codigo ++ "        v.struct_fields[k].value->str_val = NULL;\n";
@@ -4310,7 +4311,12 @@ funcion texto _cg_c_generate(numero ast) {
     codigo = codigo ++ "}\n\n";
     codigo = codigo ++ "void lumen_struct_set(lumen_val* s, char* fname, lumen_val val) {\n";
     codigo = codigo ++ "    for (int k = 0; k < s->struct_field_cnt; k++) {\n";
-    codigo = codigo ++ "        if (s->struct_fields[k].name != NULL && strcmp(s->struct_fields[k].name, fname) == 0) {\n";
+    codigo = codigo ++ "        if (s->struct_fields[k].name == NULL) {
+            s->struct_fields[k].name = fname;
+            *s->struct_fields[k].value = val;
+            return;
+        }
+        if (strcmp(s->struct_fields[k].name, fname) == 0) {\n";
     codigo = codigo ++ "            *s->struct_fields[k].value = val;\n";
     codigo = codigo ++ "            return;\n";
     codigo = codigo ++ "        }\n";
@@ -4372,6 +4378,27 @@ funcion texto _cg_c_generate(numero ast) {
     codigo = codigo ++ "    sprintf(r.str_val, \"%s%s\", a.str_val, b.str_val);\n";
     codigo = codigo ++ "    return r;\n";
     codigo = codigo ++ "}\n\n";
+    codigo = codigo ++ "lumen_val a_texto(lumen_val v) {\n";
+    codigo = codigo ++ "    lumen_val r;\n";
+    codigo = codigo ++ "    r.tipo = LUMEN_STR;\n";
+    codigo = codigo ++ "    r.int_val = 0;\n";
+    codigo = codigo ++ "    r.bool_val = 0;\n";
+    codigo = codigo ++ "    r.struct_fields = NULL;\n";
+    codigo = codigo ++ "    r.struct_field_cnt = 0;\n";
+    codigo = codigo ++ "    if (v.tipo == LUMEN_STR) {\n";
+    codigo = codigo ++ "        r.str_val = v.str_val ? v.str_val : \"\";\n";
+    codigo = codigo ++ "    } else if (v.tipo == LUMEN_INT) {\n";
+    codigo = codigo ++ "        char* buf = (char*)malloc(32);\n";
+    codigo = codigo ++ "        sprintf(buf, \"%lld\", v.int_val);\n";
+    codigo = codigo ++ "        r.str_val = buf;\n";
+    codigo = codigo ++ "    } else if (v.tipo == LUMEN_BOOL) {\n";
+    codigo = codigo ++ "        r.str_val = v.bool_val ? \"1\" : \"0\";\n";
+    codigo = codigo ++ "    } else {\n";
+    codigo = codigo ++ "        r.str_val = \"\";\n";
+    codigo = codigo ++ "    }\n";
+    codigo = codigo ++ "    return r;\n";
+    codigo = codigo ++ "}\n\n";
+
     // Helper: suma de lumen_val (enteros)
     codigo = codigo ++ "lumen_val lumen_add(lumen_val a, lumen_val b) {\n";
     codigo = codigo ++ "    lumen_val r;\n";
