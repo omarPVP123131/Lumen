@@ -1,5 +1,5 @@
 //! Contratos deseados escritos antes de corregir; sin errores silenciosos.
-use lumen_lexer::{Lexer, Span};
+use lumen_lexer::Lexer;
 use lumen_parser::{DeclOrStmt, Expr, Parser, Stmt};
 use serde_json::{json, Value};
 use std::{fs, path::PathBuf};

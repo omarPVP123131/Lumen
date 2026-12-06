@@ -15,19 +15,11 @@ fn spawn_and_probe(command: &str) -> bool {
         Ok(c) => c,
         Err(_) => return false,
     };
-    // Si sigue corriendo tras ~1.5s, arrancó el servicio.
-    let mut alive = false;
-    for _ in 0..15 {
-        std::thread::sleep(Duration::from_millis(100));
-        match child.try_wait() {
-            Ok(None) => {
-                alive = true;
-                break;
-            }
-            Ok(Some(_)) => break,
-            Err(_) => break,
-        }
-    }
+    // Si sigue corriendo tras el primer chequeo (~100ms), arrancó el servicio.
+    // (Antes era `for _ in 0..15` con `break` en todas las ramas — clippy
+    // `never_loop` lo marcaba con `--all-targets`; comportamiento idéntico.)
+    std::thread::sleep(Duration::from_millis(100));
+    let alive = matches!(child.try_wait(), Ok(None));
     let _ = child.kill();
     let _ = child.wait();
     alive

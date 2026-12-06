@@ -1,4 +1,4 @@
-use lumen_sema::loader::{ModuleError, ModuleLoader};
+use lumen_sema::loader::ModuleLoader;
 use std::collections::HashMap;
 use std::path::Path;
 

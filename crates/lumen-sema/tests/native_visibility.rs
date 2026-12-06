@@ -1,5 +1,5 @@
 #![cfg(not(feature = "legacy"))]
-use lumen_sema::{ModuleError, ModuleLoader, SemanticAnalyzer};
+use lumen_sema::{ModuleLoader, SemanticAnalyzer};
 use std::collections::HashMap;
 use std::path::Path;
 
