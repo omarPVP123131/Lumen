@@ -386,10 +386,11 @@ jobs:
   # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   package:
     name: Package Release
-    needs: [c-backend-test]
+    needs: [build-compiler-v5, c-backend-test]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
+      version: ${{ steps.set-version.outputs.version }}
       package_path: dist/compiler-v5/lumen-compiler-v5-${{ steps.set-version.outputs.version }}.tar.gz
     steps:
       - name: Checkout repository
@@ -420,10 +421,11 @@ jobs:
             echo "Fixpoint ausente — regenerando en package job"
             LUMEN=""
             for c in ./target/release/lumen ./lumen dist/compiler-v5/lumen; do
+              if [[ -f "$c" ]]; then chmod +x "$c" || true; fi
               if [[ -x "$c" ]]; then LUMEN="$c"; break; fi
             done
             if [[ -z "$LUMEN" ]]; then
-              echo "No hay binario lumen para regenerar fixpoint"; exit1
+              echo "No hay binario lumen para regenerar fixpoint"; exit 1
             fi
             cp stdlib/compiler/compiler_v5.nv /tmp/fp_src.nv
             "$LUMEN" run "dist/compiler-v5/compiler_v5_${VERSION}.nvc" /tmp/fp_src.nv
